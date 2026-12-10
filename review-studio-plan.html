@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book review studio plan</title>
+<meta name="claude:search" content="A product plan with clickable mockups for a personal book review app: a reading ledger built from imports, a keyboard triage deck for unconfirmed books, a notes-to-draft split editor with drag and drop, and a version compose view that shows only meaningful differences between drafts as inline forks. Also covers the recommended Mac setup, writing prompts, AI rules and a phased build plan. Resembles a design review document with interactive prototypes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap">
+<style>
+/* VOICE work: a design review handed to the person who will build and use it
+   IDEA an editor's proof sheet: bookcloth cover band, highlighter marks where drafts disagree
+   PICTURE the working compose view, forks you can pick with the keyboard, in a Mac window
+   COLOUR white paper, oxblood bookcloth band, highlighter yellow for differences
+   TYPE Newsreader for review prose, Inter Tight for interface and headings
+   LAYOUT title band across the top, mock-up full width beneath; stacks title, mock-up, notes on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141214);--ink:light-dark(#1b1618,#f1ecee);--mut:light-dark(#685e62,#a89fa3);--line:light-dark(#e7e0e2,#322c2f);--panel:light-dark(#f8f4f5,#1d191b);--ox:#6b1d2a;--oxi:light-dark(#6b1d2a,#e9a3ae);--hl:light-dark(#ffe14d,#6a5c0e);--hlink:light-dark(#1b1618,#fff6c8);--ok:light-dark(#1f6b4a,#7fd1a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.cover{background:var(--ox);color:#fff}
+.cover h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;font-weight:700}
+.cover p{max-width:66ch;margin:0;font-size:17px;color:#f6e7ea}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:2px;margin-top:26px;background:rgba(255,255,255,.18)}
+.facts div{background:var(--ox);padding:14px 16px 4px 0}
+.facts b{display:block;font-size:20px;line-height:1.2;margin-bottom:4px}
+.facts span{color:#f1d6db;font-size:15px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--panel)}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 8px}
+.lede{color:var(--mut);max-width:70ch;margin:0 0 22px}
+.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 1px 0 var(--line),0 14px 30px -18px rgba(40,10,20,.35)}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;margin-right:6px}.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dots i+i{background:#febc2e}.dots i+i+i{background:#28c840}
+.bar .grow{flex:1}
+.btn{font:inherit;font-size:14px;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--mut)}.btn:focus-visible,.chip:focus-visible,.note:focus-visible{outline:2px solid var(--oxi);outline-offset:2px}
+.btn.pri{background:var(--ox);border-color:var(--ox);color:#fff}
+.compose{display:grid;grid-template-columns:minmax(0,1fr) 46px;outline:none}
+.compose:focus-visible{outline:2px solid var(--oxi);outline-offset:-2px}
+.doc{padding:22px clamp(16px,3vw,36px) 18px;font:19px/1.65 Newsreader,Georgia,serif;max-width:none}
+.doc p{margin:0 0 16px;max-width:68ch}
+.fk{background:linear-gradient(transparent 58%,var(--hl) 58%);color:inherit;cursor:pointer;border-radius:2px;padding:0 1px}
+.fk.done{background:linear-gradient(transparent 86%,var(--ok) 86%)}
+.fk.cur{outline:2px solid var(--oxi);outline-offset:2px}
+.fk sup{font:600 11px "Inter Tight",sans-serif;color:var(--oxi);margin-left:2px}
+.om{font-style:italic;color:var(--mut)}
+.stack{font:15px/1.5 "Inter Tight",sans-serif;border:1px solid var(--line);border-left:3px solid var(--oxi);border-radius:8px;padding:12px;margin:-4px 0 18px;max-width:68ch;background:var(--panel)}
+.stack .why{color:var(--mut);margin:0 0 8px}
+.chip{display:grid;grid-template-columns:28px 5.5em minmax(0,1fr);gap:8px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;cursor:pointer;min-height:44px}
+.chip.on{border-color:var(--oxi);box-shadow:inset 0 0 0 1px var(--oxi)}
+.chip kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-radius:5px;text-align:center;height:24px;line-height:22px}
+.chip .vs{color:var(--mut);font-size:13px;white-space:nowrap}
+.chip mark{background:var(--hl);color:var(--hlink);border-radius:2px}
+.keys{color:var(--mut);font-size:13px;margin-top:8px}
+.same{font:14px "Inter Tight",sans-serif;color:var(--mut);border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:6px 0;margin:0 0 16px;max-width:68ch}
+.mini{border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 0;background:var(--panel)}
+.mini button{width:18px;border-radius:3px;border:1.5px solid var(--oxi);background:transparent;cursor:pointer;padding:0}
+.mini button.done{background:var(--ok);border-color:var(--ok)}
+.mini button.cur{outline:2px solid var(--ink);outline-offset:2px}
+.foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+.foot .grow{flex:1}
+.prov{font-size:14px;color:var(--ok);padding:0 16px 12px}
+.note-line{font-size:14px;color:var(--mut);margin-top:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:8px 0 6px;counter-reset:s}
+.flow div{position:relative;padding:14px 14px 0 0;border-top:4px solid var(--ox)}
+.flow div::before{content:"";position:absolute;top:-10px;left:0;width:16px;height:16px;border-radius:50%;background:var(--bg);border:4px solid var(--ox)}
+.flow b{display:block;margin-top:6px}
+.flow span{font-size:14px;color:var(--mut)}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.flow div{border-top:0;border-left:4px solid var(--ox);padding:4px 0 14px 18px}.flow div::before{left:-10px;top:4px}}
+.card{padding:20px;font-size:15px}
+.tc{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--panel)}
+.tc h4{margin:0;font:600 21px/1.2 Newsreader,serif}
+.tc .ev{color:var(--mut);margin:6px 0 12px}
+.tc label{display:inline-flex;align-items:center;gap:6px;margin-right:14px;min-height:32px}
+.tc input[type=text]{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:6px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:12px}
+.acts .btn{min-height:44px}
+.tally{font-size:14px;color:var(--mut);margin-top:10px}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:120px}.meter i{display:block;height:100%;background:var(--ox)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+.conf{white-space:nowrap;letter-spacing:1px;color:var(--oxi)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+@media(max-width:700px){.split{grid-template-columns:minmax(0,1fr)}}
+.notes{padding:14px;background:var(--panel);border-right:1px solid var(--line)}
+.note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 10px 8px;margin-bottom:8px;cursor:grab;font-size:15px}
+.note.used{opacity:.55}
+.note small{display:flex;justify-content:space-between;gap:8px;color:var(--mut);margin-top:4px;font-size:13px}
+.note button{font:inherit;font-size:13px;border:0;background:none;color:var(--oxi);cursor:pointer;padding:4px;min-height:28px}
+.draft{padding:16px 20px;font:18px/1.6 Newsreader,Georgia,serif}
+.angle{font:15px/1.45 "Inter Tight",sans-serif;background:var(--panel);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.angle b{color:var(--oxi)}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:12px;color:var(--mut);font:14px "Inter Tight",sans-serif;text-align:center;margin-top:8px}
+.drop.over{border-color:var(--oxi);color:var(--oxi)}
+.qc{border-left:3px solid var(--oxi);padding:6px 12px;margin:10px 0;background:var(--panel);border-radius:0 6px 6px 0}
+.qc small{display:block;font:13px "Inter Tight",sans-serif;color:var(--mut)}
+.ask{font:15px/1.45 "Inter Tight",sans-serif;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:22px}
+ol.pr{margin:0;padding-left:1.4em}ol.pr li{margin-bottom:8px}
+ol.pr em{color:var(--mut);font-style:normal;font-size:14px;display:block}
+.alt{background:var(--panel)}
+.verdict{font-weight:600;color:var(--oxi)}
+.steps li{margin-bottom:8px}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.small{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stk thead{display:none}.stk tr{display:grid;padding-block:10px}.stk td{display:flex;justify-content:space-between;gap:12px;border:0}.stk td::before{content:attr(data-l);color:var(--mut);flex:none}.doc{font-size:17px}.compose{grid-template-columns:minmax(0,1fr) 30px}}
+@media(prefers-reduced-motion:no-preference){.fk,.chip,.mini button{transition:background .2s,border-color .2s}}
+</style>
+</head>
+<body>
+<header class="band cover"><div class="wrap">
+<h1>Book review studio: what to build, and how it should feel</h1>
+<p>Two product teams and an outside consultant agreed on one principle: the app asks the questions and you write the answers. It finds the books you finished, nudges you with a sharp angle, and when you have several drafts it shows only the places where they really differ, so you choose sentence by sentence.</p>
+<div class="facts">
+<div><b>Easiest setup</b><span>A small local web app, installed from Chrome so it gets its own Dock icon and window</span></div>
+<div><b>Hardest part</b><span>The compose view for drafts, so it gets its own engine and is built in weeks 2 and 3</span></div>
+<div><b>First week</b><span>Import from Goodreads, confirm your books, write one review, save versions</span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#compose">Compose drafts</a><a href="#flow">Flow</a><a href="#triage">Did you finish?</a><a href="#shelf">Year shelf</a><a href="#write">Notes to draft</a><a href="#setup">Mac setup</a><a href="#prompts">Prompts</a><a href="#ai">AI rules</a><a href="#plan">Build plan</a><a href="#risks">Risks</a>
+</nav>
+
+<section class="band" id="compose"><div class="wrap">
+<h2>Four drafts become one page with five decisions</h2>
+<p class="lede">This is the heart of the app. You read a single merged text. Highlights mark the places where your versions disagree, and the matching versions are grouped together. Click a highlight, or focus the window and press <b>J</b>/<b>K</b> to move, <b>1–3</b> to try a variant in place, <b>Enter</b> to accept and <b>U</b> to undo.</p>
+<div class="win">
+<div class="bar"><span class="dots"><i></i><i></i><i></i></span><b>Piranesi</b><span>· composing from v1 v2 v3 v4</span><span class="grow"></span><span id="left">5 decisions left</span></div>
+<div class="compose" id="cmp" tabindex="0" aria-label="Compose view. J and K move between forks, number keys pick, Enter accepts, U undoes.">
+<div class="doc" id="doc"></div>
+<div class="mini" id="mini" aria-label="Map of forks"></div>
+</div>
+<div class="foot"><span>4 cosmetic differences resolved quietly (quotes, punctuation)</span><span class="grow"></span><button class="btn" id="acc-all">Keep the base text for the rest (A)</button><button class="btn pri" id="save">Save as v5</button></div>
+<div class="prov" id="prov" hidden></div>
+</div>
+<p class="note-line">The books and drafts here are sample content. The one-line labels on each fork, such as "v2 adds a claim", come from a small AI call. The AI describes each difference but never picks for you.</p>
+
+<div class="grid2" style="margin-top:28px">
+<div><h3>How it decides what to show you</h3>
+<table><tbody>
+<tr><td><b>Cosmetic</b></td><td>Punctuation, quotes, letter case. Resolved automatically to the base text and never shown.</td></tr>
+<tr><td><b>Wording</b></td><td>One to three words swapped. Shown as an inline highlight, like <i>absorbing / gripping</i> above.</td></tr>
+<tr><td><b>Sentence</b></td><td>A claim added, cut or changed. Shown as a stack of choices with a one-line label.</td></tr>
+<tr><td><b>Paragraph</b></td><td>A section rewritten or moved. Offered as whole blocks, so you never splice half sentences.</td></tr>
+</tbody></table></div>
+<div><h3>Why drafts still line up when you rewrite from memory</h3>
+<p>Writers rarely edit draft 2 from draft 1. They rewrite, so a plain side-by-side diff comes out solid red. The engine first matches paragraphs by meaning, wherever they sit, then sentences inside each match, then words. A moved paragraph becomes one decision ("keep here or move it") instead of a delete plus an insert.</p>
+<p>When drafts are less than about 60% alike, the app stops pretending they can be merged. It shows them in side-by-side columns with matching paragraphs linked, and you drag the paragraphs you want into a new draft.</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="flow"><div class="wrap">
+<h2>The flow from your reading history to a finished review</h2>
+<p class="lede">Importing becomes your first writing session instead of a chore, and a review counts as done at about 150 words. The "Deepen" button turns a short take into a long review later.</p>
+<div class="flow">
+<div><b>Import</b><span>Goodreads CSV, Audible library file, Kindle highlights, manual add</span></div>
+<div><b>Confirm</b><span>A card deck asks "did you finish this?" about uncertain books</span></div>
+<div><b>Year shelf</b><span>Your list for any year, with source and review status</span></div>
+<div><b>Write</b><span>Notes on the left, draft on the right, one angle question on top</span></div>
+<div><b>Compose</b><span>Merge your versions by deciding only where they differ</span></div>
+<div><b>Export</b><span>Markdown file or clipboard, ready to paste into Goodreads</span></div>
+</div>
+</div></section>
+
+<section class="band" id="triage"><div class="wrap grid2">
+<div>
+<h2>Did you finish this? Twenty books a minute</h2>
+<p class="lede">The imports guess, and every guess has a confidence level. Anything uncertain lands here. The deck is keyboard-first and has four answers, not two, because "abandoned at 60%" is a review angle in itself. The optional one-liner is often where the best review starts.</p>
+<p class="small">Focus the card and use the arrow keys: → finished, ↓ abandoned, ↑ still reading, ← not read, S to skip. You can also tap the buttons.</p>
+<p class="small">The same questions arrive as a gentle nudge, at most twice a week: "Two sentences while it's fresh?" two days after you finish, "Has it stayed with you?" after a month, and a quarterly lightning round of five books in twenty minutes. There are no streaks and no "23 books behind" counters.</p>
+</div>
+<div class="win">
+<div class="bar"><span class="dots"><i></i><i></i><i></i></span><b>Did you finish this?</b><span class="grow"></span><span id="tpos"></span><span class="meter"><i id="tbar"></i></span></div>
+<div class="card" id="deck" tabindex="0" aria-label="Triage card. Arrow keys answer."></div>
+</div>
+</div></section>
+
+<section class="band alt" id="shelf"><div class="wrap">
+<h2>Your 2026 shelf: 41 finished, 18 reviewed</h2>
+<p class="lede">The home screen is a plain list for the chosen year. Dots show how sure the app is that you finished each book, the tags show where it found the book, and the last column takes you straight into writing.</p>
+<div class="win"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><b>2026</b><span>· 41 finished · 6 to confirm · 18 reviewed</span><span class="grow"></span><button class="btn">Import</button><button class="btn">Add book</button></div>
+<div class="scroll"><table class="stk"><thead><tr><th>Sure?</th><th>Book</th><th>Found in</th><th>Finished</th><th>Review</th></tr></thead><tbody id="shelfrows"></tbody></table></div>
+</div>
+</div></section>
+
+<section class="band" id="write"><div class="wrap">
+<h2>Notes on one side, the review on the other</h2>
+<p class="lede">Drag a note into the draft, or use Insert on a touch screen. A dropped quote becomes a card that remembers where it came from. Notes you haven't used stay visible and quietly suggest the next paragraph.</p>
+<div class="win">
+<div class="bar"><span class="dots"><i></i><i></i><i></i></span><b>Piranesi</b><span>· take, v3 working</span><span class="grow"></span><span id="unused"></span></div>
+<div class="split">
+<div class="notes" id="notes" aria-label="Notes"></div>
+<div class="draft">
+<div class="angle"><b>Angle: the residue.</b> What do you remember a month later that you didn't expect to? <button class="btn" id="nextangle" style="margin-left:6px">Another angle</button></div>
+<div id="draft"><p>I expected to remember the statues. I remember the tides, and how they kept arriving on time while the narrator lost track of everything else.</p></div>
+<div class="drop" id="drop">Drop a note here to add it to the draft</div>
+<div class="ask"><b>Interviewer:</b> You wrote "tides = grief?" in your notes. Does the book earn that reading, or did you bring it with you? <span class="small">The AI asks follow-up questions about your own words. It never writes the review for you.</span></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="setup"><div class="wrap">
+<h2>Easiest setup on a Mac: a local app installed from Chrome</h2>
+<p class="lede">Claude Code builds one small web app in a folder on your Mac. It stores everything in a single database file in that folder and runs at <code>localhost</code>. Chrome's "Install page as app" then gives it its own window, a Dock icon and Cmd-Tab, so it looks and feels like a desktop app. It still opens as a normal Chrome tab too. You don't need signing, accounts or app-store packaging.</p>
+<div class="grid2">
+<div>
+<h3>Getting it running</h3>
+<ol class="steps">
+<li>Claude Code builds the app in a folder, for example <code>~/ReviewStudio</code>.</li>
+<li>Double-click <code>start.command</code> in that folder. You can add it to Login Items so it starts with your Mac.</li>
+<li>Open <code>localhost:5173</code> in Chrome.</li>
+<li>Choose ⋮ → Cast, save and share → Install page as app. It now lives in your Dock.</li>
+<li>Back up by keeping the folder in iCloud Drive or Time Machine. Every review is also saved as a plain Markdown file.</li>
+</ol>
+<p class="small">The teams disagreed here. Team A wanted a pure browser app with no server. The consultant argued that data kept in a Chrome profile is easy to lose, and that your AI key must not sit in the browser. We sided with the consultant. You can wrap the same app with Tauri later without a rewrite.</p>
+</div>
+<div class="scroll"><table class="stk"><thead><tr><th>Option</th><th>Setup</th><th>Your data</th><th>Verdict</th></tr></thead><tbody>
+<tr><td data-l="Option"><b>Local app, installed from Chrome</b></td><td data-l="Setup">Node only</td><td data-l="Your data">One file in a folder you can see</td><td data-l="Verdict" class="verdict">Choose this</td></tr>
+<tr><td data-l="Option">Browser-only app (PWA)</td><td data-l="Setup">Easiest</td><td data-l="Your data">Inside Chrome, can be cleared</td><td data-l="Verdict">Too fragile</td></tr>
+<tr><td data-l="Option">Tauri desktop app</td><td data-l="Setup">Rust, code signing</td><td data-l="Your data">Local files</td><td data-l="Verdict">Later, if needed</td></tr>
+<tr><td data-l="Option">Electron</td><td data-l="Setup">Packaging, about 150 MB</td><td data-l="Your data">Local files</td><td data-l="Verdict">No gain</td></tr>
+<tr><td data-l="Option">Hosted (Supabase)</td><td data-l="Setup">Accounts, auth</td><td data-l="Your data">In the cloud</td><td data-l="Verdict">Only for phone or sync</td></tr>
+</tbody></table></div>
+</div>
+</div></section>
+
+<section class="band" id="prompts"><div class="wrap">
+<h2>Eighteen angles, picked by your notes, rating and timing</h2>
+<p class="lede">You never start from a blank page. The app scores each prompt against the book and shows you three to choose from. The rules are a visible table, not a black box: highlights suggest the sentence test, a 1- or 5-star rating suggests the wrong reader, and books finished a year ago get the time capsule. The AI only rewords the chosen prompt so it names your book. Prompts you used in your last five reviews are skipped.</p>
+<div class="cols3">
+<ol class="pr">
+<li>The sentence test: which line would you tattoo, or burn?<em>when you have highlights</em></li>
+<li>The wrong reader: who would hate this, and are they wrong?<em>ratings of 1–2 or 5</em></li>
+<li>The promise audit: what did the first 30 pages promise?<em>middling ratings, series</em></li>
+<li>The residue: what stayed with you that you didn't expect?<em>30+ days after finishing</em></li>
+<li>The argument: where did you mutter "no"? Write the rebuttal.<em>notes with "but", "no", "?!"</em></li>
+<li>The pairing: which book belongs next to this one?</li>
+</ol>
+<ol class="pr" start="7">
+<li>Abandoned at: where exactly did you stop, and what broke?<em>did-not-finish only</em></li>
+<li>The narrator: what did the voice add or take away?<em>audiobooks</em></li>
+<li>The rating defence: argue your 3 stars against the fans.</li>
+<li>The cut: as the editor, which 50 pages go?</li>
+<li>Before and after: what do you no longer believe?<em>non-fiction</em></li>
+<li>The scene: tell one scene to a friend who will never read it.<em>within a week of finishing</em></li>
+</ol>
+<ol class="pr" start="13">
+<li>The reread: would you? At what age, in what mood?</li>
+<li>The genre contract: did it pay what the genre owes?<em>fiction</em></li>
+<li>The blurb you'd write, against the one on the cover.</li>
+<li>Dinner with one character, and the one you'd avoid.</li>
+<li>Time capsule: why did you read this now?<em>a year or more later</em></li>
+<li>A one-line review, then the one-line counter-review.</li>
+</ol>
+</div>
+</div></section>
+
+<section class="band alt" id="ai"><div class="wrap grid2">
+<div>
+<h2>The app may ask anything, but it says nothing in your name</h2>
+<p class="lede">That was the writer's line, and all three groups adopted it. Your versions come from your own drafts, plus optional rewrites of your own text under a named instruction such as "tighter" or "lead with the anecdote". Each version is labelled with where it came from.</p>
+<p class="small">There is a "ghostwrite a draft" option, but only when you ask for it. AI text shows tinted until you rewrite each paragraph yourself, and export warns you if more than 30% is untouched AI text.</p>
+</div>
+<div class="scroll"><table><thead><tr><th>AI does</th><th>AI never does, unless you ask</th></tr></thead><tbody>
+<tr><td>Asks follow-up questions about your answers</td><td>Writes review prose</td></tr>
+<tr><td>Labels each difference between drafts</td><td>Picks the "best" version</td></tr>
+<tr><td>Groups near-identical drafts together</td><td>Smooths your sentences for flow</td></tr>
+<tr><td>Settles uncertain book matches, showing its reasons</td><td>Invents quotes or plot details</td></tr>
+<tr><td>Suggests which note fits the paragraph you're writing</td><td>Inserts text on its own</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<h2>Write one real review in week 1, then build the compose engine</h2>
+<p class="lede">The consultant's rule was that the book list must not become the product. Import works as a one-time scoop with a triage deck behind it, not as a sync engine.</p>
+<div class="scroll"><table class="stk"><thead><tr><th>When</th><th>Ships</th><th>Why then</th></tr></thead><tbody>
+<tr><td data-l="When"><b>Week 1</b></td><td data-l="Ships">Goodreads CSV import, manual add, triage deck, year list, notes plus editor (insert by click), "give me 5 angles", save versions, Markdown export</td><td data-l="Why then">You write a real review end to end</td></tr>
+<tr><td data-l="When"><b>Weeks 2–3</b></td><td data-l="Ships">Compose view with tiers, chips, keyboard and fork map; rewrites with named instructions; drag and drop; Audible import via Libation; duplicate matching</td><td data-l="Why then">This is the feature nothing else offers</td></tr>
+<tr><td data-l="When"><b>Weeks 4–5</b></td><td data-l="Ships">Kindle highlights into Notes, nudges and the quarterly lightning round, side-by-side mode for very different drafts, moved-paragraph handling, read-aloud check</td><td data-l="Why then">Raises the habit and the polish</td></tr>
+<tr><td data-l="When"><b>Later</b></td><td data-l="Ships">Goodreads RSS refresh, parser for Amazon's data request, academic mode (sources, citations, section-level versions), Tauri wrap or sync</td><td data-l="Why then">Reuses the same document model</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:14px">Papers come almost free. A review and a paper are both a document made of blocks. Each block has variants, every note links to a source, and a snapshot is a list of chosen variants. Name the data that way from day one and academic mode becomes a new document type, not a rewrite.</p>
+</div></section>
+
+<section class="band alt" id="risks"><div class="wrap">
+<h2>Three ways this could fail, and the guard against each</h2>
+<div class="cols3">
+<div><h3>Imports are messier than they look</h3><p>The Goodreads API has been closed to new users since 2020, and "Date Read" is often blank. Audible has no public API, and its library gives purchase dates, not finish dates. Treat every Audible title as "maybe" and let the triage deck sort it out. Request your Amazon data on day 1, because its listening history is the only true record of when you finished.</p></div>
+<div><h3>The editor eats the project</h3><p>Use a proven editor (TipTap) and never build a custom one. Store versions as complete, unchangeable snapshots. Keep the compose view as a separate screen that produces a new snapshot, so the live editor never has to understand diffs.</p></div>
+<div><h3>Merges that read badly</h3><p>Loosely related drafts can produce confusing forks, and spliced sentences can clash in rhythm. The guards: fall back to paragraph choices or side-by-side columns, build a test set from your real drafts, and offer a "read it aloud" check before you save.</p></div>
+</div>
+<p class="small" style="margin-top:18px">Explicitly not building: streaks and badges, AI-written reviews by default, social posting, character-level diffs, cloud accounts in version 1, and AI plot summaries inside the editor.</p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- compose view ---------- */
+const P=[
+ ["Clarke builds a cathedral out of a single conceit, and the conceit holds. The narrator's innocence is never a trick; it is the ",{id:0,tier:"Wording",why:"One word differs between the pairs of drafts.",v:[["v1 v3","absorbing"],["v2 v4","gripping"]]}," centre of the book. ",{id:1,tier:"Sentence",why:"v2 adds a claim about Borges; v1 and v3 only compare; v4 drops it.",v:[["v1 v3","It reminded me of Borges, but warmer."],["v2","Borges is the obvious ancestor; Clarke adds a tenderness he never allowed himself."],["v4",""]]}],
+ ["I read it in March, in the week the clocks changed, and the tides in the House kept lining up with my own odd hours. ",{id:2,tier:"Sentence",why:"v4 names the grief reading the others only hint at.",v:[["v1 v2 v3","That coincidence did half the work."],["v4","Only later did I read the tides as grief, and the book got sadder and better."]]}],
+ [{same:"3 sentences identical in all four drafts"}],
+ [{id:3,tier:"Paragraph",why:"v3 and v4 rewrote the ending and moved it up from the third paragraph.",v:[["v1 v2","If it has a flaw, it is that the mystery resolves too neatly. The last forty pages explain what the first two hundred let me feel."],["v3 v4","The ending explains too much. I wanted the House to keep one secret."]]}],
+ ["Read it slowly, and read it in winter, when it ",{id:4,tier:"Wording",why:"Tense only.",v:[["v1 v2 v4","feels"],["v3","felt"]]}," like a house you could get lost in."]
+];
+const F=[];P.forEach(p=>p.forEach(s=>{if(s&&s.v)F.push(s)}));
+const st=F.map(()=>({ch:null,pv:null}));
+let cur=0;const hist=[];
+const doc=document.getElementById('doc'),mini=document.getElementById('mini'),cmp=document.getElementById('cmp');
+const words=s=>s.split(/(\s+)/);
+function diff(a,b){const A=a.split(' '),B=b.split(' ');const n=A.length,m=B.length;const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ let i=0,j=0,out=[];while(j<m){if(i<n&&A[i]===B[j]){out.push(esc(B[j]));i++;j++}else if(i<n&&L[i+1][j]>=L[i][j+1])i++;else{out.push('<mark>'+esc(B[j])+'</mark>');j++}}return out.join(' ')}
+function shown(f){const s=st[f.id];const k=s.pv??s.ch??0;return f.v[k][1]}
+function render(){
+ doc.innerHTML=P.map(p=>{
+  if(p[0]&&p[0].same)return '<div class="same">··· '+esc(p[0].same)+' ···</div>';
+  let h='<p>'+p.map(s=>{if(typeof s==='string')return esc(s);const t=shown(s);const cls='fk'+(st[s.id].ch!==null?' done':'')+(s.id===cur?' cur':'');
+   return '<span class="'+cls+'" data-f="'+s.id+'" role="button" tabindex="-1">'+(t?esc(t):'<span class="om">(omitted)</span>')+'<sup>'+s.v.length+'</sup></span>'}).join('')+'</p>';
+  const f=p.find(s=>s&&s.v&&s.id===cur);
+  if(f){const base=f.v[0][1];const s=st[f.id];const on=s.pv??s.ch??0;
+   h+='<div class="stack"><p class="why"><b>'+esc(f.tier)+' fork '+(f.id+1)+' of '+F.length+'.</b> '+esc(f.why)+'</p>'+
+   f.v.map((v,k)=>'<button class="chip'+(k===on?' on':'')+'" data-k="'+k+'"><kbd>'+(k+1)+'</kbd><span class="vs">'+esc(v[0])+'</span><span>'+(v[1]?(k?diff(base,v[1]):esc(v[1])):'<span class="om">(cut in this draft)</span>')+'</span></button>').join('')+
+   '<div class="keys">1–'+f.v.length+' preview · Enter accept · J/K next or previous · U undo</div></div>'}
+  return h}).join('');
+ mini.innerHTML=F.map(f=>'<button aria-label="Fork '+(f.id+1)+'" class="'+(st[f.id].ch!==null?'done ':'')+(f.id===cur?'cur':'')+'" style="height:'+({Wording:10,Sentence:20,Paragraph:34}[f.tier])+'px" data-f="'+f.id+'"></button>').join('');
+ const left=st.filter(s=>s.ch===null).length;
+ document.getElementById('left').textContent=left?left+(left>1?' decisions left':' decision left'):'All decided';
+}
+function go(i){cur=(i+F.length)%F.length;render()}
+function pick(k){if(k<F[cur].v.length){st[cur].pv=k;render()}}
+function accept(){const s=st[cur];hist.push([cur,s.ch]);s.ch=s.pv??s.ch??0;s.pv=null;const nx=st.findIndex((x,i)=>x.ch===null&&i>cur);const any=st.findIndex(x=>x.ch===null);go(nx>=0?nx:any>=0?any:cur)}
+function undo(){const h=hist.pop();if(!h)return;st[h[0]].ch=h[1];st[h[0]].pv=null;go(h[0])}
+doc.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){const k=+c.dataset.k;if((st[cur].pv??st[cur].ch??0)===k&&st[cur].pv!==null){accept()}else pick(k);return}
+ const f=e.target.closest('[data-f]');if(f)go(+f.dataset.f)});
+mini.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)go(+b.dataset.f)});
+cmp.addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+ if(k==='j'||e.key==='ArrowDown'&&e.altKey){go(cur+1)}else if(k==='k'){go(cur-1)}else if(/^[1-9]$/.test(k)){pick(+k-1)}
+ else if(e.key==='Enter'){accept()}else if(k==='u'){undo()}else if(k==='a'){keepRest()}else return;e.preventDefault()});
+function keepRest(){st.forEach((s,i)=>{if(s.ch===null){hist.push([i,null]);s.ch=0;s.pv=null}});render()}
+document.getElementById('acc-all').onclick=keepRest;
+document.getElementById('save').onclick=()=>{const pr=document.getElementById('prov');const open=st.filter(s=>s.ch===null).length;
+ pr.hidden=false;pr.textContent=open?open+' forks still open: the base text is used for them. ':'';
+ pr.textContent+='v5 saved. Each sentence keeps where it came from: '+F.map(f=>'fork '+(f.id+1)+' from '+f.v[st[f.id].ch??0][0]).join(', ')+'.'};
+render();
+
+/* ---------- triage deck ---------- */
+const T=[
+ {t:"Demon Copperhead",a:"Barbara Kingsolver",ev:"Audible 97% · last listened 2 Jun 2026 · Goodreads says currently reading"},
+ {t:"The Overstory",a:"Richard Powers",ev:"Audible 88% · last played March 2026, then nothing for 9 months"},
+ {t:"Tomorrow, and Tomorrow, and Tomorrow",a:"Gabrielle Zevin",ev:"Goodreads read shelf, no date · added January 2026"},
+ {t:"Intermezzo",a:"Sally Rooney",ev:"Kindle 64% · last opened September 2026"},
+ {t:"The Covenant of Water",a:"Abraham Verghese",ev:"On Goodreads and Audible with different editions · possible duplicate"}
+];
+let ti=0;const res={Finished:0,Abandoned:0,"Still reading":0,"Not read":0,Skipped:0};
+const deck=document.getElementById('deck');
+function rd(){document.getElementById('tpos').textContent=Math.min(ti+1,T.length)+' of '+T.length;document.getElementById('tbar').style.width=(ti/T.length*100)+'%';
+ const tally=Object.entries(res).filter(e=>e[1]).map(e=>e[0]+' '+e[1]).join(' · ');
+ if(ti>=T.length){deck.innerHTML='<div class="tc"><h4>All confirmed</h4><p class="ev">Your 2026 list is up to date.</p></div><div class="tally">'+esc(tally)+'</div><div class="acts"><button class="btn" id="treset">Start the sample again</button></div>';document.getElementById('treset').onclick=()=>{ti=0;Object.keys(res).forEach(k=>res[k]=0);rd()};return}
+ const b=T[ti];
+ deck.innerHTML='<div class="tc"><h4>'+esc(b.t)+'</h4><div>'+esc(b.a)+'</div><p class="ev">'+esc(b.ev)+'</p>'+
+ '<div>When? <label><input type="radio" name="w" checked> This year</label><label><input type="radio" name="w"> Earlier</label><label><input type="radio" name="w"> Not sure</label></div>'+
+ '<label for="one" style="display:block;margin-top:6px">One line while you\'re here? (optional)</label><input type="text" id="one" placeholder="The narrator carried it for me."></div>'+
+ '<div class="acts"><button class="btn pri" data-r="Finished">→ Finished</button><button class="btn" data-r="Abandoned">↓ Abandoned</button><button class="btn" data-r="Still reading">↑ Still reading</button><button class="btn" data-r="Not read">← Not read</button><button class="btn" data-r="Skipped">S Skip</button></div>'+
+ (tally?'<div class="tally">So far: '+esc(tally)+'</div>':'')}
+function ans(r){res[r]++;ti++;rd();deck.focus()}
+deck.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)ans(b.dataset.r)});
+deck.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const m={ArrowRight:'Finished',ArrowDown:'Abandoned',ArrowUp:'Still reading',ArrowLeft:'Not read',s:'Skipped',S:'Skipped'}[e.key];if(m&&ti<T.length){e.preventDefault();ans(m)}});
+rd();
+
+/* ---------- shelf ---------- */
+const S=[["●●●","Piranesi","Susanna Clarke",["Goodreads","Audible"],"14 Mar","Draft v3 · compose 4 versions"],["●●○","Demon Copperhead","Barbara Kingsolver",["Audible 97%"],"2 Jun","Start: angle ready"],["●●●","The Bee Sting","Paul Murray",["Goodreads"],"20 Aug","Final"],["●●●","Orbital","Samantha Harvey",["Kindle"],"3 Sep","Take, 140 words"],["●○○","The Overstory","Richard Powers",["Audible 88%"],"?","Confirm first"],["●●●","James","Percival Everett",["Goodreads","Kindle"],"11 Nov","Two sentences captured"]];
+document.getElementById('shelfrows').innerHTML=S.map(r=>'<tr><td data-l="Sure?" class="conf">'+r[0]+'</td><td data-l="Book"><b>'+esc(r[1])+'</b> · '+esc(r[2])+'</td><td data-l="Found in">'+r[3].map(x=>'<span class="tag">'+esc(x)+'</span>').join(' ')+'</td><td data-l="Finished" style="white-space:nowrap">'+esc(r[4])+'</td><td data-l="Review">'+esc(r[5])+'</td></tr>').join('');
+
+/* ---------- notes to draft ---------- */
+const N=[{q:1,t:"“The Beauty of the House is immeasurable; its Kindness infinite.”",s:"p. 5"},{t:"tides = grief?",s:"scribble, 14 Mar"},{t:"felt slow in part 3, then I couldn't stop",s:"scribble"},{t:"Voice memo: the statue of the faun, why it got to me",s:"0:42 transcript"}];
+const used=new Set();const notes=document.getElementById('notes'),draft=document.getElementById('draft'),drop=document.getElementById('drop');
+function rn(){notes.innerHTML=N.map((n,i)=>'<div class="note'+(used.has(i)?' used':'')+'" draggable="true" data-n="'+i+'" tabindex="0">'+esc(n.t)+'<small><span>'+esc(n.s)+(used.has(i)?' · used':'')+'</span><button data-ins="'+i+'">Insert</button></small></div>').join('');
+ document.getElementById('unused').textContent=(N.length-used.size)+' of '+N.length+' notes unused'}
+function ins(i){const n=N[i];const el=document.createElement('div');
+ if(n.q){el.className='qc';el.textContent=n.t;const sm=document.createElement('small');sm.textContent='linked to note · '+n.s;el.appendChild(sm)}
+ else{el.innerHTML='<p></p>';el.firstChild.textContent=n.t;el.firstChild.style.color='var(--mut)';const sm=document.createElement('small');sm.className='small';sm.textContent=' (note dropped in, write over it)';el.firstChild.appendChild(sm)}
+ draft.appendChild(el);used.add(i);rn()}
+notes.addEventListener('dragstart',e=>{const n=e.target.closest('[data-n]');if(n)e.dataTransfer.setData('text/plain',n.dataset.n)});
+notes.addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(b)ins(+b.dataset.ins)});
+notes.addEventListener('keydown',e=>{const n=e.target.closest('[data-n]');if(n&&e.key==='Enter'){ins(+n.dataset.n);e.preventDefault()}});
+[drop,draft].forEach(z=>{z.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});z.addEventListener('dragleave',()=>drop.classList.remove('over'));
+ z.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const i=parseInt(e.dataTransfer.getData('text/plain'),10);if(i>=0&&i<N.length)ins(i)})});
+const AN=[["The residue."," What do you remember a month later that you didn't expect to?"],["The scene."," Describe one scene to a friend who will never read it."],["The sentence test."," Which line would you tattoo, or burn, and why?"]];let ai=0;
+document.getElementById('nextangle').onclick=e=>{ai=(ai+1)%AN.length;const a=e.target.parentNode;a.firstChild.textContent=AN[ai][0];a.childNodes[1].textContent=AN[ai][1]+' '};
+rn();
+}
+</script>
+</body>
