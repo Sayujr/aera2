@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review studio prototype</title>
+<meta name="claude:search" content="A clickable full-app prototype of a personal book review studio. Move between a year shelf of book covers, an import screen for reading-history files, a keyboard card deck that asks whether you finished each book, a three-pane writing workspace with notes, draft and prompts, a compose view that merges several drafts by choosing only where they differ, and a nudges screen. Looks like a Mac desktop app with a sidebar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap">
+<style>
+/* VOICE everyday tool, calm and bookish, a shipped Mac app
+   IDEA a reading room: a shelf of cloth-bound spines, an editor's desk, highlighter marks where drafts disagree
+   PICTURE the app itself, full screen: sidebar, shelf of drawn covers, three-pane desk, compose view
+   COLOUR white paper, oxblood sidebar accent, highlighter yellow for differences, muted cloth colours for covers
+   TYPE Newsreader for book titles and prose, Inter Tight for interface
+   LAYOUT sidebar + main on laptop; top tab row + single column on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141214);--ink:light-dark(#1b1618,#f1ecee);--mut:light-dark(#6a6064,#a89fa3);--line:light-dark(#e8e1e3,#302a2d);--panel:light-dark(#f8f4f5,#1c181a);--side:light-dark(#f3edef,#191517);--ox:#6b1d2a;--oxi:light-dark(#6b1d2a,#eaa5b0);--hl:light-dark(#ffe14d,#6a5c0e);--hlink:light-dark(#1b1618,#fff6c8);--ok:light-dark(#1f6b4a,#7fd1a8);--warn:light-dark(#9a5b00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter Tight",system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);height:100%}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px;gap:2px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;font-weight:700;font-size:16px}
+.brand svg{flex:none}
+aside a{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;padding:9px 10px;border-radius:8px;min-height:40px}
+aside a:hover{background:color-mix(in srgb,var(--ox) 7%,transparent)}
+aside a.on{background:var(--ox);color:#fff}
+aside a .n{margin-left:auto;font-size:12px;background:var(--hl);color:var(--hlink);border-radius:999px;padding:0 7px;font-weight:600}
+aside a.on .n{background:#fff;color:var(--ox)}
+aside .sep{height:1px;background:var(--line);margin:10px 6px}
+aside .later{color:var(--mut);padding:9px 10px;font-size:14px}
+aside .foot{margin-top:auto;color:var(--mut);font-size:12px;padding:10px}
+main{overflow-y:auto;height:100%;position:relative}
+.pad{padding:24px clamp(16px,3vw,36px) 40px}
+.top{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 6px}
+.sub{color:var(--mut);margin:4px 0 0}
+.grow{flex:1}
+.btn{font:inherit;font-size:14px;min-height:38px;padding:7px 13px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--ox);border-color:var(--ox);color:#fff}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+:focus-visible{outline:2px solid var(--oxi);outline-offset:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.stats button{background:var(--bg);border:0;text-align:left;padding:12px 14px;font:inherit;color:var(--ink);cursor:pointer}
+.stats button:hover{background:var(--panel)}
+.stats b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mut);font-size:13px}
+.nudge{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:22px}
+.nudge textarea,.field{width:100%;font:16px/1.5 Newsreader,Georgia,serif;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
+input.field{font-family:"Inter Tight",sans-serif;font-size:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:22px 18px}
+.bk{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.cov{aspect-ratio:2/3;border-radius:3px 7px 7px 3px;padding:14px 12px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;box-shadow:inset 6px 0 0 rgba(0,0,0,.18),0 8px 16px -10px rgba(0,0,0,.5)}
+.cov::after{content:"";position:absolute;left:0;right:0;bottom:20%;height:2px;background:rgba(255,255,255,.35)}
+.cov i{font:600 17px/1.15 Newsreader,Georgia,serif;font-style:normal;position:relative;z-index:1}
+.cov small{font-size:12px;opacity:.85}
+.bk:hover .cov{transform:translateY(-3px)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:13px;margin-top:8px;color:var(--mut)}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line)}
+.st.final::before{background:var(--ok)}.st.draft::before{background:var(--hl);box-shadow:0 0 0 1px var(--warn)}.st.take::before{background:var(--oxi)}
+.bk .ttl{font-weight:600;font-size:14px;margin-top:2px;line-height:1.3}
+.empty{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mut)}
+/* import */
+.imp{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+.src{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:var(--bg)}
+.src header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.src header b{font-size:16px}
+.badge{font-size:12px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:currentColor}.badge.wait{color:var(--warn);border-color:currentColor}
+.src p{margin:6px 0;color:var(--mut);font-size:14px}
+.src details{font-size:14px;margin-top:4px}
+.src summary{cursor:pointer;color:var(--oxi);min-height:30px;display:flex;align-items:center}
+.src ol{margin:6px 0;padding-left:20px}
+.gives{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.gives span{font-size:12px;background:var(--panel);border-radius:4px;padding:2px 7px}
+.pipe{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;position:sticky;top:0}
+.stage{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.stage:last-of-type{border:0}
+.stage .k{width:28px;height:28px;border-radius:50%;background:var(--ox);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px}
+.stage b.v{font-variant-numeric:tabular-nums;font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.msg{background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid var(--ok);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px}
+/* confirm */
+.deckwrap{max-width:620px;margin:0 auto}
+.tcard{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg);box-shadow:0 18px 40px -28px rgba(40,10,20,.5);display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px}
+.tcard .cov{aspect-ratio:2/3}
+.tcard h2{font:600 24px/1.15 Newsreader,serif;margin:0}
+.ev{list-style:none;padding:0;margin:10px 0;font-size:14px}
+.ev li{padding:3px 0;display:flex;gap:8px}
+.ev li b{font-weight:600;min-width:5.5em}
+.tcard label{display:inline-flex;gap:6px;align-items:center;margin-right:12px;min-height:30px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:14px}
+.acts .btn{min-height:46px;justify-content:center}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0 18px}.prog i{display:block;height:100%;background:var(--ox)}
+/* desk */
+.desk{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;height:100%}
+.col{overflow-y:auto;padding:16px}
+.col.l{background:var(--panel);border-right:1px solid var(--line)}
+.col.r{background:var(--panel);border-left:1px solid var(--line)}
+.col.c{padding:20px clamp(16px,3vw,40px)}
+.bkhead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.bkhead .cov{width:46px;padding:6px;flex:none}.bkhead .cov i,.bkhead .cov small{display:none}
+.bkhead h1{font:600 28px/1.1 Newsreader,serif}
+.note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;cursor:grab;font-size:14px}
+.note.q{font-family:Newsreader,serif;font-size:15px}
+.note.used{opacity:.5}
+.note small{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:12px;margin-top:4px;font-family:"Inter Tight",sans-serif}
+.note button{font:inherit;border:0;background:none;color:var(--oxi);cursor:pointer;padding:4px}
+.angle{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.angle b{color:var(--oxi)}
+.ed{font:19px/1.65 Newsreader,Georgia,serif;min-height:260px;outline:none;border-radius:8px;padding:4px 2px}
+.ed:focus-visible{outline:1px dashed var(--line)}
+.ed p{margin:0 0 14px}
+.qc{border-left:3px solid var(--oxi);padding:6px 12px;margin:10px 0;background:var(--panel);border-radius:0 6px 6px 0}
+.qc small{display:block;font:12px "Inter Tight",sans-serif;color:var(--mut)}
+.edbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:10px;color:var(--mut);font-size:13px}
+.ver{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.ver:hover{background:var(--bg)}
+.ver.on{background:var(--bg);border-color:var(--line)}
+.ver b{font-variant-numeric:tabular-nums}
+.ver span{font-size:13px;color:var(--mut)}
+.ask{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);font-size:14px;margin-top:10px}
+.sec{margin-bottom:18px}
+.sec>h3{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:8px}
+.ang{display:block;width:100%;text-align:left;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.ang.on{border-color:var(--oxi);box-shadow:inset 0 0 0 1px var(--oxi)}
+.ang em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+/* compose */
+.cmpgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;height:100%}
+.doc{font:19px/1.7 Newsreader,Georgia,serif;outline:none}
+.doc p{margin:0 0 16px;max-width:68ch}
+.fk{background:linear-gradient(transparent 58%,var(--hl) 58%);cursor:pointer;border-radius:2px;padding:0 1px}
+.fk.done{background:linear-gradient(transparent 86%,var(--ok) 86%)}
+.fk.cur{outline:2px solid var(--oxi);outline-offset:2px}
+.fk sup{font:600 11px "Inter Tight",sans-serif;color:var(--oxi);margin-left:2px}
+.om{font-style:italic;color:var(--mut)}
+.stack{font:15px/1.5 "Inter Tight",sans-serif;border:1px solid var(--line);border-left:3px solid var(--oxi);border-radius:8px;padding:12px;margin:-4px 0 18px;max-width:68ch;background:var(--panel)}
+.stack .why{color:var(--mut);margin:0 0 6px}
+.chip{display:grid;grid-template-columns:28px 5.5em minmax(0,1fr);gap:8px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;cursor:pointer;min-height:44px}
+.chip.on{border-color:var(--oxi);box-shadow:inset 0 0 0 1px var(--oxi)}
+.chip kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-radius:5px;text-align:center;height:24px;line-height:22px}
+.chip .vs{color:var(--mut);font-size:13px;white-space:nowrap}
+.chip mark{background:var(--hl);color:var(--hlink);border-radius:2px}
+.same{font:14px "Inter Tight",sans-serif;color:var(--mut);border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:6px 0;margin:0 0 16px;max-width:68ch}
+.fl{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding:9px 8px;border-radius:8px;cursor:pointer;font-size:14px;border:1px solid transparent;width:100%;text-align:left;background:none;color:var(--ink);font-family:inherit}
+.fl:hover{background:var(--bg)}
+.fl.cur{background:var(--bg);border-color:var(--oxi)}
+.fl i{width:14px;border-radius:3px;border:1.5px solid var(--oxi);margin-top:3px}
+.fl.done i{background:var(--ok);border-color:var(--ok)}
+.fl span{color:var(--mut);font-size:13px;display:block}
+.braid{display:grid;gap:8px}
+.bseg{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bseg.agree{background:var(--panel);padding:8px 12px;color:var(--mut);font-size:14px}
+.bcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:1px;background:var(--line)}
+.bcols div{background:var(--bg);padding:10px 12px;font:16px/1.55 Newsreader,serif}
+.bcols div small{display:block;font:600 12px "Inter Tight",sans-serif;color:var(--oxi);margin-bottom:4px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:min(90vw,560px)}
+.tl{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.tl time{font-weight:600;white-space:nowrap}
+.sw{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sw input{width:20px;height:20px;accent-color:var(--ox)}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+.lr{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.lr .cov{padding:4px}.lr .cov i,.lr .cov small{display:none}
+.mob{display:none}
+@media(max-width:1100px){.desk{grid-template-columns:220px minmax(0,1fr)}.col.r{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.desk{height:auto}}
+@media(max-width:900px){.imp,.two{grid-template-columns:minmax(0,1fr)}.pipe{position:static}.cmpgrid{grid-template-columns:minmax(0,1fr);height:auto}}
+@media(max-width:760px){
+ body{overflow:auto}.app{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:auto 1fr}
+ aside{flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+ aside .brand,aside .sep,aside .later,aside .foot{display:none}aside a{flex:none}
+ main{height:auto;overflow:visible}.desk{grid-template-columns:minmax(0,1fr)}.col.l{border-right:0;border-bottom:1px solid var(--line)}
+ .tcard{grid-template-columns:64px minmax(0,1fr)}.nudge{grid-template-columns:minmax(0,1fr)}.nudge>.cov{display:none}
+ .doc,.ed{font-size:17px}.tl{grid-template-columns:5.5em minmax(0,1fr)}.tl .btn{grid-column:2}
+}
+@media(prefers-reduced-motion:no-preference){.cov{transition:transform .2s}.fk,.chip{transition:background .2s,border-color .2s}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+<div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="4" width="6" height="18" rx="1" fill="#6b1d2a"/><rect x="10" y="2" width="5" height="20" rx="1" fill="#b98a3e"/><rect x="16" y="6" width="7" height="16" rx="1" fill="#2f4a5e" transform="rotate(8 19 14)"/></svg>Review studio</div>
+<a href="#shelf" data-r="shelf">Shelf</a>
+<a href="#confirm" data-r="confirm">Did you finish? <span class="n" id="ncount"></span></a>
+<a href="#goodreads" data-r="goodreads">Mark on Goodreads <span class="n" id="gcount"></span></a>
+<a href="#desk" data-r="desk">Writing desk</a>
+<a href="#compose" data-r="compose">Compose versions</a>
+<a href="#nudges" data-r="nudges">Nudges</a>
+<a href="#import" data-r="import">Import and sources</a>
+<div class="sep"></div>
+<div class="later">Papers (later)</div>
+<div class="foot">Prototype with sample books. Nothing leaves this page.</div>
+</aside>
+<main id="main"></main>
+</div>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=['#6b1d2a','#2f4a5e','#3d5a40','#8a5a2b','#4b3a62','#1f5f63','#7a3b52','#545a2e','#8c3b2b','#2c3e70'];
+let uid=0;
+const mk=(t,a,y,fin,src,rev,extra={})=>({id:++uid,t,a,y,fin,src,rev,col:COL[uid%COL.length],...extra});
+const books=[
+ mk('Piranesi','Susanna Clarke',2026,'14 Mar',['Libby','Kindle'],'draft',{ver:4,gr:1}),
+ mk('James','Percival Everett',2026,'11 Nov',['Kindle (amazon.in)'],'none',{gr:0}),
+ mk('The Bee Sting','Paul Murray',2026,'20 Aug',['Libby'],'final',{gr:1}),
+ mk('Orbital','Samantha Harvey',2026,'3 Sep',['Kindle'],'take',{gr:0}),
+ mk('Prophet Song','Paul Lynch',2026,'9 Feb',['Audible'],'final',{gr:1}),
+ mk('The Safekeep','Yael van der Wouden',2026,'27 Oct',['Libby'],'none',{gr:0}),
+ mk('Wandering Stars','Tommy Orange',2026,'2 May',['Libby','Audible'],'draft',{ver:2,gr:0}),
+ mk('Long Island','Colm Tóibín',2026,'18 Jul',['Audible'],'none',{gr:0}),
+ mk('Martyr!','Kaveh Akbar',2026,'6 Apr',['Libby'],'take',{gr:1}),
+ mk('Creation Lake','Rachel Kushner',2026,'30 Sep',['Kindle'],'none',{gr:0}),
+ mk('The Anxious Generation','Jonathan Haidt',2026,'21 Jan',['Audible'],'draft',{ver:1,gr:1}),
+ mk('Lessons in Chemistry','Bonnie Garmus',2025,'12 Dec',['Libby'],'final',{gr:1}),
+ mk('Trust','Hernan Diaz',2025,'3 Oct',['Audible'],'take',{gr:0}),
+ mk('The Covenant of Water','Abraham Verghese',2025,'?',['Audible'],'none',{gr:1}),
+ mk('Babel','R. F. Kuang',2024,'15 Jun',['Kindle'],'final',{gr:1})
+];
+let deck=[
+ {t:'Demon Copperhead',a:'Barbara Kingsolver',ev:[['Audible','97% listened, last on 2 Jun 2026'],['Libby','ebook loan returned 20 May']],why:'Almost done on Audible. Did you finish the last 3%?'},
+ {t:'The Overstory',a:'Richard Powers',ev:[['Audible','88%, last played March 2026'],['Gap','no listening for 9 months']],why:'Stalled for a long time: abandoned?'},
+ {t:'Tomorrow, and Tomorrow, and Tomorrow',a:'Gabrielle Zevin',ev:[['Libby','borrowed twice, last returned 28 Jan 2026'],['Kindle','no highlights']],why:'Borrowed twice. Finished the second time?'},
+ {t:'Intermezzo',a:'Sally Rooney',ev:[['Kindle','64%, last opened September 2026'],['Libby','returned 4 Oct 2026']],why:'Loan ended before the last page?'},
+ {t:'The Covenant of Water',a:'Abraham Verghese',ev:[['Kindle (amazon.in)','ebook, bought 2024, 12% read'],['Audible','audiobook, finished 2025']],why:'Same book twice? We think so'}
+].map(d=>({...d,col:COL[(++uid)%COL.length]}));
+const S={year:2026,filter:'all',book:1,ang:0,cur:0,mode:'merge',fresh:''};
+const main=document.getElementById('main');
+const cov=(b,cls='')=>`<div class="cov ${cls}" style="background:${b.col}"><i>${esc(b.t)}</i><small>${esc(b.a)}</small></div>`;
+const RV={none:'Not reviewed',take:'Short take',draft:'Draft',final:'Final'};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+
+/* ---------- shelf ---------- */
+function shelf(){
+ const yb=books.filter(b=>b.y===S.year);
+ const c=k=>yb.filter(b=>b.rev===k).length;
+ const list=yb.filter(b=>S.filter==='all'||(S.filter==='todo'?b.rev==='none':S.filter==='draft'?(b.rev==='draft'||b.rev==='take'):b.rev==='final'));
+ const fresh=books.find(b=>b.t==='James');
+ return `<div class="pad"><div class="top"><div><h1>Your ${S.year} shelf</h1><p class="sub">Every book the app thinks you finished this year, gathered from your imports and your answers.</p></div><span class="grow"></span>
+ <div class="pills">${[2024,2025,2026].map(y=>`<button class="pill ${y===S.year?'on':''}" data-year="${y}">${y}</button>`).join('')}</div></div>
+ <div class="stats"><button data-f="all"><b>${yb.length}</b><span>finished</span></button><button data-f="final"><b>${c('final')}</b><span>reviewed</span></button><button data-f="draft"><b>${c('draft')+c('take')}</b><span>in progress</span></button><button data-f="todo"><b>${c('none')}</b><span>not started</span></button><button data-go="confirm"><b>${deck.length}</b><span>need a yes or no</span></button><button data-go="goodreads"><b>${yb.filter(b=>!b.gr).length}</b><span>to mark on Goodreads</span></button></div>
+ ${S.year===2026&&fresh&&fresh.rev==='none'?`<div class="nudge">${cov(fresh)}<div><h2>While it's fresh: ${esc(fresh.t)}</h2><p class="sub" style="margin:0 0 10px">You finished it on ${esc(fresh.fin)}. Two sentences now are worth more than a review in March.</p><textarea id="fresh" rows="3" placeholder="What surprised you, in your own words">${esc(S.fresh)}</textarea><div class="row"><button class="btn pri" id="savefresh">Save as a short take</button><button class="btn" data-open="${fresh.id}">Open the writing desk</button><button class="btn" id="snooze">Not now</button></div></div></div>`:''}
+ <div class="row" style="margin:0 0 14px">${[['all','All'],['todo','Not started'],['draft','In progress'],['final','Reviewed']].map(f=>`<button class="pill ${S.filter===f[0]?'on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
+ ${list.length?`<div class="shelf">${list.map(b=>`<button class="bk" data-open="${b.id}">${cov(b)}<div class="ttl">${esc(b.t)}</div><span class="st ${b.rev}">${RV[b.rev]}${b.ver?` · ${b.ver} version${b.ver>1?'s':''}`:''}</span><div class="sub" style="font-size:12px;margin:0">${b.gr?'On Goodreads':'<span style="color:var(--warn)">Not on Goodreads yet</span>'}</div></button>`).join('')}</div>`:`<div class="empty">Nothing here yet. Import your history, or answer the cards in Did you finish.</div>`}
+ </div>`}
+
+/* ---------- confirm ---------- */
+let answered=0;
+function confirmV(){
+ const tot=deck.length+answered;
+ if(!deck.length)return `<div class="pad"><div class="deckwrap"><h1>All confirmed</h1><p class="sub">Your shelf is up to date. New questions arrive when an import finds something uncertain, at most a few a week.</p><div class="row"><a class="btn pri" href="#shelf">Back to the shelf</a></div></div></div>`;
+ const d=deck[0];
+ return `<div class="pad"><div class="deckwrap"><h1>Did you finish this?</h1><p class="sub">${answered+1} of ${tot}. Use the arrow keys: → finished, ↓ abandoned, ↑ still reading, ← not read, S skip.</p><div class="prog"><i style="width:${answered/tot*100}%"></i></div>
+ <div class="tcard" id="tcard" tabindex="0">${cov(d)}<div><h2>${esc(d.t)}</h2><div class="sub" style="margin:2px 0 0">${esc(d.a)}</div>
+ <ul class="ev">${d.ev.map(e=>`<li><b>${esc(e[0])}</b><span>${esc(e[1])}</span></li>`).join('')}</ul>
+ <p style="margin:0 0 8px;color:var(--warn);font-size:14px">${esc(d.why)}</p>
+ <div><label><input type="radio" name="w" value="2026" checked> 2026</label><label><input type="radio" name="w" value="2025"> 2025</label><label><input type="radio" name="w" value="0"> Not sure</label></div>
+ <label for="one" style="display:block;margin-top:6px;font-size:14px">One line while you're here? (optional)</label><input class="field" id="one" placeholder="The narrator carried it for me."></div></div>
+ <div class="acts"><button class="btn pri" data-ans="fin">→ Finished</button><button class="btn" data-ans="dnf">↓ Abandoned</button><button class="btn" data-ans="still">↑ Still reading</button><button class="btn" data-ans="no">← Not read</button><button class="btn" data-ans="skip">S Skip</button>${d.t==='The Covenant of Water'?'<button class="btn" data-ans="split">Two different books</button>':''}</div>
+ </div></div>`}
+function answer(a){const d=deck.shift();if(a==='skip'){deck.push(d);render();return}answered++;
+ if(a==='fin'){const y=+(document.querySelector('input[name=w]:checked')?.value||2026)||2026;const one=document.getElementById('one')?.value.trim();
+  if(d.t==='The Covenant of Water'){toast('Merged with the audiobook already on your 2025 shelf')}else{books.push({...mk(d.t,d.a,y,'confirmed',d.ev.map(e=>e[0]).filter(x=>x!=='Gap'),one?'take':'none',{gr:0}),col:d.col});toast(d.t+' added to '+y+' and to your Goodreads to-do'+(one?', with your one-liner as a short take':''))}}
+ else if(a==='dnf')toast(d.t+' marked abandoned. It gets the "where did you stop?" prompt');
+ else if(a==='split')toast('Kept as two separate books');
+ render();document.getElementById('tcard')?.focus()}
+
+/* ---------- desk ---------- */
+const NOTES=[{q:1,t:'“The Beauty of the House is immeasurable; its Kindness infinite.”',s:'Kindle highlight · p. 5'},{t:'tides = grief?',s:'Scribble · 14 Mar'},{t:'felt slow in part 3, then I couldn\'t stop',s:'Scribble'},{t:'The statue of the faun, why it got to me',s:'Voice memo · 0:42'},{q:1,t:'“I realised that the search for the Knowledge has encouraged us to think of the House as if it were a sort of riddle to be unravelled.”',s:'Kindle highlight · p. 60'}];
+const used=new Set();
+const ANG=[['The residue','What do you remember a month later that you didn\'t expect to?','finished 30+ days ago'],['The sentence test','Which single sentence would you tattoo, or burn? Why?','you have 2 highlights'],['The argument','You wrote "felt slow in part 3". Make the case against the book, then answer it.','your notes disagree with the book']];
+const VERS=[['v4','Today','rewrite from memory, ending first'],['v3','12 Nov','tighter, ending changed'],['v2','2 Apr','added the Borges claim'],['v1','15 Mar','first take, 2 days after finishing']];
+let draftHTML='<p>I expected to remember the statues. I remember the tides, and how they kept arriving on time while the narrator lost track of everything else.</p><p>Clarke builds a cathedral out of a single conceit, and the conceit holds.</p>';
+function desk(){
+ const b=books.find(x=>x.id===S.book)||books[0];const a=ANG[S.ang];
+ return `<div class="desk">
+ <div class="col l"><div class="sec"><h3>Notes · ${NOTES.length-used.size} of ${NOTES.length} unused</h3>${NOTES.map((n,i)=>`<div class="note ${n.q?'q':''} ${used.has(i)?'used':''}" draggable="true" data-n="${i}" tabindex="0">${esc(n.t)}<small><span>${esc(n.s)}</span><button data-ins="${i}">Insert</button></small></div>`).join('')}</div>
+ <button class="btn sm" id="addnote">Add a note</button></div>
+ <div class="col c"><div class="bkhead">${cov(b)}<div><h1>${esc(b.t)}</h1><div class="sub">${esc(b.a)} · finished ${esc(b.fin)} · ${b.src.map(esc).join(' + ')}</div></div></div>
+ <div class="angle"><b>${esc(a[0])}.</b> ${esc(a[1])}</div>
+ <div class="ed" id="ed" contenteditable="true" spellcheck="true" aria-label="Review draft">${draftHTML}</div>
+ <div class="edbar"><span id="wc"></span><span class="grow"></span><button class="btn sm" id="savever">Save version</button><a class="btn sm" href="#compose">Compare versions</a><button class="btn sm pri" id="export">Copy as Markdown</button></div>
+ <div class="ask"><b>Interviewer:</b> You wrote "tides = grief?" in your notes. Does the book earn that reading, or did you bring it with you? <div class="row"><button class="btn sm" id="answerq">Answer in the draft</button><button class="btn sm" id="anotherq">Ask something else</button></div></div></div>
+ <div class="col r"><div class="sec"><h3>Pick an angle</h3>${ANG.map((g,i)=>`<button class="ang ${i===S.ang?'on':''}" data-ang="${i}"><b>${esc(g[0])}</b><em>because ${esc(g[2])}</em></button>`).join('')}</div>
+ <div class="sec"><h3>Versions</h3>${VERS.map((v,i)=>`<div class="ver ${i===0?'on':''}"><b>${esc(v[0])}</b><div>${esc(v[1])}<span>${esc(v[2])}</span></div></div>`).join('')}<a class="btn sm pri" href="#compose" style="margin-top:8px">Compose from ${VERS.length} versions</a></div>
+ <div class="sec"><h3>Rewrite my text, keeping my words</h3><div class="row" style="margin:0">${['Tighter','Colder','Lead with the anecdote','Cut to 150 words'].map(x=>`<button class="btn sm" data-rw="${x}">${x}</button>`).join('')}</div><p class="sub" style="font-size:13px">Each rewrite becomes a new labelled version. Nothing replaces your text.</p></div>
+ </div></div>`}
+function insNote(i){const n=NOTES[i];const ed=document.getElementById('ed');if(!ed)return;
+ if(n.q){const d=document.createElement('div');d.className='qc';d.contentEditable='false';d.textContent=n.t;const s=document.createElement('small');s.textContent='linked to note · '+n.s;d.appendChild(s);ed.appendChild(d)}
+ else{const p=document.createElement('p');p.style.color='var(--mut)';p.textContent='['+n.t+'] ';ed.appendChild(p)}
+ used.add(i);draftHTML=ed.innerHTML;const keep=draftHTML;render();draftHTML=keep}
+function wc(){const ed=document.getElementById('ed');if(ed)document.getElementById('wc').textContent=(ed.innerText.trim().split(/\s+/).filter(Boolean).length)+' words · a short take is done at about 150'}
+
+/* ---------- compose ---------- */
+const P=[
+ ["Clarke builds a cathedral out of a single conceit, and the conceit holds. The narrator's innocence is never a trick; it is the ",{tier:'Wording',why:'One word differs between the two pairs of drafts.',v:[['v1 v3','absorbing'],['v2 v4','gripping']]}," centre of the book. ",{tier:'Sentence',why:'v2 adds a claim about Borges; v1 and v3 only compare; v4 drops it.',v:[['v1 v3','It reminded me of Borges, but warmer.'],['v2','Borges is the obvious ancestor; Clarke adds a tenderness he never allowed himself.'],['v4','']]}],
+ ["I read it in March, in the week the clocks changed, and the tides in the House kept lining up with my own odd hours. ",{tier:'Sentence',why:'v4 names the grief reading the others only hint at.',v:[['v1 v2 v3','That coincidence did half the work.'],['v4','Only later did I read the tides as grief, and the book got sadder and better.']]}],
+ [{same:'3 sentences identical in all four drafts'}],
+ [{tier:'Paragraph',why:'v3 and v4 rewrote the ending and moved it up from the third paragraph.',v:[['v1 v2','If it has a flaw, it is that the mystery resolves too neatly. The last forty pages explain what the first two hundred let me feel.'],['v3 v4','The ending explains too much. I wanted the House to keep one secret.']]}],
+ ["Read it slowly, and read it in winter, when it ",{tier:'Wording',why:'Tense only.',v:[['v1 v2 v4','feels'],['v3','felt']]}," like a house you could get lost in."]
+];
+const F=[];P.forEach(p=>p.forEach(s=>{if(s&&s.v){s.id=F.length;F.push(s)}}));
+const fs=F.map(()=>({ch:null,pv:null}));const hist=[];
+function diff(a,b){const A=a.split(' '),B=b.split(' '),n=A.length,m=B.length;const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ let i=0,j=0,o=[];while(j<m){if(i<n&&A[i]===B[j]){o.push(esc(B[j]));i++;j++}else if(i<n&&L[i+1][j]>=L[i][j+1])i++;else{o.push('<mark>'+esc(B[j])+'</mark>');j++}}return o.join(' ')}
+const shown=f=>{const s=fs[f.id];return f.v[s.pv??s.ch??0][1]};
+function compose(){
+ const left=fs.filter(s=>s.ch===null).length;
+ let body;
+ if(S.mode==='merge'){body=P.map(p=>{
+  if(p[0]&&p[0].same)return `<div class="same">··· ${esc(p[0].same)} ···</div>`;
+  let h='<p>'+p.map(s=>{if(typeof s==='string')return esc(s);const t=shown(s);return `<span class="fk ${fs[s.id].ch!==null?'done':''} ${s.id===S.cur?'cur':''}" data-fk="${s.id}">${t?esc(t):'<span class="om">(omitted)</span>'}<sup>${s.v.length}</sup></span>`}).join('')+'</p>';
+  const f=p.find(s=>s&&s.v&&s.id===S.cur);
+  if(f){const st=fs[f.id];const on=st.pv??st.ch??0;h+=`<div class="stack"><p class="why"><b>${esc(f.tier)} difference ${f.id+1} of ${F.length}.</b> ${esc(f.why)}</p>${f.v.map((v,k)=>`<button class="chip ${k===on?'on':''}" data-k="${k}"><kbd>${k+1}</kbd><span class="vs">${esc(v[0])}</span><span>${v[1]?(k?diff(f.v[0][1],v[1]):esc(v[1])):'<span class="om">(cut in this draft)</span>'}</span></button>`).join('')}<div class="sub" style="font-size:13px;margin-top:8px">1–${f.v.length} preview · Enter accept · J/K next or previous · U undo</div></div>`}
+  return h}).join('')}
+ else{body='<div class="braid">'+P.map(p=>{if(p[0]&&p[0].same)return `<div class="bseg agree">All four agree: ${esc(p[0].same)}</div>`;
+  return p.map(s=>typeof s==='string'?(s.trim()?`<div class="bseg agree">All agree: “${esc(s.trim().slice(0,70))}${s.trim().length>70?'…':''}”</div>`:''):`<div class="bseg"><div class="bcols">${s.v.map(v=>`<div><small>${esc(v[0])}</small>${v[1]?esc(v[1]):'<span class="om">(cut)</span>'}</div>`).join('')}</div></div>`).join('')}).join('')+'</div>'}
+ return `<div class="cmpgrid"><div class="col c"><div class="top" style="margin-bottom:12px"><div><h1 style="font-size:30px">Compose: Piranesi</h1><p class="sub">Four versions, one page. Only the places where they disagree are marked.</p></div><span class="grow"></span><div class="pills"><button class="pill ${S.mode==='merge'?'on':''}" data-mode="merge">Merged</button><button class="pill ${S.mode==='side'?'on':''}" data-mode="side">Side by side</button></div></div>
+ <div class="doc" id="doc" tabindex="0" aria-label="Merged draft. J and K move, number keys pick, Enter accepts, U undoes.">${body}</div></div>
+ <div class="col r"><div class="sec"><h3>${left?left+' decision'+(left>1?'s':'')+' left':'All decided'}</h3>${F.map(f=>`<button class="fl ${fs[f.id].ch!==null?'done':''} ${f.id===S.cur?'cur':''}" data-fk="${f.id}"><i style="height:${({Wording:10,Sentence:18,Paragraph:30})[f.tier]}px"></i><div>${esc(f.tier)}<span>${esc(f.why)}</span></div></button>`).join('')}</div>
+ <div class="sec"><h3>Quietly resolved</h3><p class="sub" style="margin:0;font-size:14px">4 cosmetic differences: curly quotes, two commas, one capital letter.</p></div>
+ <div class="row"><button class="btn" id="keeprest">Keep the base for the rest</button><button class="btn pri" id="savev5">Save as v5</button></div></div></div>`}
+function goF(i){S.cur=(i+F.length)%F.length;render();document.getElementById('doc')?.focus()}
+function pick(k){if(k<F[S.cur].v.length){fs[S.cur].pv=k;render();document.getElementById('doc')?.focus()}}
+function accept(){const s=fs[S.cur];hist.push([S.cur,s.ch]);s.ch=s.pv??s.ch??0;s.pv=null;const nx=fs.findIndex((x,i)=>x.ch===null&&i>S.cur),any=fs.findIndex(x=>x.ch===null);goF(nx>=0?nx:any>=0?any:S.cur)}
+function undo(){const h=hist.pop();if(!h)return;fs[h[0]].ch=h[1];fs[h[0]].pv=null;goF(h[0])}
+
+/* ---------- nudges ---------- */
+function nudges(){
+ const old=books.filter(b=>b.y<2026&&b.rev==='none').concat(books.filter(b=>b.y===2026&&b.rev==='none')).slice(0,5);
+ return `<div class="pad"><div class="top"><div><h1>Nudges</h1><p class="sub">One question at a time, at most twice a week. No streaks and no "you're behind" counters.</p></div></div>
+ <div class="two"><div><h2>Coming up</h2>
+ ${[['Tue 1 Dec','Close November','Drop fresh Libby and Audible exports, answer 2 cards, mark 3 books on Goodreads.','monthly, about 3 min'],['Today','James','Two sentences while it\'s fresh?','day 2'],['Sat 12 Dec','The Safekeep','The scene: tell one scene to a friend who will never read it.','day 7'],['Wed 16 Dec','Creation Lake','The argument: where did you mutter "no"?','day 30'],['Fri 1 Jan','Lightning round','Five older books, one sentence each, about 20 minutes.','quarterly']].map(n=>`<div class="tl"><time>${esc(n[0])}</time><div><b>${esc(n[1])}</b><div class="sub" style="margin:0">${esc(n[2])} <span style="font-size:12px">· ${esc(n[3])}</span></div></div><button class="btn sm" data-snz>Snooze</button></div>`).join('')}
+ <h2 style="margin-top:26px">Lightning round</h2><p class="sub" style="margin:0 0 6px">One sentence each. Any answer becomes a short take you can deepen later.</p>
+ ${old.map(b=>`<div class="lr">${cov(b)}<div><b>${esc(b.t)}</b> <span class="sub">· ${esc(b.a)}</span><input class="field" style="margin-top:6px" placeholder="One sentence" data-lr="${b.id}"></div></div>`).join('')}
+ <div class="row"><button class="btn pri" id="lrsave">Save the round</button></div></div>
+ <div><h2>Rules</h2>
+ ${[['Close the month on the 1st: new exports, cards, Goodreads list',1],['Two sentences 2 days after you finish',1],['One angle prompt after a week',1],['"Has it stayed with you?" after a month',1],['Quarterly lightning round for older books',1],['Year-end sweep in December: anything we missed?',1],['Show a count of unreviewed books',0]].map(r=>`<label class="sw"><input type="checkbox" ${r[1]?'checked':''}>${esc(r[0])}</label>`).join('')}
+ <label class="sw" style="border:0">At most <select class="btn sm" style="margin:0 6px"><option>1</option><option selected>2</option><option>3</option></select> nudges a week</label>
+ <p class="sub" style="font-size:14px">Any book can be set to "never review this". That is a normal, guilt-free state.</p></div></div></div>`}
+
+/* ---------- import ---------- */
+const SRC=[
+ {n:'Libby reading timeline',st:['ok','Imported 9 Dec'],g:['title','author','format','borrowed and returned dates'],p:'Every loan you have had. A returned loan is evidence, not proof, of finishing, so short or renewed loans go to the cards.',how:['In Libby, open Shelf, then Timeline','Choose Actions, then Export timeline','Pick CSV (or JSON) and drop the file here','The real app can remind you to re-export on the 1st of each month']},
+ {n:'Audible library (via Libation)',st:['ok','Imported 9 Dec'],g:['title','narrator','ASIN','purchase date','progress or finished flag, where available'],p:'Audible has no public API. Libation is a free Mac app that signs in to your own account and exports your library. Purchase date is not finish date, so anything uncertain goes to the cards.',how:['Install Libation and sign in to Audible','Library, then Export library as CSV','Drop the file here']},
+ {n:'Kindle: amazon.com and amazon.in',st:['ok','312 highlights'],g:['highlights','notes','location','last-read position'],p:'Highlights become notes on each book. Highlights in the last tenth of a book count as evidence you finished it. Both Amazon stores are read separately and merged.',how:['Open read.amazon.com/notebook (and read.amazon.in/notebook)','Or copy My Clippings.txt from a Kindle device over USB','Drop the file here']},
+ {n:'Amazon data request (both stores)',st:['wait','Requested 9 Dec, usually days to weeks'],g:['Kindle reading sessions with dates','Audible listening sessions with dates'],p:'The only source with real "when did I actually finish" dates. Ask once a year, and the app fills in exact finish dates for Goodreads.',how:['amazon.com (and amazon.in): Account, then Request your data','Tick Kindle and Audible','Wait for the email, download the zip, drop it here']},
+ {n:'Screenshot of a player or page',st:['', 'Any time'],g:['title','progress'],p:'Drop a screenshot from Audible, Libby or Kindle and Claude reads the title and how far through you are. Handy the moment you finish.',how:['Take a screenshot on your phone or Mac','Drop it here']},
+ {n:'What is already on Goodreads',st:['ok','Checked 9 Dec'],g:['books already on your "read" shelf','dates you entered'],p:'Not a source of books. The app only checks it so the "Mark on Goodreads" list shows what is missing. After the first export, it can read your public "read" shelf feed each day instead.',how:['goodreads.com, My Books, Import and export','Export library, download the CSV','Drop it here'],file:1},
+ {n:'Add by hand',st:['', 'Any time'],g:['paper books, borrowed copies, anything else'],p:'Search by title or ISBN. Covers and editions come from Open Library.',how:['Type a title below']}
+];
+let imp={msg:'',recs:312,works:188,yr:46,ask:5};
+function importV(){
+ return `<div class="pad"><div class="top"><div><h1>Import and sources</h1><p class="sub">Libby, Audible and Kindle tell the app what you finished. Goodreads is where the result goes. Every source is a file you download from your own account, or a feed you allow.</p></div></div>
+ <div class="imp"><div>${imp.msg?`<div class="msg">${imp.msg}</div>`:''}
+ ${SRC.map((s,i)=>`<div class="src"><header><b>${esc(s.n)}</b>${s.st[0]?`<span class="badge ${s.st[0]}">${esc(s.st[1])}</span>`:`<span class="badge">${esc(s.st[1])}</span>`}</header><p>${esc(s.p)}</p><div class="gives">${s.g.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+ <details><summary>How to get it</summary><ol>${s.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol></details>
+ ${s.file?`<div class="row"><label class="btn pri" for="gr">Check against my Goodreads export</label><input type="file" id="gr" accept=".csv,text/csv" hidden><span class="sub" style="font-size:13px">Try it with your real export. It is read only inside this page.</span></div>`:i===6?`<div class="row"><input class="field" id="manual" placeholder="Title or ISBN" style="max-width:320px"><button class="btn" id="addman">Add</button></div>`:''}</div>`).join('')}</div>
+ <div><div class="pipe"><h2>What happens to the data</h2>
+ <div class="stage"><span class="k">1</span><div><b>Collect</b><div class="sub" style="margin:0;font-size:14px">Rows from every source</div></div><b class="v">${imp.recs}</b></div>
+ <div class="stage"><span class="k">2</span><div><b>Match</b><div class="sub" style="margin:0;font-size:14px">Same book across sources, by ISBN or ASIN first, then title and author. Editions and audiobooks are grouped.</div></div><b class="v">${imp.works}</b></div>
+ <div class="stage"><span class="k">3</span><div><b>Score</b><div class="sub" style="margin:0;font-size:14px">How sure are we that you finished it, and when?</div></div><b class="v">${imp.yr}</b></div>
+ <div class="stage"><span class="k">4</span><div><b>Ask you</b><div class="sub" style="margin:0;font-size:14px">Only the uncertain ones</div></div><b class="v">${deck.length}</b></div>
+ <div class="stage"><span class="k">5</span><div><b>Goodreads to-do</b><div class="sub" style="margin:0;font-size:14px">Finished, but not on your Goodreads shelf yet</div></div><b class="v">${books.filter(b=>!b.gr).length}</b></div>
+ <h3 style="margin-top:14px">How sure is "finished"?</h3>
+ <div style="overflow-x:auto"><table><thead><tr><th>Evidence</th><th>Result</th></tr></thead><tbody>
+ <tr><td>Audible marked finished, or 95% and over</td><td>Added</td></tr><tr><td>Kindle highlights in the last tenth</td><td>Added</td></tr><tr><td>You said yes on a card</td><td>Added</td></tr>
+ <tr><td>Libby loan renewed or returned early</td><td>Ask</td></tr><tr><td>Audible 20 to 95%, untouched for 60 days</td><td>Ask: abandoned?</td></tr><tr><td>Libby loan returned after 2+ weeks</td><td>Probably, ask once</td></tr><tr><td>Two sources disagree</td><td>Ask</td></tr><tr><td>Bought but never started</td><td>Ignored</td></tr>
+ </tbody></table></div>
+ <p class="sub" style="font-size:13px">Matches are never merged silently, and every merge can be undone.</p></div></div></div></div>`}
+function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows}
+function loadGR(text){const rows=parseCSV(text);const h=rows.shift()||[];const ix=k=>h.indexOf(k);const iT=ix('Title'),iA=ix('Author'),iS=ix('Exclusive Shelf'),iD=ix('Date Read');
+ if(iT<0||iS<0){imp.msg='That file doesn\'t look like a Goodreads export (no Title or Exclusive Shelf column).';render();return}
+ const norm=t=>t.toLowerCase().replace(/\s*\(.*?\)\s*/g,'').replace(/[:].*$/,'').replace(/[^a-z0-9 ]/g,'').trim();
+ const onGR=new Map();rows.forEach(r=>{if(r[iT]&&r[iS]==='read')onGR.set(norm(r[iT]),r[iD]||'')});
+ let hit=0;books.forEach(b=>{if(onGR.has(norm(b.t))){if(!b.gr)hit++;b.gr=1}});
+ const yr=books.filter(b=>b.y===2026);
+ imp={...imp,msg:`Read ${rows.length} rows: ${onGR.size} books are on your Goodreads "read" shelf. ${hit} of the books found in Libby, Audible and Kindle were already there. ${yr.filter(b=>!b.gr).length} books from 2026 still need marking.`,recs:imp.recs+rows.length};render()}
+
+/* ---------- goodreads to-do ---------- */
+const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const mon=b=>{const m=MO.indexOf((b.fin||'').split(' ').pop());return m};
+function goodreads(){
+ const yb=books.filter(b=>b.y===S.year);const todo=yb.filter(b=>!b.gr),done=yb.filter(b=>b.gr);
+ const groups={};todo.forEach(b=>{const m=mon(b);(groups[m]=groups[m]||[]).push(b)});
+ const keys=Object.keys(groups).map(Number).sort((a,b)=>b-a);
+ const q=b=>'https://www.goodreads.com/search?q='+encodeURIComponent(b.t+' '+b.a);
+ return `<div class="pad"><div class="top"><div><h1>Mark these on Goodreads</h1><p class="sub">Finished according to Libby, Audible, Kindle or your answers, but not on your Goodreads "read" shelf yet. Five minutes a month instead of a December scramble.</p></div><span class="grow"></span>
+ <div class="pills">${[2024,2025,2026].map(y=>`<button class="pill ${y===S.year?'on':''}" data-year="${y}">${y}</button>`).join('')}</div></div>
+ <div class="stats"><button><b>${yb.length}</b><span>finished in ${S.year}</span></button><button><b>${done.length}</b><span>already on Goodreads</span></button><button><b>${todo.length}</b><span>to mark</span></button><button data-go="confirm"><b>${deck.length}</b><span>still unsure (answer first)</span></button></div>
+ <div class="two"><div>${todo.length?keys.map(m=>`<h2 style="margin-top:8px">${m>=0?MO[m]+' '+S.year:'Date unknown'} <span class="sub" style="font-size:14px;font-weight:400">· ${groups[m].length}</span></h2>`+groups[m].map(b=>`<div class="lr" style="grid-template-columns:44px minmax(0,1fr) auto">${cov(b)}<div><b>${esc(b.t)}</b> <span class="sub">· ${esc(b.a)}</span><div class="sub" style="margin:0;font-size:13px">Finished ${esc(b.fin)} ${S.year} · from ${b.src.map(esc).join(' + ')}</div><div class="row" style="margin-top:6px"><a class="btn sm" href="${q(b)}" target="_blank" rel="noopener">Find on Goodreads</a><button class="btn sm" data-cd="${b.id}">Copy date</button></div></div><label style="display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px"><input type="checkbox" data-gr="${b.id}" style="width:20px;height:20px;accent-color:var(--ox)">Marked</label></div>`).join('')).join(''):`<div class="empty">Goodreads is up to date for ${S.year}.</div>`}
+ ${done.length?`<details style="margin-top:18px"><summary class="sub" style="cursor:pointer;min-height:36px">${done.length} already on Goodreads</summary>${done.map(b=>`<div class="sub" style="padding:4px 0">${esc(b.t)} · ${esc(b.fin)}</div>`).join('')}</details>`:''}</div>
+ <div><div class="pipe"><h2>How this stays accurate</h2>
+ <p style="margin:0 0 10px;font-size:14px"><b>1st of each month, about 3 minutes:</b> the app reminds you to drop fresh Libby and Audible exports (Kindle highlights sync on their own), answers any new cards with you, and this list grows by the month's finishes.</p>
+ <p style="margin:0 0 10px;font-size:14px"><b>Marking:</b> Goodreads has no way for other apps to write to your shelf, so you click each one. "Find on Goodreads" opens the right search, and "Copy date" gives you the finish date to paste into Date read.</p>
+ <p style="margin:0 0 10px;font-size:14px"><b>Bulk option to test:</b> Goodreads' Import and export page also accepts a CSV file. The real app can build that file for the whole list. We'd test it on your account first, because it is not certain the import keeps finish dates.</p>
+ <p style="margin:0;font-size:14px"><b>Checking:</b> once a month the app re-reads your public Goodreads shelf, so anything you marked drops off this list automatically.</p>
+ <div class="row"><button class="btn pri" id="copylist">Copy this list</button></div></div></div></div></div>`}
+
+/* ---------- router ---------- */
+const V={shelf,confirm:confirmV,goodreads,desk,compose,nudges,import:importV};
+function route(){return V[location.hash.slice(1)]?location.hash.slice(1):'shelf'}
+function render(){const r=route();main.innerHTML=V[r]();document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
+ document.getElementById('ncount').textContent=deck.length||'';document.getElementById('gcount').textContent=books.filter(b=>!b.gr&&b.y===2026).length||'';if(r==='desk')wc();
+ const gr=document.getElementById('gr');if(gr)gr.onchange=()=>{const f=gr.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>loadGR(String(rd.result));rd.readAsText(f)}}
+addEventListener('hashchange',()=>{render();main.scrollTop=0;window.scrollTo(0,0)});
+
+main.addEventListener('click',e=>{const t=e.target;let el;
+ if(el=t.closest('[data-year]')){S.year=+el.dataset.year;S.filter='all';render()}
+ else if(el=t.closest('[data-f]')){S.filter=el.dataset.f;render()}
+ else if(el=t.closest('[data-go]')){location.hash=el.dataset.go}
+ else if(el=t.closest('[data-open]')){S.book=+el.dataset.open;location.hash='desk'}
+ else if(t.id==='savefresh'){const v=document.getElementById('fresh').value.trim();const b=books.find(x=>x.t==='James');if(!v){toast('Write a line or two first');return}b.rev='take';S.fresh='';toast('Saved as a short take on James');render()}
+ else if(t.id==='snooze'){const b=books.find(x=>x.t==='James');b.rev='snoozed';toast('Snoozed. It will come back in a week');render();b.rev='none';}
+ else if(el=t.closest('[data-ans]'))answer(el.dataset.ans)
+ else if(el=t.closest('[data-ins]'))insNote(+el.dataset.ins)
+ else if(el=t.closest('[data-ang]')){const ed=document.getElementById('ed');if(ed)draftHTML=ed.innerHTML;S.ang=+el.dataset.ang;render()}
+ else if(t.id==='savever'){const ed=document.getElementById('ed');draftHTML=ed.innerHTML;VERS.unshift(['v'+(VERS.length+1),'Just now','saved from the desk']);render();toast('Saved as '+VERS[0][0])}
+ else if(el=t.closest('[data-rw]')){const ed=document.getElementById('ed');draftHTML=ed.innerHTML;VERS.unshift(['v'+(VERS.length+1),'Just now','rewrite: '+el.dataset.rw.toLowerCase()+' (labelled as AI)']);render();toast('New version '+VERS[0][0]+' made from your text. Compare it before keeping anything')}
+ else if(t.id==='export'){const ed=document.getElementById('ed');const md=ed.innerText.trim();navigator.clipboard?.writeText(md).then(()=>toast('Copied as Markdown'),()=>toast('Copy was blocked here; in the app this copies your review'))}
+ else if(t.id==='answerq'){const ed=document.getElementById('ed');const p=document.createElement('p');p.innerHTML='<br>';ed.appendChild(p);ed.focus();const r=document.createRange();r.selectNodeContents(p);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+ else if(t.id==='anotherq'){t.closest('.ask').firstChild.nextSibling.textContent=' You said the narrator\'s innocence is "never a trick". What would make it one?'}
+ else if(t.id==='addnote'){NOTES.push({t:'New note: write here',s:'Just now'});const ed=document.getElementById('ed');if(ed)draftHTML=ed.innerHTML;render()}
+ else if(el=t.closest('.chip')){const k=+el.dataset.k;const s=fs[S.cur];if(s.pv===k)accept();else pick(k)}
+ else if(el=t.closest('[data-fk]')){goF(+el.dataset.fk)}
+ else if(el=t.closest('[data-mode]')){S.mode=el.dataset.mode;render()}
+ else if(t.id==='keeprest'){fs.forEach((s,i)=>{if(s.ch===null){hist.push([i,null]);s.ch=0;s.pv=null}});render()}
+ else if(t.id==='savev5'){const open=fs.filter(s=>s.ch===null).length;VERS.unshift(['v'+(VERS.length+1),'Just now','composed from '+F.map(f=>f.v[fs[f.id].ch??0][0]).join(' / ')]);toast((open?open+' open choices used the base text. ':'')+VERS[0][0]+' saved, with each sentence remembering its source');render()}
+ else if(el=t.closest('[data-gr]')){const b=books.find(x=>x.id===+el.dataset.gr);if(b){b.gr=1;toast(b.t+' marked. In the real app, the next shelf check confirms it');render()}}
+ else if(el=t.closest('[data-cd]')){const b=books.find(x=>x.id===+el.dataset.cd);const m=mon(b);const d=m>=0?S.year+'/'+String(m+1).padStart(2,'0')+'/'+String(parseInt(b.fin)).padStart(2,'0'):'';navigator.clipboard?.writeText(d).then(()=>toast('Copied '+d),()=>toast('Date: '+d))}
+ else if(t.id==='copylist'){const l=books.filter(b=>b.y===S.year&&!b.gr).map(b=>b.t+' by '+b.a+', finished '+b.fin+' '+S.year).join('\n');navigator.clipboard?.writeText(l).then(()=>toast('List copied'),()=>toast('Copy was blocked here'))}
+ else if(t.closest('[data-snz]')){t.closest('.tl').style.opacity=.4;toast('Snoozed for a week')}
+ else if(t.id==='lrsave'){let n=0;document.querySelectorAll('[data-lr]').forEach(i=>{if(i.value.trim()){const b=books.find(x=>x.id===+i.dataset.lr);if(b){b.rev='take';n++}}});toast(n?n+' short takes saved':'Write at least one sentence first');if(n)render()}
+ else if(t.id==='addman'){const v=document.getElementById('manual').value.trim();if(!v)return;books.push(mk(v,'Added by hand',2026,'today',['Manual'],'none'));imp.msg='Added “'+esc(v)+'” to your 2026 shelf.';render()}
+});
+main.addEventListener('input',e=>{if(e.target.id==='fresh')S.fresh=e.target.value;if(e.target.id==='ed'){draftHTML=e.target.innerHTML;wc()}});
+main.addEventListener('dragstart',e=>{const n=e.target.closest?.('[data-n]');if(n)e.dataTransfer.setData('text/x-note',n.dataset.n)});
+main.addEventListener('dragover',e=>{if(e.target.closest?.('#ed'))e.preventDefault()});
+main.addEventListener('drop',e=>{const ed=e.target.closest?.('#ed');const n=e.dataTransfer.getData('text/x-note');if(ed&&n!==''){e.preventDefault();insNote(+n)}});
+main.addEventListener('keydown',e=>{const r=route();
+ if(r==='confirm'&&deck.length&&e.target.tagName!=='INPUT'){const m={ArrowRight:'fin',ArrowDown:'dnf',ArrowUp:'still',ArrowLeft:'no',s:'skip',S:'skip'}[e.key];if(m){e.preventDefault();answer(m)}}
+ if(r==='compose'&&S.mode==='merge'&&e.target.id==='doc'){const k=e.key.toLowerCase();if(k==='j')goF(S.cur+1);else if(k==='k')goF(S.cur-1);else if(/^[1-9]$/.test(k))pick(+k-1);else if(e.key==='Enter')accept();else if(k==='u')undo();else return;e.preventDefault()}
+ if(r==='desk'&&e.key==='Enter'&&e.target.closest('[data-n]')){insNote(+e.target.closest('[data-n]').dataset.n);e.preventDefault()}});
+render();
+}
+</script>
+</body>
+</html>
