@@ -65,9 +65,9 @@ jobs:
           projectPath: studio
           args: --target ${{ matrix.target }}
           tagName: studio-v__VERSION__-${{ github.run_number }}
-          releaseName: Review Studio v__VERSION__ (build ${{ github.run_number }})
+          releaseName: Escritoire v__VERSION__ (build ${{ github.run_number }})
           releaseBody: |
-            Mac app for Review Studio. Download the .dmg for your Mac:
+            Mac app for Escritoire. Download the .dmg for your Mac:
             *aarch64* = Apple Silicon (M1/M2/M3/M4), *x64* = Intel.
             The app isn't notarised yet: the first time, right-click the app in Applications and choose Open.
           releaseDraft: false
