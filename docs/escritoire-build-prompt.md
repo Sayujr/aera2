@@ -1,10 +1,10 @@
-# Build brief: Writing Studio (one app for every kind of writing, built on write-over)
+# Build brief: Escritoire (one app for every kind of writing, built on write-over)
 
 Copy everything below the line into a new agent session that has access to the GitHub repository `Sayujr/aera2`.
 
 ---
 
-You are extending an existing app in this repository, **Review Studio** (`studio/`), into **Writing Studio**: one app for all of one writer's work. The writer is a qualitative researcher who writes book reviews, academic papers, a dissertation (possibly a three-paper dissertation), chapters for edited books, long-form books, and children's books. Every piece of writing is a **project** with a **kind**. All kinds share one writing core (write-over, voice, typo fixing, sources, versions, merge, finishing); each kind switches on its own extras. Book-review and Goodreads features stay, but only in Review projects. The planned reading ledger (everything the user reads) covers both books (Libby, Kindle, Audible) and papers (Zotero items with read status, dates and highlight counts). Leave room for it in the data model; building it is a later stage.
+You are extending an existing app in this repository, **Review Studio** (`studio/`), into **Escritoire**: one app for all of one writer's work. The writer is a qualitative researcher who writes book reviews, academic papers, a dissertation (possibly a three-paper dissertation), chapters for edited books, long-form books, and children's books. Every piece of writing is a **project** with a **kind**. All kinds share one writing core (write-over, voice, typo fixing, sources, versions, merge, finishing); each kind switches on its own extras. Book-review and Goodreads features stay, but only in Review projects. The planned reading ledger (everything the user reads) covers both books (Libby, Kindle, Audible) and papers (Zotero items with read status, dates and highlight counts). Leave room for it in the data model; building it is a later stage.
 
 Read `studio/README.md` first, then the code it points to. Reuse that code; do not rebuild what already works.
 
@@ -17,7 +17,7 @@ Read `studio/README.md` first, then the code it points to. Reuse that code; do n
 
 ## 1. Architecture decision
 
-Build it **in this repository, as one app, reusing and extending `studio/`'s core**. Do not create a second app, and do not fork or copy the core. Do not break existing Review Studio behaviour: its tests must keep passing. The app's name is the user's choice; use "Writing Studio" until told otherwise.
+Build it **in this repository, as one app, reusing and extending `studio/`'s core**. Do not create a second app, and do not fork or copy the core. Do not break existing Review Studio behaviour: its tests must keep passing. The app's name is the user's choice; it is **Escritoire** (a writer's desk with compartments).
 
 The existing app has only one project. Add:
 - **Multiple projects**, with a project switcher. Each project has its own binder, settings, sync folder and backups.
