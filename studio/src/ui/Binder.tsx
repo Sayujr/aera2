@@ -1,3 +1,4 @@
+import { ask } from './ask';
 import { useEffect, useRef, useState } from 'react';
 import type { BinderNode } from '../model/types';
 import { walk } from '../model/util';
@@ -116,7 +117,7 @@ export function Binder() {
     items.push({ label: 'Export to Scrivener or files…', run: () => openDialog({ kind: 'export', nodeId: n.id }) });
     items.push({ label: 'Send to Google Drive…', run: () => openDialog({ kind: 'drive', nodeId: n.id }) });
     items.push('-');
-    if (n.special === 'trash') items.push({ label: 'Empty Trash', run: () => confirm('Delete everything in the Trash for good?') && store.emptyTrash() });
+    if (n.special === 'trash') items.push({ label: 'Empty Trash', run: () => void ask('Delete everything in the Trash for good?', 'Empty Trash', true).then(y => y && store.emptyTrash()) });
     else if (!n.special && !store.inTrash(n.id)) items.push({ label: 'Move to Trash', run: () => store.toTrash(n.id) });
     return items;
   }

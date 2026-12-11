@@ -5,6 +5,7 @@ import { store, useStore } from '../store/store';
 import { closeDialog } from './dialogs';
 import { openMenu } from './Menu';
 import { Ledger } from './Ledger';
+import { Transfer } from './Transfer';
 
 const ago = (iso: string) => {
   const d = new Date(iso);
@@ -13,11 +14,12 @@ const ago = (iso: string) => {
 };
 
 /** All projects, a new-project form, and the reading ledger. */
-export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects' | 'new' | 'ledger' }) {
+export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects' | 'new' | 'ledger' | 'move' }) {
   useStore('lib', 'tree');
   const [tab, setTab] = useState(startTab);
   const [q, setQ] = useState('');
   const [kindF, setKindF] = useState<ProjectKind | ''>('');
+  const [edit, setEdit] = useState<{ id: string; mode: 'rename' | 'delete'; name: string } | null>(null);
   const lib = store.library
     .filter(m => !kindF || m.kind === kindF)
     .filter(m => !q || (m.name + ' ' + (m.book?.title ?? '') + ' ' + (m.book?.author ?? '')).toLowerCase().includes(q.toLowerCase()))
@@ -32,6 +34,7 @@ export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects'
             ['projects', 'Projects'],
             ['new', '+ New project'],
             ['ledger', 'Reading ledger'],
+            ['move', 'Move between versions'],
           ] as const
         ).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -82,21 +85,52 @@ export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects'
                   onClick={e => {
                     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
                     openMenu(r.left - 160, r.bottom + 2, [
+                      { label: 'Rename…', run: () => setEdit({ id: m.id, mode: 'rename', name: m.name }) },
                       {
-                        label: 'Rename…',
-                        run: () => {
-                          const n = prompt('New name', m.name);
-                          if (n?.trim()) void store.renameProject(m.id, n.trim());
-                        },
+                        label: 'Copy to another version…',
+                        run: () => setTab('move'),
                       },
                       { label: 'Keep this one in the synced folder', run: () => void store.setSyncProject(m.id) },
                       '-',
-                      { label: 'Delete…', run: () => confirm(`Delete “${m.name}” for good? This can’t be undone.`) && void store.deleteProject(m.id) },
+                      { label: 'Delete…', run: () => setEdit({ id: m.id, mode: 'delete', name: m.name }) },
                     ]);
                   }}
                 >
                   ⋯
                 </button>
+                {edit?.id === m.id && edit.mode === 'rename' && (
+                  <form
+                    className="pedit"
+                    onSubmit={e => {
+                      e.preventDefault();
+                      if (edit.name.trim()) void store.renameProject(m.id, edit.name.trim());
+                      setEdit(null);
+                    }}
+                  >
+                    <input autoFocus value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} aria-label="New name" onKeyDown={e => e.key === 'Escape' && (e.stopPropagation(), setEdit(null))} />
+                    <button className="btn primary">Rename</button>
+                    <button type="button" className="btn" onClick={() => setEdit(null)}>
+                      Cancel
+                    </button>
+                  </form>
+                )}
+                {edit?.id === m.id && edit.mode === 'delete' && (
+                  <div className="pedit">
+                    <span>Delete “{m.name}” for good? This can’t be undone.</span>
+                    <button
+                      className="btn danger"
+                      onClick={() => {
+                        void store.deleteProject(m.id);
+                        setEdit(null);
+                      }}
+                    >
+                      Delete
+                    </button>
+                    <button className="btn" onClick={() => setEdit(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
             {!lib.length && <li className="empty">No projects match.</li>}
@@ -105,6 +139,7 @@ export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects'
       )}
       {tab === 'new' && <NewProject />}
       {tab === 'ledger' && <Ledger />}
+      {tab === 'move' && <Transfer />}
     </div>
   );
 }

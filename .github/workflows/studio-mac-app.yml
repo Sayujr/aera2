@@ -1,4 +1,4 @@
-name: Review Studio – Mac app (.dmg)
+name: Escritoire – Mac app (.dmg)
 
 # Builds the Mac app and attaches the .dmg files to a GitHub Release.
 # Runs when studio/ changes on a claude/* or main branch, or by hand from the Actions tab.

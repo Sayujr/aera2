@@ -1,6 +1,6 @@
 {
-  "name": "Review Studio",
-  "short_name": "Reviews",
+  "name": "Escritoire",
+  "short_name": "Escritoire",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ececec",

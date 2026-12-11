@@ -175,6 +175,17 @@ class Store {
     this.emit('lib');
   }
 
+  /** A newer copy of a project that is already here (brought back from the other version). */
+  async updateProject(p: Project): Promise<void> {
+    if (p.id === this.project.id) {
+      this.adoptProject(p);
+      this.emit('tree', 'ui', 'text');
+      return this.saveNow();
+    }
+    if (p.id === this.bound?.id) this.bound = p;
+    return this.saveProject(p);
+  }
+
   /** Many at once (an import): one library write. */
   async addProjects(ps: Project[], onProgress?: (n: number) => void): Promise<void> {
     let n = 0;

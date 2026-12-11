@@ -40,7 +40,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .row.d-in{box-shadow:inset 0 0 0 2px var(--acc)}
 .bfoot{display:flex;gap:4px;align-items:center;padding:6px;border-top:1px solid var(--line);flex-wrap:wrap}
 .bfoot .hint{font-size:11px;color:var(--mut);width:100%;padding:2px 4px 0}
-.menu{position:fixed;z-index:50;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:4px;min-width:200px}
+.menu{position:fixed;z-index:70;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:4px;min-width:200px}
 .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:5px;cursor:pointer;font-size:13px}
 .menu button:hover{background:var(--sel)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
@@ -242,3 +242,23 @@ a.ib{text-decoration:none;color:inherit}
 /* On claude.ai */
 .savedchip { font-size: 12px; padding: 3px 8px; border-radius: 10px; background: #e7efe6; color: #2d5a2a; align-self: center; white-space: nowrap; }
 .savedchip.device, .savedchip.memory { background: #f6ead5; color: #7a4b10; }
+
+/* Move between versions */
+.transfer { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px; }
+.transfer section { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #ddd; padding-top: 10px; }
+.transfer h3 { margin: 0; font-size: 15px; }
+.transfer .hint { color: #555; font-size: 13px; margin: 0; }
+.transfer .msg { margin: 0; font-size: 13px; }
+.transfer .msg.bad { color: #a32020; }
+.transfer textarea.bundle { width: 100%; height: 70px; font: 12px/1.3 ui-monospace, monospace; resize: vertical; }
+.transfer .chk { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.transfer .incoming { background: #f4f1ea; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.transfer .incoming p { margin: 0; }
+.plist li { flex-wrap: wrap; }
+.pedit { flex-basis: 100%; display: flex; gap: 6px; align-items: center; padding: 4px 0 6px 34px; font-size: 13px; }
+.pedit input { flex: 1; }
+.btn.danger { background: #a32020; color: #fff; border-color: #a32020; }
+.askback { position: fixed; inset: 0; background: rgba(0,0,0,.25); display: grid; place-items: center; z-index: 1000; }
+.askbox { background: var(--paper); color: var(--ink); border-radius: 8px; padding: 16px 18px; max-width: 420px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.askbox p { margin: 0 0 12px; }
+.askbox .grow { flex: 1; }

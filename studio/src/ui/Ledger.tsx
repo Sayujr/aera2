@@ -1,3 +1,4 @@
+import { ask } from './ask';
 import { useEffect, useRef, useState } from 'react';
 import type { LedgerBook, ReadStatus } from '../model/types';
 import { store } from '../store/store';
@@ -125,7 +126,7 @@ export function Ledger() {
                 <button className="btn sm" onClick={() => void writeReview(b)}>
                   {b.reviewProjectId && store.library.some(m => m.id === b.reviewProjectId) ? 'Open review' : 'Write review'}
                 </button>
-                <button className="ib" aria-label="Remove" title="Remove from the ledger" onClick={() => confirm(`Remove “${b.title}” from the ledger?`) && removeBook(b.id)}>
+                <button className="ib" aria-label="Remove" title="Remove from the ledger" onClick={() => void ask(`Remove “${b.title}” from the ledger?`, 'Remove', true).then(y => y && removeBook(b.id))}>
                   ✕
                 </button>
               </td>
