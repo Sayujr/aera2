@@ -157,15 +157,59 @@ td.c{text-align:center}
 .rec{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
 .nm{font:600 22px Newsreader,Georgia,serif}
 .note{font-size:12.5px;color:var(--mut)}
+
+.callout{display:inline-block;position:relative;flex:none;vertical-align:1px;margin:0 4px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font:700 12px/22px Inter,sans-serif;text-align:center;box-shadow:0 0 0 3px var(--paper);z-index:3}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 18px;margin-top:12px;font-size:14px}
+.legend div{display:flex;gap:9px;align-items:flex-start}.legend b.c{flex:none;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font:700 12px/22px Inter;text-align:center}
+.altc{font:600 10.5px Inter,sans-serif;color:var(--acc);border:1px solid currentColor;border-radius:999px;padding:0 5px;margin-right:6px;vertical-align:2px}
+.landed{background:var(--accbg);color:var(--acc);font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px}
+.ptabs{display:flex;margin:8px 14px 0;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:12px;font-weight:600}.ptabs span{flex:1;text-align:center;padding:6px}.ptabs span.on{background:var(--ink);color:var(--paper)}
+.heart-grid{display:block}
 @media(max-width:600px){table{font-size:13px}th,td{padding:7px 8px}}
 </style>
 </head>
 <body>
-<nav class="top"><b>Escritoire · screens</b><a href="#mac">Mac app</a><a href="#chrome">Chrome</a><a href="#android">Android</a><a href="#platforms">What works where</a><a href="#decide">Name and order</a></nav>
+<nav class="top"><b>Escritoire · screens</b><a href="#heart">The heart</a><a href="#mac">Mac app</a><a href="#chrome">Chrome</a><a href="#android">Android</a><a href="#platforms">What works where</a><a href="#decide">Name and order</a></nav>
 <main>
 <h1>One app, three places: Mac, Chrome and Android</h1>
 <p class="lead">Mockups of the key screens, drawn with sample text, each inside the frame it will run in. Wide screens scroll sideways on a phone.</p>
 
+
+<h2 id="heart">The heart: two panes, write over</h2>
+<p class="lead">This is the screen you already have, and it stays the centre of everything. Every project opens here. Everything else on this page feeds it (a PDF, Zotero, voice, Claude, an older version) or works on what comes out of it (merge, citations, finishing). The library is only the way in.</p>
+<div class="heart-grid"><div class="scroll"><div class="mac" style="position:relative">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><span class="btn">☰</span><b>reviews</b><span class="btn">↶</span><span class="btn">↷</span><span class="grow"></span><span class="btn">▭</span><span class="btn on">◫</span><span class="btn">▥</span><span class="btn">Swap panes</span><span class="btn">Clear faded text</span><span class="btn">Copy draft</span><span class="btn">🎤</span><span class="btn">Send to Claude</span><span class="btn">Merge…</span></div>
+ <div class="body" style="grid-template-columns:180px 1fr 1fr;height:560px">
+  <div class="bind"><div class="bi">📌 reviews</div><div class="bi in1">▾ yesteryear</div><div class="bi in2">1</div><div class="bi in2 on">2</div><div class="bi in2">2-1</div><div class="bi in2">Draft 3</div><div class="h">SOURCES</div><div class="bi">“ Kindle highlights</div><div class="bi">▤ Kermode notes</div><div class="bi">🎙 Spoken, 11 Dec</div><div class="h">BANKS</div><div class="bi">“ Quote bank</div><div class="bi">Aa Useful language</div></div>
+  <div class="pane"><div class="ph"><span class="btn">2 ▾</span><span class="btn on">Text</span><span class="btn">Cards</span><span class="btn">Outline</span><span class="grow"></span><span class="callout">1</span><span class="note">Send fades here</span></div>
+   <div class="pb ser"><p style="font-size:20px;font-weight:600;line-height:1.2">The Distance a Story Travels Backwards</p><p>There is something interesting about the relationship between a story and the manner in which we come to understand it. A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged…</p><p>Consider Gabriel García Márquez's <i>Chronicle of a Death Foretold</i>. We know from the title that somebody is going to die…</p></div></div>
+  <div class="pane" style="box-shadow:inset 0 2px 0 var(--acc)"><div class="ph"><span class="btn">Draft 3 ▾</span><span class="btn on">Text</span><span class="btn">Cards</span><span class="btn">Outline</span><span class="grow"></span><span class="callout">2</span><span class="landed">Fades land here</span></div>
+   <div class="pb ser"><p style="font-size:20px;font-weight:600;line-height:1.2"><span class="k">The Distance a Story Travels Backwards</span></p>
+    <p><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="callout">3</span><span class="gh"> considerable artistry goes into determining how these things are arranged and when we encounter them. The same sequence of events might produce an entirely different novel…</span></p>
+    <p><span class="callout">4</span><span class="altc">1/2</span><span class="gh">Consider Gabriel García Márquez's Chronicle of a Death Foretold. We know from the title that somebody is going to die, and very early in the novel we know who is going to kill him…</span></p></div></div>
+ </div>
+ <div class="foot"><span class="callout">5</span><span>Kept</span><span class="meter"><i style="width:38%;background:var(--sA)"></i><i style="width:18%;background:var(--acc)"></i></span><span>68% kept · 32% new · 71% still faded</span><span class="grow"></span><span>Tab word · Tab Tab sentence · Tab Tab Tab paragraph · ⇧Tab other version</span></div>
+ </div></div>
+<div class="legend">
+ <div><b class="c">1</b><span><b>Source pane.</b> Anything you write from: an earlier draft, a PDF, your notes, Kindle highlights, what you said aloud, Claude's version. Drag or ⌥-click to send text across.</span></div>
+ <div><b class="c">2</b><span><b>Writing pane.</b> Text arrives faded. You make it yours by typing over it or accepting it with Tab.</span></div>
+ <div><b class="c">3</b><span><b>The cursor at the edge of the faded text.</b> Tab accepts a word, sentence or paragraph. Backspace turns accepted words faded again instead of deleting them.</span></div>
+ <div><b class="c">4</b><span><b>Rival versions.</b> 1/2 means two versions of this paragraph are lying under the page. ⇧Tab switches between them.</span></div>
+ <div><b class="c">5</b><span><b>What I kept.</b> Kept from each source, new writing, still faded.</span></div>
+</div></div>
+
+<h3 style="margin:26px 0 8px">The same heart in every kind of project</h3>
+<div class="scroll"><table style="min-width:640px">
+<tr><th>Kind</th><th>Left pane: what you write from</th><th>Right pane: what you write</th></tr>
+<tr><td>Review</td><td>Your earlier draft, notes, Kindle highlights</td><td>The new draft</td></tr>
+<tr><td>Paper</td><td>A PDF of a paper, your conference draft, coded interview passages</td><td>A section of the paper</td></tr>
+<tr><td>Dissertation</td><td>Your published paper</td><td>The chapter made from it</td></tr>
+<tr><td>Book chapter</td><td>Your paper or dissertation chapter, the editor's guidelines</td><td>The chapter for the volume</td></tr>
+<tr><td>Novel</td><td>Last draft of the scene, story-bible notes</td><td>The rewrite</td></tr>
+<tr><td>Children's book</td><td>The previous text of a spread</td><td>The new text of that spread</td></tr>
+<tr><td>Any project</td><td>What you said aloud · Claude's version · a merge result</td><td>Your own words</td></tr>
+</table></div>
+<p class="cap">On a phone the two panes become two tabs, <b>Source</b> and <b>Writing</b> (see Android below). On an Android tablet or a wide Chrome window they sit side by side, as here.</p>
 <h2 id="mac">Mac app</h2>
 <p class="lead">The full studio: a native window from the .dmg, with offline voice, Zotero on your Mac, Keychain for keys and any folder for sync.</p>
 <div class="tabs" data-for="macs">
@@ -334,7 +378,12 @@ td.c{text-align:center}
 <h2 id="android">On Android</h2>
 <p class="lead">My recommendation: <b>start as an installed web app from Chrome</b> (“Add to home screen / Install app”). It opens full screen with its own icon, works offline, and can receive text shared from other apps. Make a real APK later if you need what only a native app can do.</p>
 <div class="phones">
- <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">☰</span>Escritoire<span class="grow"></span><span class="ic">⌕</span></div>
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">←</span>Draft 3<span class="grow"></span><span class="ic">⋮</span></div>
+  <div class="ptabs"><span>Source: 2</span><span class="on">Writing</span></div>
+  <div class="pc ser"><p style="margin:0 0 .6em"><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="gh"> considerable artistry goes into determining how these things are arranged…</span></p></div>
+  <div class="acc"><span>Word</span><span>Sent.</span><span>¶</span><span>⇄ Alt</span><span>↺</span><span class="mic">🎤</span></div>
+  <div class="kbd" style="height:160px"><div class="kr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kr"><i class="m"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="m"></i></div><div class="kr"><i class="m"></i><i></i><i class="w"></i><i></i><i class="m"></i></div></div><div class="nav"><i></i></div></div></div><p class="cap"><b>The heart on a phone.</b> Source and Writing are two tabs; swipe between them. Text you select in Source and send across lands faded in Writing.</p></div>
+  <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">☰</span>Escritoire<span class="grow"></span><span class="ic">⌕</span></div>
   <div class="pc"><div class="li"><span class="k2" style="background:#24476e">◫</span><span><b>Narrative and repair</b><small>Dissertation · Ch. 4 needs a look</small></span></div><div class="li"><span class="k2" style="background:var(--sA)">▤</span><span><b>Who repairs?</b><small>Paper · R&amp;R due 9 Jan</small></span></div><div class="li"><span class="k2" style="background:#3d8b4f">❏</span><span><b>Stories that travel</b><small>Book chapter · 2,900 / 7,000</small></span></div><div class="li"><span class="k2" style="background:#c4572f">✿</span><span><b>The Owl Who Read Backwards</b><small>Picture book · 12 / 14 spreads</small></span></div><div class="li"><span class="k2" style="background:#8a5a2b">✎</span><span><b>The Distance a Story…</b><small>Review · ready?</small></span></div>
    <div style="margin-top:12px;font-size:12px;color:var(--mut)">Today · 1,240 words · 62% new</div></div>
   <div class="fab">🎤</div><div class="nav"><i></i></div></div></div><p class="cap"><b>Library.</b> The mic button opens quick voice capture into any project.</p></div>
