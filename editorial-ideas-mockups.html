@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review Studio – editorial ideas</title>
+<meta name="claude:search" content="Interactive mockups of editing features for a write-over book-review editor: merging two drafts paragraph by paragraph, faded source text with alternatives and a kept-versus-new meter, intake cleaning, editing passes, a paragraph map, version history, an AI explainer with a cost calculator, and publishing tools. A tabbed, paper-on-grey writing-app look.">
+<style>
+/* VOICE  the same quiet Mac writing app as the editor: dense, calm, paper on grey
+   IDEA   every idea is shown inside the app it would live in, working where it can
+   COLOUR neutral greys, oxblood for the writer's own marks; sources tinted blue/amber/green
+   TYPE   Newsreader-style serif for text, system sans for chrome */
+:root{color-scheme:light dark;--chrome:light-dark(#ececec,#2a2a2b);--side:light-dark(#f4f3f3,#222224);--paper:light-dark(#fff,#1b1b1c);--ink:light-dark(#1b1b1c,#e9e7e4);--mut:light-dark(#6c6c6e,#9c9a98);--line:light-dark(#d5d5d7,#3a3a3c);--acc:light-dark(#6b1d2a,#e29aa6);--sel:light-dark(#dcdde3,#3a3b40);--ghost:color-mix(in srgb,var(--ink) 34%,transparent);
+--sA:light-dark(#2f6fb0,#7fb0e6);--sB:light-dark(#b8741a,#e6b066);--sC:light-dark(#3d8b4f,#86c995);--sNew:var(--acc);--del:light-dark(#fbe3e3,#4a2326);--ins:light-dark(#dff2e2,#1f3a26);--hl:light-dark(#ffef9e,#5e5317);--sI:light-dark(#7a4bb5,#b99ae6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--chrome);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Inter Tight",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;background:var(--chrome);z-index:10}
+.top b{margin-right:8px}
+.tab{border:1px solid transparent;background:none;border-radius:7px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.tab:hover{background:var(--sel)}.tab.on{background:var(--paper);border-color:var(--line);font-weight:600}
+.tab .st{color:var(--acc)}
+main{max-width:1280px;margin:0 auto;padding:14px}
+section{display:none}section.on{display:block}
+h1{font-size:20px;margin:4px 0 2px}h2{font-size:16px;margin:18px 0 6px}h3{font-size:14px;margin:12px 0 4px}
+.lead{color:var(--mut);margin:0 0 12px;max-width:78ch}
+.win{background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px -18px rgba(0,0,0,.4);overflow:hidden}
+.wbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--chrome);border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+.wbar .grow{flex:1}
+.ib{border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:4px 10px;cursor:pointer;min-height:30px;font-size:13px}
+.ib:hover{border-color:var(--mut)}.ib.on{background:var(--sel);font-weight:600}.ib.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.ser{font-family:Newsreader,Georgia,"Times New Roman",serif;font-size:16px;line-height:1.6}
+kbd{font:600 11px system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--paper)}
+.note{background:var(--side);border-radius:8px;padding:8px 12px;color:var(--mut);font-size:13px;margin:10px 0}
+.pill{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+/* merge */
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);border-bottom:1px solid var(--line)}
+.mrow.cur{background:color-mix(in srgb,var(--sel) 45%,transparent)}
+.mside{padding:10px 14px;cursor:pointer;position:relative;transition:opacity .15s}
+.mside.empty{color:var(--mut);font-style:italic;font-family:system-ui;font-size:13px}
+.mside.pick{box-shadow:inset 3px 0 0 var(--acc)}
+.mside.dim{opacity:.35}
+.mmid{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border-left:1px solid var(--line);border-right:1px solid var(--line);padding:6px}
+.mmid button{width:76px;border:1px solid var(--line);background:var(--paper);border-radius:6px;font-size:12px;padding:3px;cursor:pointer}
+.mmid button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.same{padding:6px 14px;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);background:var(--side);cursor:pointer}
+del.w{background:var(--del);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+ins.w{background:var(--ins);text-decoration:none}
+.mwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0}
+@media(max-width:1000px){.mwrap{grid-template-columns:minmax(0,1fr)}}
+.result{border-left:1px solid var(--line);padding:12px 14px;background:var(--side);max-height:640px;overflow:auto}
+.result p{margin:0 0 .7em;padding-left:8px;border-left:3px solid var(--line)}
+.result p.L{border-color:var(--sA)}.result p.R{border-color:var(--sB)}.result p.B{border-color:var(--sC)}
+.result p.u{color:var(--mut);font-style:italic}
+.mscroll{max-height:640px;overflow:auto}
+.hd2{font-weight:600;font-size:1.15em}
+/* write-over+ */
+.wo{padding:22px 34px;min-height:380px;outline:none;cursor:text}
+.wo p{margin:0 0 .9em;position:relative}
+.wo p.h{font-size:1.4em;font-weight:600;line-height:1.25}
+.wo .g{color:var(--ghost)}
+.wo .k{}.wo.tint .k.A{background:color-mix(in srgb,var(--sA) 14%,transparent)}.wo.tint .k.B{background:color-mix(in srgb,var(--sB) 16%,transparent)}.wo.tint .k.C{background:color-mix(in srgb,var(--sC) 16%,transparent)}.wo.tint .k.I{background:color-mix(in srgb,var(--sI) 14%,transparent)}
+.wo.tint .n{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.caret{display:inline-block;width:2px;height:1.15em;background:var(--ink);vertical-align:-.2em;margin:0 -1px;animation:bl 1s steps(1) infinite}
+.wo:not(:focus) .caret{opacity:.25;animation:none}
+@keyframes bl{50%{opacity:0}}
+.unf{animation:unf .5s ease-out}@keyframes unf{from{background:var(--hl)}to{background:transparent}}
+.altchip{position:absolute;left:-30px;top:2px;font:600 11px system-ui;color:var(--acc);display:flex;flex-direction:column;align-items:center;gap:2px}
+.altchip span{border:1px solid currentColor;border-radius:999px;padding:0 5px;background:var(--paper)}
+.meter{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);min-width:160px;flex:1;max-width:340px}
+.meter i{display:block;height:100%;transition:width .2s}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.msg{color:var(--acc);font-weight:600;font-size:12px;min-height:18px}
+/* passes */
+.pass{padding:20px 30px}
+.pass p{margin:0 0 .9em}
+mark{background:none;border-bottom:2px solid;padding:0 1px}
+mark.long{background:color-mix(in srgb,var(--sB) 14%,transparent);border-color:transparent}
+mark.rep{border-color:var(--sA)}mark.fill{border-color:var(--sB)}mark.pas{border-color:var(--sC);border-bottom-style:dotted}mark.tic{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.focusmode .sent{opacity:.22;transition:opacity .15s}.focusmode .sent.on{opacity:1}
+.speaking{background:var(--hl)}
+.side{padding:12px;background:var(--side);border-left:1px solid var(--line)}
+.side label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}
+.cnt{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
+/* shape */
+.map{display:flex;flex-direction:column;gap:6px;padding:12px}
+.blk{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:stretch;cursor:grab}
+.bar{background:var(--sel);border-radius:4px;position:relative;min-height:20px}
+.bar b{position:absolute;left:6px;top:3px;font-size:11px}
+.role{font-size:11px;border-radius:999px;padding:1px 8px;border:0;cursor:pointer;color:#fff}
+.role.Claim{background:var(--acc)}.role.Example{background:var(--sA)}.role.Quote{background:var(--sB)}.role.Turn{background:var(--sC)}.role.Context{background:#777}
+.sum{font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.gap{font-size:12px;color:var(--acc);padding:0 0 0 130px}
+.blk.dragging{opacity:.4}
+/* versions */
+.tl{display:flex;align-items:center;gap:0;padding:14px 20px 4px}
+.tl .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc);background:var(--paper);cursor:pointer;flex:none}
+.tl .dot.on{background:var(--acc)}
+.tl .ln{height:2px;background:var(--line);flex:1}
+.tl .lab{font-size:11px;color:var(--mut);text-align:center}
+.vdoc{display:grid;grid-template-columns:minmax(0,1fr) 260px}
+.vdoc .txt{padding:16px 26px}
+.vdoc .txt p{margin:0 0 .9em}
+.vdoc p.unch{opacity:.4}
+.cmt{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--sB);border-radius:6px;padding:6px 8px;margin:0 0 8px;font-size:12px}
+.cmt label{display:flex;gap:6px}
+/* ai */
+.ai{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.ai .txt{padding:16px 26px}.ai .txt p{margin:0 0 .9em;position:relative}
+.ai .txt p.flag{background:color-mix(in srgb,var(--sB) 10%,transparent);border-radius:4px}
+.aiq button{display:block;width:100%;text-align:left;margin:0 0 6px}
+.airesp{font-size:13px}
+.airesp .card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
+.airesp .card .who{font-size:11px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.calc label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.calc input,.calc select{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px 6px;color:var(--ink)}
+.big{font-size:26px;font-weight:700;color:var(--acc)}
+.steps{counter-reset:s;padding:0;list-style:none}
+.steps li{counter-increment:s;position:relative;padding:6px 0 6px 34px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px}
+/* intake */
+.drop{border:2px dashed var(--line);border-radius:10px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.src{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+.src b{display:block}
+.raw{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--side);padding:10px;border-radius:8px;max-height:260px;overflow:auto;margin:0}
+.clean{padding:10px 14px;max-height:260px;overflow:auto}
+.clean p{margin:0 0 .8em}
+.clean sup{color:var(--acc)}
+.prov{font-size:11px;color:var(--sA);margin-left:6px;cursor:help}
+/* finish */
+.chk li{list-style:none;padding:4px 0}
+.chk{padding:0}
+.ok{color:var(--sC);font-weight:700}.no{color:var(--acc);font-weight:700}
+.tweets{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.tw{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.tw .c{font-size:11px;color:var(--mut);text-align:right}
+.gr{white-space:pre-wrap;font-size:13px;max-height:220px;overflow:auto;background:var(--side);padding:10px;border-radius:8px}
+.foot{color:var(--mut);font-size:12px;text-align:center;padding:30px}
+</style>
+</head>
+<body>
+<div class="top" role="tablist">
+ <b>Review Studio · editorial ideas</b>
+ <button class="tab on" data-t="merge"><span class="st">★</span> Merge versions</button>
+ <button class="tab" data-t="wo"><span class="st">★</span> Write over+</button>
+ <button class="tab" data-t="intake">1 Get text in</button>
+ <button class="tab" data-t="passes">3 Editing passes</button>
+ <button class="tab" data-t="shape">4 Shape</button>
+ <button class="tab" data-t="versions">5 Versions</button>
+ <button class="tab" data-t="ai">6 AI: how &amp; cost</button>
+ <button class="tab" data-t="finish">7 Finish</button>
+</div>
+<main>
+
+<!-- ============ MERGE ============ -->
+<section id="merge" class="on">
+<h1>Merge two versions, paragraph by paragraph</h1>
+<p class="lead">Like resolving a code merge. Paragraphs are lined up; identical ones are folded away. For each difference, pick the left, the right, or both, and the merged draft builds on the right. Words that changed are marked. Try it: click a side, or use <kbd>↑</kbd><kbd>↓</kbd> to move and <kbd>←</kbd><kbd>→</kbd><kbd>B</kbd> to choose.</p>
+<div class="win" id="mwin" tabindex="0">
+ <div class="wbar"><b>2</b><span class="pill" style="border-color:var(--sA);color:var(--sA)">left</span> ⟷ <b>2-1</b><span class="pill" style="border-color:var(--sB);color:var(--sB)">right</span>
+  <span class="grow"></span><span id="mstat"></span>
+  <button class="ib" id="mAllL">Take all left</button><button class="ib" id="mAllR">Take all right</button>
+  <button class="ib pri" id="mDone">Write over the merge →</button></div>
+ <div class="mwrap"><div class="mscroll ser" id="mrows"></div>
+  <div class="result ser"><div style="font:600 12px system-ui;color:var(--mut);margin-bottom:8px">MERGED DRAFT · <span style="color:var(--sA)">■</span> left <span style="color:var(--sB)">■</span> right <span style="color:var(--sC)">■</span> both</div><div id="mres"></div></div></div>
+</div>
+<p class="note">“Write over the merge” opens the merged draft faded in the writing pane, so you still pass every sentence through your own hands. Merge works for any two documents: two of your drafts, your draft and an editor’s copy, or an old review and a new one.</p>
+</section>
+
+<!-- ============ WRITE OVER+ ============ -->
+<section id="wo">
+<h1>Write over+: alternatives, un-fade, and the “what I kept” meter</h1>
+<p class="lead">Click in the page and type. Faded text is the source. <kbd>Tab</kbd> word · <kbd>Tab</kbd><kbd>Tab</kbd> sentence · <kbd>Tab</kbd><kbd>Tab</kbd><kbd>Tab</kbd> paragraph. <b>New:</b> <kbd>⇧Tab</kbd> cycles a paragraph’s rival versions before you accept one; <kbd>Backspace</kbd> over accepted words turns them faded again instead of deleting them; the meter shows how much of each source survives.</p>
+<div class="win">
+ <div class="wbar"><span>Kept</span><div class="meter" id="meter"></div><span id="mtxt" style="font-variant-numeric:tabular-nums"></span>
+  <span class="grow"></span><label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="tint" checked> Show where words came from</label>
+  <button class="ib" id="woReset">Start again</button></div>
+ <div class="legend" style="padding:6px 12px 0" id="leg"></div>
+ <div class="wo ser tint" id="woEd" tabindex="0" aria-label="Write-over demo"></div>
+ <div style="padding:0 14px 10px" class="msg" id="woMsg"></div>
+</div>
+<div class="grid2" style="margin-top:12px">
+<div class="note"><b>Alternatives.</b> A faded paragraph can carry two or three rival versions: the same paragraph from draft 2, from 2-1, from your notes, or ones you asked AI for (tab 6). The small <span style="color:var(--acc);font-weight:600">1/3</span> marker shows which one is lying under the page. <kbd>⇧Tab</kbd> swaps it, even halfway through: the rest of the paragraph continues from the new version.</div>
+<div class="note"><b>Nothing is lost.</b> Backspace over words you accepted (or typed to match the source) and they slide back under the page, faded, ready to accept again. Only words you wrote yourself are really deleted. The meter counts every character by origin: kept from each source, newly written, and still faded.</div>
+</div>
+</section>
+
+<!-- ============ INTAKE ============ -->
+<section id="intake">
+<h1>1 · Getting text in</h1>
+<p class="lead">Drop or paste anything; it arrives faded, cleaned, and labelled with where it came from.</p>
+<div class="drop">
+ <div class="src"><b>📗 Kindle highlights</b>The Sense of an Ending · 14 highlights · amazon.in<br><span class="pill">each highlight → a faded paragraph with its location</span></div>
+ <div class="src"><b>🌐 Web article</b>Paste a link or the text · boilerplate, ads and nav removed<br><span class="pill">source URL kept</span></div>
+ <div class="src"><b>📄 PDF / Word</b>Columns rejoined, running heads and page numbers dropped<br><span class="pill">page numbers kept for citations</span></div>
+ <div class="src"><b>🎙 Voice memo</b>Transcribed on the device; ums and repeats removed<br><span class="pill">time stamps kept</span></div>
+ <div class="src"><b>✉️ Email / notes</b>Quoted replies and signatures stripped<br><span class="pill">sender and date kept</span></div>
+</div>
+<h2>Clean on arrival (working)</h2>
+<div class="wbar" style="border:1px solid var(--line);border-radius:8px 8px 0 0" id="cleanOpts"></div>
+<div class="grid2" style="border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:10px;background:var(--paper)">
+ <div><h3>As pasted from a PDF</h3><pre class="raw" id="raw"></pre></div>
+ <div><h3>As it arrives (faded, ready to write over)</h3><div class="clean ser" id="cleaned" style="color:var(--ghost)"></div></div>
+</div>
+<p class="note">Every faded paragraph remembers its source (hover the <span class="prov">ⓘ</span>). After you write over it, the app still knows which sentences came from where, so citations and the “kept” meter keep working.</p>
+</section>
+
+<!-- ============ PASSES ============ -->
+<section id="passes">
+<h1>3 · Editing in passes</h1>
+<p class="lead">One concern at a time, as professional editors work. Switch passes on the right; counts update. Your own tic list is editable. Read-aloud and focus mode work here too.</p>
+<div class="win"><div class="wbar"><b>2</b><span class="grow"></span><button class="ib" id="speak">▶ Read aloud</button><button class="ib" id="focusBtn">Typewriter focus</button></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 250px"><div class="pass ser" id="passTxt"></div>
+<div class="side" id="passSide">
+ <label><input type="radio" name="pass" value="none" checked> No pass<span class="cnt"></span></label>
+ <label><input type="radio" name="pass" value="long"> Long sentences (35+ words)<span class="cnt" id="c-long"></span></label>
+ <label><input type="radio" name="pass" value="rep"> Words repeated nearby<span class="cnt" id="c-rep"></span></label>
+ <label><input type="radio" name="pass" value="fill"> Filler and hedges<span class="cnt" id="c-fill"></span></label>
+ <label><input type="radio" name="pass" value="pas"> Passive voice<span class="cnt" id="c-pas"></span></label>
+ <label><input type="radio" name="pass" value="tic"> My tics<span class="cnt" id="c-tic"></span></label>
+ <div style="font-size:12px;color:var(--mut);margin-top:8px">My tics (comma-separated)</div>
+ <textarea id="tics" rows="3" style="width:100%;border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:4px">considerable, particularly, interesting, rather, quite</textarea>
+ <div class="note" style="margin-top:8px">Across the whole project: “considerable” appears in 9 of your last 12 reviews. <a href="#" onclick="return false" style="color:var(--acc)">Show them</a></div>
+</div></div></div>
+</section>
+
+<!-- ============ SHAPE ============ -->
+<section id="shape">
+<h1>4 · Seeing the shape</h1>
+<p class="lead">Each block is a paragraph, sized by length. Click a role tag to change it; drag blocks to reorder; the one-line summaries form a reverse outline, and the app flags a gap where one summary doesn’t follow from the last.</p>
+<div class="win"><div class="wbar"><b>2 · paragraph map</b><span class="grow"></span><span class="pill">Claim</span><span class="pill">Example</span><span class="pill">Quote</span><span class="pill">Turn</span><span class="pill">Context</span></div>
+<div class="map" id="map"></div></div>
+<p class="note">Summaries can be written by you or suggested by AI (tab 6). Editing a summary and reordering blocks is editing the argument; the text follows.</p>
+</section>
+
+<!-- ============ VERSIONS ============ -->
+<section id="versions">
+<h1>5 · Versions and review</h1>
+<p class="lead">Snapshots on a timeline. “Changes since” shows only what moved; everything unchanged is dimmed. Comments in the margin double as a checklist.</p>
+<div class="win"><div class="wbar"><b>2-1</b><span class="grow"></span>Changes since <select id="since"><option value="0">2 Mar · first full draft</option><option value="1">14 Mar · before the new ending</option><option value="2">Today 09:10 · last export</option></select>
+<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="track"> Show as tracked suggestions</label></div>
+<div class="tl" id="tl"></div>
+<div class="vdoc"><div class="txt ser" id="vtxt"></div><div class="side" id="cmts"></div></div></div>
+</section>
+
+<!-- ============ AI ============ -->
+<section id="ai">
+<h1>6 · AI, used carefully: exactly how it works, and what it costs</h1>
+<p class="lead">The one rule: <b>AI never writes your words.</b> Everything it produces lands either as faded text under the page (which you can only make yours by writing over it or pressing Tab) or as a note in the margin. The app enforces this itself; it doesn’t rely on the AI behaving.</p>
+<div class="win"><div class="wbar"><b>2</b><span class="grow"></span><span class="pill">Model: Claude Opus 5.5</span><span class="pill" id="spent">This month: $0.00</span></div>
+<div class="ai"><div class="txt ser" id="aiTxt"></div>
+<div class="side"><div class="aiq">
+ <div style="font-size:12px;color:var(--mut);margin-bottom:6px">ASK ABOUT THIS DRAFT (demo answers)</div>
+ <button class="ib" data-q="weak">Where is the argument weakest?</button>
+ <button class="ib" data-q="cut">Which paragraph could go?</button>
+ <button class="ib" data-q="hostile">What would a hostile reader say?</button>
+ <button class="ib" data-q="alts">Suggest 2 alternatives for paragraph 5</button>
+ <button class="ib" data-q="quote">Check the quotes against the book</button>
+</div><div class="airesp" id="aiResp"><p style="color:var(--mut)">Pick a question. Answers appear here and as flags on paragraphs; nothing is changed in your text.</p></div></div></div></div>
+
+<h2>How it works, step by step</h2>
+<ol class="steps">
+ <li><b>You choose what is sent.</b> A selection, a paragraph, the document, or the document plus a source (a pasted article, your Kindle highlights, a PDF of the book). Nothing else in your library leaves the device. The dialog shows exactly what will be sent and its estimated cost before you press Ask.</li>
+ <li><b>The app sends one request to Anthropic’s API</b> (the Claude Developer Platform), with a fixed editorial instruction and your text. The default model is Claude Opus 5.5; you can switch to a cheaper or stronger one per question.</li>
+ <li><b>The answer comes back in a fixed shape</b> (structured data, not chat): notes pinned to paragraph numbers, or alternative versions of a paragraph, or quote checks with page locations. The app can’t receive “just rewrite it” because there is nowhere for that to go.</li>
+ <li><b>The app places it:</b> notes in the margin and as flags on paragraphs; alternatives as extra faded versions of that paragraph (cycle with <kbd>⇧Tab</kbd>); quote checks as ticks or warnings. Your written text is never touched.</li>
+ <li><b>Cost is shown and counted.</b> The API reports the exact tokens used; the app turns that into cents, keeps a running monthly total, and stops at a limit you set.</li>
+</ol>
+
+<h2>Where the key lives, and privacy</h2>
+<table><tr><th>Where you use the app</th><th>How it talks to Claude</th><th>Notes</th></tr>
+<tr><td>Mac app</td><td>Your API key is stored in the macOS Keychain; requests go straight from the app to Anthropic.</td><td>Simplest and private: no server of ours in between.</td></tr>
+<tr><td>Web or phone</td><td>A tiny personal relay (e.g. a free Cloudflare Worker) holds the key; the app sends requests to it.</td><td>The key never sits in a browser. Allowed only from your app’s address.</td></tr>
+<tr><td>Web, quick start</td><td>Paste the key into the app on that device; the browser calls Anthropic directly.</td><td>Fine for a personal tool on your own computer, but anyone using that browser profile could read the key.</td></tr></table>
+<p class="note">The API is billed separately from a Claude.ai Pro/Max subscription: you create an account at platform.claude.com, add credit, create a key, and set a monthly spend limit there as a second safety net. API inputs aren’t used to train models by default. The app never sends anything in the background; every request starts with a click.</p>
+
+<h2>What it costs</h2>
+<p>Prices are per million tokens (a token ≈ ¾ of a word; a 1,500-word review ≈ 2,000 tokens). “Output” includes the model’s private reasoning, which is billed although you don’t see it.</p>
+<table><tr><th>Model</th><th>Good for</th><th class="n">Input / 1M</th><th class="n">Output / 1M</th><th class="n">Cached input / 1M</th></tr>
+<tr><td>Claude Haiku 5.5</td><td>Quick mechanical passes, summaries for the paragraph map</td><td class="n">$0.10</td><td class="n">$0.50</td><td class="n">—</td></tr>
+<tr><td>Claude Sonnet 5.5</td><td>Good critiques and alternatives at half the Opus price</td><td class="n">$2</td><td class="n">$10</td><td class="n">$0.10</td></tr>
+<tr><td><b>Claude Opus 5.5</b> (default)</td><td>Critique, alternatives in your voice, quote checks</td><td class="n">$4</td><td class="n">$20</td><td class="n">$0.20</td></tr>
+<tr><td>Claude Fable 5.2</td><td>The hardest reading: long books, subtle arguments</td><td class="n">$8</td><td class="n">$40</td><td class="n">$0.20</td></tr></table>
+<p style="font-size:12px;color:var(--mut)">Anthropic API list prices as of late 2026; check platform.claude.com before relying on them. “Cached input” applies when the same long source (a whole book) is sent again within a few minutes, so asking several questions about one book costs far less than the first.</p>
+
+<h3>Typical cost per question (Opus 5.5)</h3>
+<table><tr><th>Question</th><th>Sent</th><th>Returned (incl. reasoning)</th><th class="n">Cost</th></tr>
+<tr><td>Critique a 1,500-word review</td><td>≈ 3,000 tokens</td><td>≈ 2,500</td><td class="n">≈ 6¢</td></tr>
+<tr><td>Two alternatives for one paragraph</td><td>≈ 2,500 (whole review for context)</td><td>≈ 1,200</td><td class="n">≈ 3¢</td></tr>
+<tr><td>Summaries for the paragraph map</td><td>≈ 2,500</td><td>≈ 600</td><td class="n">≈ 2¢</td></tr>
+<tr><td>Check quotes against a whole book (≈150,000 tokens)</td><td>first question</td><td>≈ 500</td><td class="n">≈ 61¢</td></tr>
+<tr><td>… each further question about the same book in that session</td><td>book read from cache</td><td>≈ 500</td><td class="n">≈ 4¢</td></tr></table>
+
+<h3>Your monthly estimate (working)</h3>
+<div class="calc" id="calc">
+ <label>Model<select id="cModel"><option value="haiku">Haiku 5.5</option><option value="sonnet">Sonnet 5.5</option><option value="opus" selected>Opus 5.5</option><option value="fable">Fable 5.2</option></select></label>
+ <label>Reviews per month<input type="number" id="cRev" value="12" min="0"></label>
+ <label>Critiques per review<input type="number" id="cCrit" value="2" min="0"></label>
+ <label>Alternative requests per review<input type="number" id="cAlt" value="5" min="0"></label>
+ <label>Books checked for quotes per month<input type="number" id="cBook" value="2" min="0"></label>
+ <label>Questions per book<input type="number" id="cBq" value="3" min="1"></label>
+</div>
+<p>Estimated: <span class="big" id="cOut">$0</span> <span id="cDet" style="color:var(--mut)"></span></p>
+<p class="note">Cost controls built in: a cost estimate before every request, a running monthly total in the toolbar, a hard monthly limit you set (requests stop, nothing else does), and per-question model choice. A sensible setup: Opus 5.5 for critique and alternatives, Haiku 5.5 for paragraph-map summaries.</p>
+</section>
+
+<!-- ============ FINISH ============ -->
+<section id="finish">
+<h1>7 · Finishing and publishing</h1>
+<p class="lead">A checklist that fills itself in, and one-click versions for each place you publish. The X thread splitter works: it cuts at sentence boundaries into posts of 280 characters or fewer.</p>
+<div class="grid2">
+<div class="win" style="padding:12px 16px"><h3 style="margin-top:0">Ready to publish? · 2-1</h3><ul class="chk" id="chk"></ul></div>
+<div class="win" style="padding:12px 16px"><h3 style="margin-top:0">Goodreads (plain text)</h3><div class="gr" id="gr"></div><div id="grc" style="font-size:12px;color:var(--mut);margin-top:6px"></div></div>
+</div>
+<h2>X thread</h2>
+<div class="wbar" style="border:1px solid var(--line);border-radius:8px"><label>Number posts <input type="checkbox" id="twNum" checked></label><label>Paragraphs <select id="twP"><option value="2">First 2</option><option value="all">All</option></select></label><span class="grow"></span><span id="twCount"></span></div>
+<div class="tweets" id="tweets" style="margin-top:10px"></div>
+<p class="note">Also: Substack (headings, italics, links kept), Markdown, and a reading-time / difficulty line for each piece.</p>
+</section>
+
+<div class="foot">Mockup for discussion. The merge, write-over+, clean-on-arrival, passes, paragraph map, AI cost calculator and thread splitter all work; AI answers are pre-written examples.</div>
+</main>
+<script>
+const T={"P1":["Endings that work backwards","Some stories are less about what happens than about the order in which we find it out. The same events, told in another sequence, would make a different book, and the arrangement quietly tells us how to feel about them.","Chronicle of a Death Foretold gives its murder away in the title. What is left to discover is how a whole town let it happen, which turns a murder mystery into a study of shared guilt.","Kermode calls a good reversal a disconfirmation followed by a consonance. Tate's happy King Lear held the stage for 150 years, which says something about how badly audiences wanted the ending Shakespeare refused them.","The best twists are not the most surprising ones. Atonement changes a few pages at the end and the whole novel shifts under you. A twist should be measured by how far back it reaches."],"P2":["The Distance a Story Travels Backwards","There is something interesting about the relationship between a story and the manner in which we come to understand it. A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged and when we encounter them. The same sequence of events might produce an entirely different novel if narrated in a different order. And somewhere within this arrangement, the novelist also gives us, sometimes explicitly and sometimes through considerable interpretive work on our part, a perspective from which to understand what has happened.","Consider Gabriel García Márquez's Chronicle of a Death Foretold. We know from the title that somebody is going to die, and very early in the novel we know who is going to kill him. García Márquez is interested in a rather different mystery: how almost everybody in a town could have known about an impending murder and still allowed it to happen. The events might have constituted a murder mystery; their arrangement makes the novel an inquiry into collective responsibility. When I read an adventure novel, much of my pleasure might come from the experiences of its characters, and when I read a thriller, from the ingenuity with which those experiences are arranged. In Kazuo Ishiguro's The Remains of the Day, I derive considerable pleasure from listening to a man recount his life and gradually discovering things about him that he has spent much of that life avoiding. The distinction between these pleasures interests me far more than the distinction between the genres in which we conventionally locate them.","In an earlier review of Frank Kermode's The Sense of an Ending, I had written about the different pleasures we derive from the fulfilment and the falsification of our narrative expectations. Kermode suggests that a story proceeding very simply towards its predestined end would be nearer to myth than to the novel or drama. He describes narrative reversal as a “disconfirmation followed by a consonance.” We enjoy having our expectations overturned partly because of what we subsequently discover through their disruption. One of the examples Kermode uses is the death of Cordelia in King Lear. Interestingly, in 1681, Nahum Tate rewrote the play so that Cordelia survived, married Edgar, and Lear lived to see a happier resolution to his troubles. This was the version audiences predominantly watched for more than 150 years. Evidently, there was quite an appetite for the ending Shakespeare had denied them. Kermode's argument, however, is that the falsification of an expectation can be a means of “finding something out that we should, on our more conventional way to the end, have closed our eyes to.” Shakespeare's ending makes us confront something rather uncomfortable about the relationship between goodness, suffering and justice. Tate's ending allows us to leave the theatre with much of our faith in that relationship intact.","Looking at my notes from Sense of an Ending, I find myself particularly interested in the second of the two movements Kermode identifies. The disconfirmation unsettles our existing understanding of the narrative; the consonance allows us to acquire a new one. And the extent of one need bear very little relationship to the extent of the other. I have read novels with extraordinarily surprising endings about which I have scarcely thought again. In Ian McEwan's Atonement, a few concluding pages alter the emotional and moral significance of events we encountered hundreds of pages earlier. What is remarkable about McEwan's ending is how much of the novel it seems to have been quietly working upon all along. Even if someone had told me how the book ended, I would still have had much to discover about what that ending meant for the rest of the novel. The measure of a twist, I think, is ultimately the distance it travels backwards.","This becomes particularly interesting when a novelist tells us two stories at once. In Margaret Atwood's The Blind Assassin, the recollections of an elderly woman are interspersed with the story of two unnamed lovers. As readers, we develop an interest in each of these narratives, but we also begin to anticipate an understanding of their relationship. When Atwood eventually gives us that understanding, encounters between the lovers that we have already read acquire an entirely different emotional history. There is considerable economy in this kind of storytelling. Atwood has effectively given us another narrative without having to narrate it. Much of it emerges in our recollection of scenes she has already written."],"P21":["The Distance a Story Travels Backwards","There is something interesting about the relationship between a story and the manner in which we come to understand it. A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged and when we encounter them. The same sequence of events might produce an entirely different novel if narrated in a different order. And somewhere within this arrangement, the novelist also gives us, sometimes explicitly and sometimes through considerable interpretive work on our part, a perspective from which to understand what has happened.","Consider Gabriel García Márquez's Chronicle of a Death Foretold. We know from the title that somebody is going to die, and very early in the novel we know who is going to kill him. García Márquez is interested in a rather different mystery: how almost everybody in a town could have known about an impending murder and still allowed it to happen. The events might have constituted a murder mystery; their arrangement makes the novel an inquiry into collective responsibility. When I read an adventure novel, much of my pleasure might come from the experiences of its characters, and when I read a thriller, from the ingenuity with which those experiences are arranged. In Kazuo Ishiguro's The Remains of the Day, I derive considerable pleasure from listening to a man recount his life and gradually discovering things about him that he has spent much of that life avoiding. The distinction between these pleasures interests me far more than the distinction between the genres in which we conventionally locate them.","In an earlier review of Frank Kermode's The Sense of an Ending, I had written about the different pleasures we derive from the fulfilment and the falsification of our narrative expectations. Kermode suggests that a story proceeding very simply towards its predestined end would be nearer to myth than to the novel or drama. He describes narrative reversal as a “disconfirmation followed by a consonance.” We enjoy having our expectations overturned partly because of what we subsequently discover through their disruption. One of the examples Kermode uses is the death of Cordelia in King Lear. Interestingly, in 1681, Nahum Tate rewrote the play so that Cordelia survived, married Edgar, and Lear lived to see a happier resolution to his troubles. This was the version audiences predominantly watched for more than 150 years. Evidently, there was quite an appetite for the ending Shakespeare had denied them. Kermode's argument, however, is that the falsification of an expectation can be a means of “finding something out that we should, on our more conventional way to the end, have closed our eyes to.” Shakespeare's ending makes us confront something rather uncomfortable about the relationship between goodness, suffering and justice. Tate's ending allows us to leave the theatre with much of our faith in that relationship intact.","Looking at my notes from Sense of an Ending, I find myself particularly interested in the second of the two movements Kermode identifies. The disconfirmation unsettles our existing understanding of the narrative; the consonance allows us to acquire a new one. And the extent of one need bear very little relationship to the extent of the other. I have read novels with extraordinarily surprising endings about which I have scarcely thought again. In Ian McEwan's Atonement, a few concluding pages alter the emotional and moral significance of events we encountered hundreds of pages earlier. What is remarkable about McEwan's ending is how much of the novel it seems to have been quietly working upon all along. Even if someone had told me how the book ended, I would still have had much to discover about what that ending meant for the rest of the novel. A twist is not measured by how much it surprises us, but by how far back into the novel it reaches.","This becomes particularly interesting when a novelist tells us two stories at once. In Margaret Atwood's The Blind Assassin, the recollections of an elderly woman are interspersed with the story of two unnamed lovers. As readers, we develop an interest in each of these narratives, but we also begin to anticipate an understanding of their relationship. When Atwood eventually gives us that understanding, encounters between the lovers that we have already read acquire an entirely different emotional history. There is considerable economy in this kind of storytelling. Atwood has effectively given us another narrative without having to narrate it. Much of it emerges in our recollection of scenes she has already written.","Perhaps this is why I reread the first chapters of such novels more often than the last. The ending is where the surprise lives, but the beginning is where it does its work."]};
+
+</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const words=s=>s.split(/(\s+)/).filter(x=>x!=='');
+const wc=s=>(s.match(/\S+/g)||[]).length;
+
+/* tabs */
+$$('.tab').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$$('section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='finish')renderFinish();if(t==='wo')setTimeout(()=>$('#woEd').focus(),0);history.replaceState(null,'','#'+t)}
+
+/* word diff (LCS) */
+function diff(a,b){const A=words(a),B=words(b),n=A.length,m=B.length;const L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const out=[];let i=0,j=0;while(i<n&&j<m){if(A[i]===B[j]){out.push(['=',A[i]]);i++;j++}else if(L[i+1][j]>=L[i][j+1])out.push(['-',A[i++]]);else out.push(['+',B[j++]])}
+ while(i<n)out.push(['-',A[i++]]);while(j<m)out.push(['+',B[j++]]);return out}
+function sideHtml(d,side){return d.map(([o,w])=>o==='='?esc(w):(o==='-'&&side==='L')?`<del class="w">${esc(w)}</del>`:(o==='+'&&side==='R')?`<ins class="w">${esc(w)}</ins>`:'').join('')}
+
+/* ============ MERGE ============ */
+const L=T.P2.slice(), R=T.P21.slice();
+R[1]=R[1].replace('There is something interesting about','Something interesting happens in').replace('considerable artistry goes into','much of the artistry lies in');
+R[2]=R[2].replace('a rather different mystery','a quieter mystery').replace(' I derive considerable pleasure from',' the pleasure lies in');
+R[5]=R[5].replace('There is considerable economy in this kind of storytelling. ','');
+function align(A,B){const n=A.length,m=B.length,S=Array.from({length:n+1},()=>new Float32Array(m+1));const ok=(i,j)=>{const d=diff(A[i],B[j]);let s=0,t=0;for(const[o,w]of d)if(/\S/.test(w)){t++;if(o==='=')s++}return s/t>0.45};
+ const M=Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>ok(i,j)));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)S[i][j]=Math.max(S[i+1][j],S[i][j+1],M[i][j]?S[i+1][j+1]+1:0);
+ const rows=[];let i=0,j=0;while(i<n||j<m){if(i<n&&j<m&&M[i][j]&&S[i][j]===S[i+1][j+1]+1){rows.push({l:A[i],r:B[j]});i++;j++}else if(j>=m||(i<n&&S[i+1][j]>=S[i][j+1])){rows.push({l:A[i++],r:null})}else rows.push({l:null,r:B[j++]})}
+ return rows}
+const rows=align(L,R).map((r,i)=>({...r,same:r.l===r.r,head:i===0,pick:r.l===r.r?'S':null}));
+let mcur=rows.findIndex(r=>!r.same);
+function renderMerge(){
+ const box=$('#mrows');box.innerHTML='';
+ rows.forEach((r,i)=>{
+  if(r.same){const d=document.createElement('div');d.className='same';d.innerHTML=r.head?`<span class="hd2" style="font-size:13px">${esc(r.l)}</span> · same in both`:`¶ ${i} · same in both · ${esc(r.l.slice(0,70))}…`;box.append(d);return}
+  const d=diff(r.l||'',r.r||''),row=document.createElement('div');row.className='mrow'+(i===mcur?' cur':'');row.dataset.i=i;
+  const one=!r.l||!r.r;
+  const side=(t,s)=>`<div class="mside ${t?'':'empty'} ${r.pick===s||r.pick==='B'?'pick':''} ${r.pick&&r.pick!=='B'&&r.pick!==s&&t?'dim':''}" data-s="${s}">${t?sideHtml(d,s):(s==='L'?'Not in 2':'Not in 2-1')}</div>`;
+  const btn=(k,lab)=>`<button data-k="${k}" class="${r.pick===k?'on':''}">${lab}</button>`;
+  row.innerHTML=side(r.l,'L')+`<div class="mmid">${one?btn(r.l?'L':'R','Keep')+btn('X','Leave out'):btn('L','← Left')+btn('R','Right →')+btn('B','Both')}</div>`+side(r.r,'R');
+  box.append(row)});
+ const res=$('#mres');res.innerHTML='';let open=0;
+ rows.forEach(r=>{const add=(t,c)=>{const p=document.createElement('p');p.className=c;p.textContent=t;res.append(p)};
+  if(r.same)add(r.l,'');else if(!r.pick){open++;add('Choose a version for this paragraph…','u')}
+  else if(r.pick==='L')add(r.l,'L');else if(r.pick==='R')add(r.r,'R');else if(r.pick==='B'){add(r.l,'L');add(r.r,'R')}});
+ const diffs=rows.filter(r=>!r.same).length;
+ $('#mstat').textContent=open?`${diffs-open} of ${diffs} differences resolved`:`All ${diffs} resolved ✓`;
+}
+function choose(i,k){const r=rows[i];if(!r||r.same)return;r.pick=k==='X'?'X':k;mcur=i;
+ const nx=rows.findIndex((x,j)=>j>i&&!x.same&&!x.pick);if(nx>=0)mcur=nx;renderMerge();
+ const el=$(`.mrow[data-i="${mcur}"]`);el&&el.scrollIntoView({block:'nearest'})}
+$('#mrows').addEventListener('click',e=>{const row=e.target.closest('.mrow');if(!row)return;const i=+row.dataset.i;const b=e.target.closest('button');
+ if(b)return choose(i,b.dataset.k);const s=e.target.closest('.mside');if(s&&!s.classList.contains('empty'))choose(i,s.dataset.s);else{mcur=i;renderMerge()}});
+$('#mwin').addEventListener('keydown',e=>{const idx=rows.map((r,i)=>r.same?-1:i).filter(i=>i>=0);let p=idx.indexOf(mcur);
+ if(e.key==='ArrowDown'){mcur=idx[Math.min(p+1,idx.length-1)];renderMerge();e.preventDefault()}
+ else if(e.key==='ArrowUp'){mcur=idx[Math.max(p-1,0)];renderMerge();e.preventDefault()}
+ else if(e.key==='ArrowLeft'){const r=rows[mcur];choose(mcur,r.l?'L':'X');e.preventDefault()}
+ else if(e.key==='ArrowRight'){const r=rows[mcur];choose(mcur,r.r?'R':'X');e.preventDefault()}
+ else if(e.key.toLowerCase()==='b'){const r=rows[mcur];if(r.l&&r.r)choose(mcur,'B')}});
+$('#mAllL').onclick=()=>{rows.forEach(r=>{if(!r.same)r.pick=r.l?'L':'X'});renderMerge()};
+$('#mAllR').onclick=()=>{rows.forEach(r=>{if(!r.same)r.pick=r.r?'R':'X'});renderMerge()};
+$('#mDone').onclick=()=>{const open=rows.filter(r=>!r.same&&!r.pick).length;if(open){$('#mstat').textContent=`Resolve ${open} more first`;return}
+ const paras=[];rows.forEach(r=>{if(r.same)paras.push({src:'A',text:r.l});else if(r.pick==='L')paras.push({src:'A',text:r.l});else if(r.pick==='R')paras.push({src:'B',text:r.r});else if(r.pick==='B'){paras.push({src:'A',text:r.l});paras.push({src:'B',text:r.r})}});
+ woLoad(paras.map(p=>[p]),'Loaded the merged draft, faded. Start writing over it.');show('wo')};
+renderMerge();
+
+/* ============ WRITE OVER+ ============ */
+const SRC={A:{name:'draft 2',c:'var(--sA)'},B:{name:'2-1',c:'var(--sB)'},C:{name:'notes',c:'var(--sC)'},I:{name:'AI suggestion',c:'var(--sI)'}};
+const NOTES='Looking at my notes again, Kermode is clear: the consonance matters more than the shock. Atonement as proof: the last pages rework what came hundreds of pages before. If I knew the ending in advance I would still have everything left to learn about what it does to the book. So: measure a twist by how far back it reaches.';
+function defaultWo(){return [[{src:'A',text:T.P2[0]}],[{src:'A',text:T.P2[1]}],[{src:'A',text:T.P2[2]},{src:'B',text:R[2]}],[{src:'A',text:T.P2[3]}],[{src:'A',text:T.P2[4]},{src:'B',text:T.P21[4]},{src:'C',text:NOTES}],[{src:'A',text:T.P2[5]}]]}
+let W,cur=0,lastTab=0,tabN=0,flash=-1;
+function woLoad(altsList,msg){W=altsList.map(alts=>({alts,a:0,t:[],gp:0,div:false}));cur=0;tabN=0;renderWo();say(msg||'')}
+const alt=p=>p.alts[p.a];const ghost=p=>alt(p).text.slice(p.gp);
+function say(m){$('#woMsg').textContent=m}
+function typeCh(c){const p=W[cur],g=ghost(p);flash=-1;
+ if(!p.div&&g[0]===c){p.t.push({ch:c,src:alt(p).src});p.gp++;return}
+ if(c===' '){p.t.push({ch:' ',src:null});if(p.div){skipWord(p);p.div=false}return}
+ p.t.push({ch:c,src:null});p.div=true}
+function skipWord(p){const g=ghost(p);const m=g.match(/^\s*\S+\s*/);if(m)p.gp+=m[0].length}
+function chunkLen(g,lvl){if(lvl===1){const m=g.match(/^\s*\S+\s?/);return m?m[0].length:g.length}
+ if(lvl===2){const m=g.match(/^[\s\S]*?[.!?][”"’)]*(\s|$)/);return m?m[0].length:g.length}return g.length}
+function accept(lvl){const p=W[cur];if(p.div){p.div=false;skipWord(p);if(p.t.length&&p.t[p.t.length-1].ch!==' ')p.t.push({ch:' ',src:null})}
+ const g=ghost(p);if(!g){say('Nothing faded left in this paragraph. Enter moves to the next.');return 0}
+ const n=chunkLen(g,lvl);for(const ch of g.slice(0,n))p.t.push({ch,src:alt(p).src});p.gp+=n;return n}
+function onTab(){const now=Date.now();tabN=(now-lastTab<450&&tabN<3)?tabN+1:1;lastTab=now;
+ if(tabN===1)accept(1);else accept(tabN);say(['','Tab: one word','Tab Tab: to the end of the sentence','Tab Tab Tab: the whole paragraph'][tabN])}
+function cycle(){const p=W[cur];if(p.alts.length<2){say('This paragraph has only one version. Paragraphs 3 and 5 have rivals.');return}
+ const typed=p.t.map(x=>x.ch).join('');const nw=wc(typed);p.a=(p.a+1)%p.alts.length;
+ const txt=alt(p).text;let pos=0;if(nw){const tail=typed.trim().split(/\s+/).slice(-2).join(' ');const f=tail?txt.indexOf(tail):-1;if(f>=0){pos=f+tail.length;while(txt[pos]===' ')pos++}else{const re=/\S+\s*/g;let k=0,m;while(k<nw&&(m=re.exec(txt))){k++;pos=re.lastIndex}}}p.gp=Math.min(pos,txt.length);p.div=false;
+ say(`Version ${p.a+1} of ${p.alts.length} (${SRC[alt(p).src].name}) is now under the page${nw?', continuing from word '+(nw+1):''}.`)}
+function back(){const p=W[cur];flash=-1;if(!p.t.length){if(cur>0){cur--;say('')}return}
+ const x=p.t.pop();const txt=alt(p).text;
+ if(x.src&&p.gp>0&&txt[p.gp-1]===x.ch){p.gp--;flash=p.gp;say('Un-faded: the word goes back under the page, not into the bin.')}
+ const l=p.t[p.t.length-1];p.div=!!(l&&l.src===null&&l.ch!==' ');
+ if(!p.t.length)p.div=false}
+$('#woEd').addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;
+ if(k==='Tab'){e.preventDefault();if(e.shiftKey)cycle();else onTab()}
+ else if(k==='Backspace'){e.preventDefault();back();tabN=0}
+ else if(k==='Enter'||k==='ArrowDown'){e.preventDefault();if(cur<W.length-1)cur++;tabN=0;say('')}
+ else if(k==='ArrowUp'){e.preventDefault();if(cur>0)cur--;say('')}
+ else if(k==='Escape'){e.preventDefault();const p=W[cur];p.gp=alt(p).text.length;say('Dropped the rest of the faded text in this paragraph.')}
+ else if(k.length===1){e.preventDefault();typeCh(k);tabN=0}
+ else return;renderWo()});
+$('#woEd').addEventListener('mousedown',e=>{const p=e.target.closest('p[data-i]');if(p){cur=+p.dataset.i;renderWo()}});
+$('#tint').onchange=e=>$('#woEd').classList.toggle('tint',e.target.checked);
+$('#woReset').onclick=()=>woLoad(defaultWo(),'');
+function renderWo(){const ed=$('#woEd');let h='';
+ W.forEach((p,i)=>{let s='',run=null,buf='';const flush=()=>{if(buf)s+=run===null?`<span class="n">${esc(buf)}</span>`:`<span class="k ${run}">${esc(buf)}</span>`;buf=''};
+  p.t.forEach(x=>{if(x.src!==run){flush();run=x.src}buf+=x.ch});flush();
+  if(i===cur)s+='<span class="caret"></span>';
+  let g=ghost(p);if(g){if(i===cur&&flash>=0&&flash===p.gp){const m=g.match(/^\S*\s?/)[0];s+=`<span class="g unf">${esc(m)}</span><span class="g">${esc(g.slice(m.length))}</span>`}else s+=`<span class="g">${esc(g)}</span>`}
+  const chip=p.alts.length>1?`<span class="altchip" title="⇧Tab to cycle"><span>${p.a+1}/${p.alts.length}</span><small style="color:${SRC[alt(p).src].c}">${SRC[alt(p).src].name}</small></span>`:'';
+  h+=`<p data-i="${i}" class="${i===0?'h':''}">${chip}${s||'&nbsp;'}</p>`});
+ ed.innerHTML=h;renderMeter()}
+function counts(){const c={A:0,B:0,C:0,I:0,n:0,left:0};W.forEach(p=>{p.t.forEach(x=>{if(x.src)c[x.src]++;else if(x.ch.trim())c.n++});c.left+=ghost(p).replace(/\s/g,'').length});
+ W.forEach(p=>p.t.forEach(x=>{if(x.src&&!x.ch.trim())c[x.src]--}));return c}
+function renderMeter(){const c=counts(),kept=c.A+c.B+c.C+c.I,tot=kept+c.n+c.left||1,writ=kept+c.n;
+ $('#meter').innerHTML=['A','B','C','I'].map(k=>`<i style="width:${c[k]/tot*100}%;background:${SRC[k].c}"></i>`).join('')+`<i style="width:${c.n/tot*100}%;background:var(--acc)"></i>`;
+ $('#mtxt').textContent=writ?`${Math.round(kept/writ*100)}% kept · ${Math.round(c.n/writ*100)}% new · ${Math.round(c.left/tot*100)}% still faded`:'nothing written yet';
+ $('#leg').innerHTML=['A','B','C','I'].filter(k=>c[k]||W.some(p=>p.alts.some(a=>a.src===k))).map(k=>`<span><i style="background:${SRC[k].c}"></i>kept from ${SRC[k].name} ${c[k]}</span>`).join('')+`<span><i style="background:var(--acc)"></i>new writing ${c.n}</span><span><i style="background:var(--line)"></i>still faded ${c.left}</span><span>(characters)</span>`}
+woLoad(defaultWo());
+window.__wo=()=>({W,cur,counts:counts()});
+
+/* ============ INTAKE ============ */
+const RAW=`THE SENSE OF AN ENDING                         43
+
+Kermode argues that the novel's re-
+lation to time is one of "concord," a
+fiction we impose  on the chaos of
+succession.[12] The plot that proceeds
+too simply toward its end is, he says,
+"nearer to myth" than to the novel.[13]
+
+44                       FRANK KERMODE
+
+We enjoy peripeteia , the falsification
+of an expectation , because it lets us
+find something out.`;
+const OPTS=[['hy','Join hyphenated words',s=>s.replace(/(\w)-\n(\w)/g,'$1$2')],['run','Drop running heads & page numbers',s=>s.split('\n').filter(l=>!/^\s*(\d+\s{3,}[A-Z ]+|[A-Z][A-Z ]+\s{3,}\d+)\s*$/.test(l)).join('\n')],
+ ['lb','Rejoin broken lines',s=>s.replace(/([^\n])\n(?=[^\n])/g,'$1 ')],['sp','Fix spacing',s=>s.replace(/ {2,}/g,' ').replace(/ ([,.;:])/g,'$1')],
+ ['q','Curly quotes',s=>s.replace(/"(\S)/g,'“$1').replace(/"/g,'”').replace(/'/g,'’')],['fn','[12] → footnote',s=>s.replace(/\[(\d+)\]/g,'⟦$1⟧')]];
+const on=new Set(OPTS.map(o=>o[0]));
+$('#cleanOpts').innerHTML=OPTS.map(o=>`<label style="display:flex;gap:4px;align-items:center;margin-right:8px"><input type="checkbox" data-o="${o[0]}" checked>${o[1]}</label>`).join('');
+$('#cleanOpts').onchange=e=>{const k=e.target.dataset.o;e.target.checked?on.add(k):on.delete(k);renderClean()};
+$('#raw').textContent=RAW;
+function renderClean(){let s=RAW;OPTS.forEach(o=>{if(on.has(o[0]))s=o[2](s)});
+ $('#cleaned').innerHTML=s.split(/\n\s*\n/).filter(x=>x.trim()).map(p=>`<p>${esc(p.trim()).replace(/\n/g,'<br>').replace(/⟦(\d+)⟧/g,'<sup>$1</sup>')}<span class="prov" title="From: The Sense of an Ending (PDF), p. 43–44">ⓘ</span></p>`).join('')}
+renderClean();
+
+/* ============ PASSES ============ */
+const FILL=['really','quite','very','rather','somewhat','particularly','interestingly','evidently','effectively','ultimately','extraordinarily','entirely','almost'];
+const STOP=new Set('about which their there these those would could should might where while being other first story novel'.split(' '));
+const PT=T.P2.slice(1);
+const sentSplit=p=>p.match(/[^.!?]+[.!?]+[”"’]?\s*|[^.!?]+$/g)||[p];
+function passRe(kind){if(kind==='fill')return new RegExp(`\\b(${FILL.join('|')})\\b`,'gi');
+ if(kind==='tic'){const t=$('#tics').value.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));return t.length?new RegExp(`\\b(${t.join('|')})\\w*`,'gi'):null}
+ if(kind==='pas')return /\b(is|was|were|are|been|being|be)\s+(\w+ed|written|given|known|told|made|done|seen|denied|arranged)\b/gi}
+function repSet(p){const c={};(p.toLowerCase().match(/[a-z’']{6,}/g)||[]).forEach(w=>{if(!STOP.has(w))c[w]=(c[w]||0)+1});return new Set(Object.keys(c).filter(w=>c[w]>1))}
+function countAll(){const all=PT.join(' ');const n={long:0,rep:0,fill:0,pas:0,tic:0};
+ PT.forEach(p=>{sentSplit(p).forEach(s=>{if(wc(s)>=35)n.long++});const r=repSet(p);(p.toLowerCase().match(/[a-z’']{6,}/g)||[]).forEach(w=>{if(r.has(w))n.rep++})});
+ ['fill','pas','tic'].forEach(k=>{const re=passRe(k);n[k]=re?(all.match(re)||[]).length:0});Object.keys(n).forEach(k=>$('#c-'+k).textContent=n[k])}
+let pass='none',si=0;
+function renderPass(){let h=`<p class="hd2">${esc(T.P2[0])}</p>`;si=0;
+ PT.forEach(p=>{const r=repSet(p);h+='<p>'+sentSplit(p).map(s=>{let x=esc(s);
+  if(pass==='long'&&wc(s)>=35)x=`<mark class="long" title="${wc(s)} words">${x}</mark>`;
+  else if(pass==='rep')x=x.replace(/[A-Za-z’']{6,}/g,w=>r.has(w.toLowerCase())?`<mark class="rep">${w}</mark>`:w);
+  else if(['fill','pas','tic'].includes(pass)){const re=passRe(pass);if(re)x=x.replace(re,m=>`<mark class="${pass}">${m}</mark>`)}
+  return `<span class="sent" data-s="${si++}">${x}</span>`}).join('')+'</p>'});
+ $('#passTxt').innerHTML=h}
+$('#passSide').onchange=e=>{if(e.target.name==='pass'){pass=e.target.value;renderPass()}};
+$('#tics').oninput=()=>{countAll();renderPass()};
+$('#passTxt').addEventListener('mouseover',e=>{const s=e.target.closest('.sent');if(s&&$('#passTxt').classList.contains('focusmode')){$$('#passTxt .sent.on').forEach(x=>x.classList.remove('on'));s.classList.add('on')}});
+$('#focusBtn').onclick=()=>{const f=$('#passTxt').classList.toggle('focusmode');$('#focusBtn').classList.toggle('on',f);const s=$('#passTxt .sent');s&&s.classList.add('on')};
+let speaking=false;$('#speak').onclick=()=>{if(!('speechSynthesis' in window)){$('#speak').textContent='Read aloud not available here';return}
+ if(speaking){speechSynthesis.cancel();speaking=false;$('#speak').textContent='▶ Read aloud';$$('.speaking').forEach(x=>x.classList.remove('speaking'));return}
+ speaking=true;$('#speak').textContent='■ Stop';const ss=$$('#passTxt .sent');let i=0;const next=()=>{$$('.speaking').forEach(x=>x.classList.remove('speaking'));if(!speaking||i>=ss.length){speaking=false;$('#speak').textContent='▶ Read aloud';return}
+  const el=ss[i++];el.classList.add('speaking');const u=new SpeechSynthesisUtterance(el.textContent);u.rate=1.05;u.onend=next;u.onerror=next;speechSynthesis.speak(u)};next()};
+countAll();renderPass();
+
+/* ============ SHAPE ============ */
+let blocks=[{i:1,role:'Claim',sum:'Arrangement, not events, decides what a novel is about.'},{i:2,role:'Example',sum:'Chronicle: a murder mystery turned into collective guilt; the pleasures of arrangement.'},{i:3,role:'Quote',sum:'Kermode: reversal as disconfirmation + consonance; Tate’s happy Lear.'},{i:4,role:'Turn',sum:'The consonance matters more than the surprise: Atonement. A twist is measured by how far back it travels.'},{i:5,role:'Example',sum:'Blind Assassin: two stories at once; a second story told without narrating it.'}];
+const ROLES=['Claim','Example','Quote','Turn','Context'];let dragB=null;
+function renderShape(){const m=$('#map');m.innerHTML='';let seenClaim=false,seenEx=false;
+ blocks.forEach((b,k)=>{const len=T.P2[b.i].length;
+  if(!seenClaim&&(b.role==='Example'||b.role==='Quote')){m.insertAdjacentHTML('beforeend',`<div class="gap">⚠ An ${b.role.toLowerCase()} before any claim: what is it an ${b.role.toLowerCase()} of?</div>`)}
+  if(b.role==='Turn'&&!seenEx)m.insertAdjacentHTML('beforeend',`<div class="gap">⚠ A turn before anything to turn from.</div>`);
+  if(b.role==='Claim')seenClaim=true;if(b.role==='Example'||b.role==='Quote')seenEx=true;
+  const d=document.createElement('div');d.className='blk';d.draggable=true;d.dataset.k=k;
+  d.innerHTML=`<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><b style="font-size:12px">¶${k+1} · ${wc(T.P2[b.i])} words</b><button class="role ${b.role}">${b.role}</button></div><div style="display:flex;gap:8px;align-items:stretch"><div class="bar" style="width:14px;height:${Math.max(28,len/14)}px"></div><input class="sum" style="flex:1" value="${esc(b.sum)}"></div>`;
+  m.append(d)})}
+$('#map').addEventListener('click',e=>{const r=e.target.closest('.role');if(!r)return;const b=blocks[+r.closest('.blk').dataset.k];b.role=ROLES[(ROLES.indexOf(b.role)+1)%ROLES.length];renderShape()});
+$('#map').addEventListener('input',e=>{if(e.target.classList.contains('sum'))blocks[+e.target.closest('.blk').dataset.k].sum=e.target.value});
+$('#map').addEventListener('dragstart',e=>{const b=e.target.closest('.blk');if(!b)return;dragB=+b.dataset.k;b.classList.add('dragging');e.dataTransfer.effectAllowed='move'});
+$('#map').addEventListener('dragover',e=>{if(dragB!==null)e.preventDefault()});
+$('#map').addEventListener('drop',e=>{e.preventDefault();const t=e.target.closest('.blk');if(!t||dragB===null)return;const to=+t.dataset.k;const [x]=blocks.splice(dragB,1);blocks.splice(to,0,x);dragB=null;renderShape()});
+$('#map').addEventListener('dragend',()=>{dragB=null;renderShape()});
+renderShape();
+
+/* ============ VERSIONS ============ */
+const V0=T.P2.slice(0,5).map(p=>p.replace(' and very early in the novel we know who is going to kill him','').replace('Evidently, there was quite an appetite for the ending Shakespeare had denied them. ',''));
+const VERS=[{d:'2 Mar',t:'first full draft',p:V0},{d:'14 Mar',t:'before the new ending',p:T.P2},{d:'Today 09:10',t:'last export',p:R.slice(0,6)},{d:'Now',t:'',p:R}];
+let base=0;
+function renderVers(){$('#tl').innerHTML=VERS.map((v,i)=>`${i?'<div class="ln"></div>':''}<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div class="dot ${i===base||i===3?'on':''}" data-v="${i}"></div><div class="lab">${v.d}<br>${v.t}</div></div>`).join('');
+ const B=VERS[base].p,track=$('#track').checked;
+ $('#vtxt').innerHTML=R.map((p,i)=>{if(B.includes(p))return `<p class="unch ${i===0?'hd2':''}">${esc(p)}</p>`;
+  let best=null,bs=0;B.forEach(q=>{const d=diff(q,p);let s=0,t=0;d.forEach(([o,w])=>{if(/\S/.test(w)){t++;if(o==='=')s++}});if(s/t>bs){bs=s/t;best=d}});
+  if(!best||bs<0.4)return `<p><ins class="w">${esc(p)}</ins> <span class="pill">new paragraph</span></p>`;
+  return '<p>'+best.map(([o,w])=>o==='='?esc(w):o==='+'?`<ins class="w">${esc(w)}</ins>`:track?`<del class="w">${esc(w)}</del>`:'').join('')+'</p>'}).join('')}
+$('#since').onchange=e=>{base=+e.target.value;renderVers()};$('#track').onchange=renderVers;
+$('#tl').addEventListener('click',e=>{const d=e.target.closest('.dot');if(d&&+d.dataset.v<3){base=+d.dataset.v;$('#since').value=base;renderVers()}});
+const CM=[['Kermode quote: check page number',false],['¶4 last sentence: is this the thesis? Move it up?',false],['“considerable” ×4',true]];
+function renderCm(){$('#cmts').innerHTML=`<div style="font-size:12px;color:var(--mut);margin-bottom:6px">COMMENTS · ${CM.filter(c=>c[1]).length} of ${CM.length} done</div>`+CM.map((c,i)=>`<div class="cmt"><label><input type="checkbox" data-c="${i}" ${c[1]?'checked':''}><span style="${c[1]?'text-decoration:line-through;color:var(--mut)':''}">${esc(c[0])}</span></label></div>`).join('')+`<div class="note">Unresolved comments show in the Finish checklist and block “Ready to publish”.</div>`}
+$('#cmts').onchange=e=>{const i=e.target.dataset.c;if(i!=null){CM[i][1]=e.target.checked;renderCm()}};
+renderVers();renderCm();
+
+/* ============ AI ============ */
+const PRICE={haiku:{n:'Haiku 5.5',i:.10,o:.50,c:null,li:.50,lo:2.5},sonnet:{n:'Sonnet 5.5',i:2,o:10,c:.10},opus:{n:'Opus 5.5',i:4,o:20,c:.20},fable:{n:'Fable 5.2',i:8,o:40,c:.20}};
+function cost(m,inT,outT,cached=0,write=0){const p=PRICE[m];let pi=p.i,po=p.o;if(p.li&&inT+cached+write>100000){pi=p.li;po=p.lo}
+ const cr=p.c==null?pi:p.c,cw=p.c==null?pi:pi*1.25;return (inT*pi+outT*po+cached*cr+write*cw)/1e6}
+let spent=0,quoteChecked=false;
+$('#aiTxt').innerHTML=T.P2.map((p,i)=>`<p data-p="${i}" class="${i?'':'hd2'}">${esc(p)}</p>`).join('');
+const ANS={
+ weak:{tok:[3100,2400],flags:[2,5],html:`<div class="card"><div class="who">Margin note · ¶2</div>The paragraph makes two arguments: arrangement turns a mystery into an inquiry, and genres offer different pleasures. The second (adventure, thriller, Ishiguro) isn’t connected back to arrangement, so the reader loses the thread just before Kermode arrives.</div><div class="card"><div class="who">Margin note · ¶5</div>Atwood is your strongest example of the essay’s own claim, but it comes after the claim has been stated (¶4) and reads as an afterthought.</div>`},
+ cut:{tok:[3000,1500],flags:[3],html:`<div class="card"><div class="who">Margin note · ¶3</div>Most of ¶3 summarises Kermode and Tate. If cut to its last three sentences, ¶4 still works, and the essay reaches its turn sooner. Shown as a flag, not a deletion.</div>`},
+ hostile:{tok:[3000,2200],flags:[1,4],html:`<div class="card"><div class="who">Hostile reader · ¶1</div>“Every novelist arranges events. Saying arrangement matters is true of all fiction, so what is the claim?”</div><div class="card"><div class="who">Hostile reader · ¶4</div>“‘The distance a twist travels backwards’ is a nice phrase, but how would you measure it? Name a twist that travels a short distance.”</div>`},
+ alts:{tok:[2600,1300],flags:[5],html:`<div class="card"><div class="who">Alternative 1 for ¶5 (faded)</div>Atwood’s The Blind Assassin tells two stories at once …</div><div class="card"><div class="who">Alternative 2 for ¶5 (faded)</div>The clearest case is a novel that tells two stories and lets us discover how they meet …</div><button class="ib pri" id="toWo">Add both under ¶5 in Write over+ →</button>`},
+ quote:{tok:[200,600],cached:0,write:150000,flags:[3],html:`<div class="card"><div class="who">Quote check · ¶3 · against The Sense of an Ending (PDF)</div>✓ “disconfirmation followed by a consonance” · p. 18<br>✓ “finding something out that we should…” · p. 18<br>⚠ Tate’s Lear ran “for more than 150 years”: the book says 1681 to 1838, about 157 years. Fine, but the date isn’t in Kermode; cite a theatre history.</div>`}};
+const ALTS=['Margaret Atwood’s The Blind Assassin tells two stories at once: an old woman’s memories and a tale of two unnamed lovers. We follow each, and slowly begin to guess how they connect. When Atwood finally confirms it, the lovers’ scenes we have already read take on a different emotional history. She has given us a third story without narrating it; it forms in our memory of what she has already written.',
+ 'The clearest case is a novel that tells two stories and lets us discover how they meet. In The Blind Assassin, Atwood sets an elderly woman’s recollections beside the story of two lovers, and when the link is revealed, every earlier scene between the lovers changes. The economy is remarkable: an entire narrative arrives without being told, assembled in the reader’s recollection.'];
+let quoteN=0;
+$('.aiq').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=ANS[b.dataset.q];let c,line;
+ if(b.dataset.q==='quote'){quoteChecked=true;if(quoteN++===0){c=cost('opus',200,600,0,150000);line='first question about this book: the whole book is read and stored in the cache'}else{c=cost('opus',200,600,150000,0);line='book read from cache'}}
+ else{c=cost('opus',a.tok[0],a.tok[1]);line=`${a.tok[0].toLocaleString()} tokens sent, ${a.tok[1].toLocaleString()} returned`}
+ spent+=c;$('#spent').textContent=`This month: $${spent.toFixed(2)}`;
+ $$('#aiTxt p').forEach(p=>p.classList.toggle('flag',a.flags.includes(+p.dataset.p)));
+ $('#aiResp').innerHTML=`<div style="font-size:11px;color:var(--mut)">EXAMPLE ANSWER · Opus 5.5 · ${line} · cost ${(c*100).toFixed(1)}¢</div>`+a.html;
+ const tw=$('#toWo');if(tw)tw.onclick=()=>{const p=W[5];ALTS.forEach(t=>{if(!p.alts.some(x=>x.text===t))p.alts.push({src:'I',text:t})});cur=5;renderWo();show('wo');say('Two AI alternatives added under the last paragraph. Click it, then ⇧Tab to cycle.')}};
+function calc(){const m=$('#cModel').value,rv=+$('#cRev').value||0,cr=+$('#cCrit').value||0,al=+$('#cAlt').value||0,bk=+$('#cBook').value||0,bq=Math.max(1,+$('#cBq').value||1);
+ const crit=cost(m,3000,2500),alt=cost(m,2500,1200),first=cost(m,200,600,0,150000),again=cost(m,200,600,150000,0);
+ const tot=rv*(cr*crit+al*alt)+bk*(first+(bq-1)*again);
+ $('#cOut').textContent='$'+tot.toFixed(2)+' / month';
+ $('#cDet').textContent=`critique ${(crit*100).toFixed(1)}¢ · alternatives ${(alt*100).toFixed(1)}¢ · book, first question ${(first*100).toFixed(0)}¢, then ${(again*100).toFixed(1)}¢ each`}
+$('#calc').oninput=calc;calc();
+
+/* ============ FINISH ============ */
+function renderFinish(){const txt=R.slice(1).join(' ');const left=W.reduce((s,p)=>s+ghost(p).replace(/\s/g,'').length,0);const longN=R.slice(1).reduce((s,p)=>s+sentSplit(p).filter(x=>wc(x)>=35).length,0);const open=CM.filter(c=>!c[1]).length;
+ const it=[[true,`${wc(txt).toLocaleString()} words · about ${Math.round(wc(txt)/230)} min read`],[left===0,left?`${left.toLocaleString()} faded characters not yet written over (Write over+)`:'No faded text left'],[quoteChecked,quoteChecked?'Quotes checked against the source':'Quotes not checked yet (tab 6)'],[open===0,open?`${open} open comment${open>1?'s':''} (tab 5)`:'All comments resolved'],[longN<3,`${longN} sentences over 35 words`],[true,'Title set: '+R[0]]];
+ $('#chk').innerHTML=it.map(([ok,t])=>`<li><span class="${ok?'ok':'no'}">${ok?'✓':'•'}</span> ${esc(t)}</li>`).join('');
+ const gr=R[0].toUpperCase()+'\n\n'+R.slice(1).join('\n\n');$('#gr').textContent=gr;$('#grc').textContent=`${gr.length.toLocaleString()} characters · italics would use <i> tags in Goodreads’ editor`;renderTweets()}
+function renderTweets(){const paras=$('#twP').value==='all'?R.slice(1):R.slice(1,3);const num=$('#twNum').checked,res=num?8:0;
+ const ss=[R[0]+' 🧵'];paras.forEach((p,pi)=>sentSplit(p).forEach((s,si)=>ss.push((si===0&&pi>0?'\n':'')+s.trim())));
+ const posts=[];let cur='';const lim=280-res;
+ ss.forEach(s=>{const sp=s.startsWith('\n')?'\n\n':' ';s=s.replace(/^\n/,'');
+  if(s.length>lim){if(cur)posts.push(cur);cur='';const w=s.split(' ');let b='';w.forEach(x=>{if((b+' '+x).trim().length>lim-1){posts.push(b.trim()+'…');b=x}else b+=' '+x});cur=b.trim();return}
+  if(!cur)cur=s;else if((cur+sp+s).length<=lim)cur+=sp+s;else{posts.push(cur);cur=s}});if(cur)posts.push(cur);
+ const n=posts.length;$('#tweets').innerHTML=posts.map((p,i)=>{const t=num?`${p}\n${i+1}/${n}`:p;return `<div class="tw"><div style="white-space:pre-wrap">${esc(t)}</div><div class="c">${t.length}/280</div></div>`}).join('');$('#twCount').textContent=`${n} posts, each ≤ 280 characters`}
+$('#twNum').onchange=renderTweets;$('#twP').onchange=renderTweets;
+
+const h=location.hash.slice(1);if(h&&$('#'+h)&&$('#'+h).tagName==='SECTION')show(h);
+})();
+
+</script>
+</body>
+</html>
