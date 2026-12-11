@@ -4,7 +4,7 @@ Copy everything below the line into a new agent session that has access to the G
 
 ---
 
-You are building **Paper Studio**, an academic writing app for one researcher (a qualitative researcher). It is a sister of an existing app in this repository, **Review Studio** (`studio/`), which was built for book reviews. Paper Studio drops everything about books, reading ledgers and Goodreads. It keeps, and extends, the writing pipeline: write-over editing, merging versions, sources, versions, export and sync.
+You are building **Paper Studio**, an academic writing app for one researcher (a qualitative researcher). It is a sister of an existing app in this repository, **Review Studio** (`studio/`), which was built for book reviews. Paper projects don't need the book-review and Goodreads features. They keep, and extend, the writing pipeline: write-over editing, merging versions, sources, versions, export and sync. The app's planned reading ledger (everything the user reads) should also include papers: Zotero items with read status, dates and highlight counts, beside books from Libby, Kindle and Audible. Leave room for this in the data model; building the ledger is a later stage.
 
 Read `studio/README.md` first, then the code it points to. Reuse that code; do not rebuild what already works.
 
