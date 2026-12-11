@@ -1,10 +1,10 @@
-# Build brief: Paper Studio (academic writing with write-over)
+# Build brief: Writing Studio (one app for every kind of writing, built on write-over)
 
 Copy everything below the line into a new agent session that has access to the GitHub repository `Sayujr/aera2`.
 
 ---
 
-You are building **Paper Studio**, an academic writing app for one researcher (a qualitative researcher). It is a sister of an existing app in this repository, **Review Studio** (`studio/`), which was built for book reviews. Paper projects don't need the book-review and Goodreads features. They keep, and extend, the writing pipeline: write-over editing, merging versions, sources, versions, export and sync. The app's planned reading ledger (everything the user reads) should also include papers: Zotero items with read status, dates and highlight counts, beside books from Libby, Kindle and Audible. Leave room for this in the data model; building the ledger is a later stage.
+You are extending an existing app in this repository, **Review Studio** (`studio/`), into **Writing Studio**: one app for all of one writer's work. The writer is a qualitative researcher who writes book reviews, academic papers, a dissertation (possibly a three-paper dissertation), chapters for edited books, long-form books, and children's books. Every piece of writing is a **project** with a **kind**. All kinds share one writing core (write-over, voice, typo fixing, sources, versions, merge, finishing); each kind switches on its own extras. Book-review and Goodreads features stay, but only in Review projects. The planned reading ledger (everything the user reads) covers both books (Libby, Kindle, Audible) and papers (Zotero items with read status, dates and highlight counts). Leave room for it in the data model; building it is a later stage.
 
 Read `studio/README.md` first, then the code it points to. Reuse that code; do not rebuild what already works.
 
@@ -17,9 +17,13 @@ Read `studio/README.md` first, then the code it points to. Reuse that code; do n
 
 ## 1. Architecture decision
 
-Build Paper Studio **in this repository, reusing `studio/`'s core**. Prefer **one app with project types**: a project is either a *Review* project or a *Paper* project. Then one install serves Mac, web and phone, and features such as the quote bank, Zotero and citation checks help both. If you find that strongly harmful, build a second app shell (`paper/`) that imports the shared core from `studio/src` (editor, store, export, sync). Do not fork or copy the core. Do not break Review Studio: its tests must keep passing.
+Build it **in this repository, as one app, reusing and extending `studio/`'s core**. Do not create a second app, and do not fork or copy the core. Do not break existing Review Studio behaviour: its tests must keep passing. The app's name is the user's choice; use "Writing Studio" until told otherwise.
 
-The existing app has only one project. Add multi-project support: a project switcher, and each project as its own unit with its own binder, settings, sync folder and backups.
+The existing app has only one project. Add:
+- **Multiple projects**, with a project switcher. Each project has its own binder, settings, sync folder and backups.
+- **A kind for each project**, which sets its template, extra views, checklist and exports (section 3A).
+- **Projects inside projects.** For example, a dissertation contains its chapters, and some chapters are papers (section 3B).
+- **A shared library across projects:** Zotero, PDFs, the quote bank, the Useful language bank, the reading ledger, the typo memory and the tic list, plus search and a writing log covering every project.
 
 Existing stack: Vite + React 19 + TypeScript + TipTap 3 (ProseMirror), IndexedDB (idb-keyval), Tauri 2 Mac app (`studio/src-tauri`, CI in `.github/workflows/studio-mac-app.yml` builds .dmg files), and a PWA for the phone. Tests use vitest; check the UI in a browser with Playwright.
 
@@ -52,6 +56,34 @@ Key existing modules:
    - The Zotero key is read-only by default.
    - Never keep a live .scriv project inside Drive or any sync folder; zipped copies are fine.
 7. **Calm, dense, Mac-like UI.** Paper on grey; serif for text (Newsreader); oxblood accent. Match the existing app.
+
+## 3A. Project kinds and their extras
+
+| Kind | Extras |
+|---|---|
+| Review | Reading ledger, review prompts, Goodreads and X versions (as today) |
+| Paper | Everything in sections 3–7 below; journal word limits; a submission pack (cover letter, anonymised copy, response to reviewers); status: drafting → submitted → under review → revise and resubmit → accepted → published |
+| Dissertation (monograph or three-paper) | Chapters as projects inside it. Automatic numbering and cross-references for figures, tables and sections; footnotes; front matter (abstract, contents, lists of figures and tables); a university template; supervisor and committee feedback rounds (send a version, bring their comments or edited copy back, merge); progress by chapter; export to Word with styles, or LaTeX |
+| Book chapter (edited volume) | The editor's guidelines brought in as a checklist (word limit, house style, citation style, abstract, keywords, author bio); chapter-level references; the volume's contents and other chapters as sources, to cross-reference; editor feedback rounds (their edited or tracked-changes .docx comes back through merge); a permissions list for quotes and figures; a final submission pack |
+| Long-form book (fiction or non-fiction) | Chapters and scenes with status, point of view and date; a story bible of characters, places and terms, with mentions recognised in the text and inconsistencies flagged; timeline and plot-thread boards; chapter balance; a beta-reader package with feedback merged back; standard manuscript .docx, EPUB, and print PDF at a chosen trim size |
+| Children's book | A spread view (a 32-page picture book is about 14 spreads) with page-turn markers, words per spread and illustration notes kept separate from the text; a thumbnail storyboard ("dummy"); read-aloud with timing; a rhythm and rhyme helper (syllables, metre, rhyme suggestions offline); a reading-level check per age band; a refrain and repetition tracker; a manuscript with art notes, and a dummy PDF. Early readers and middle grade also get the long-form extras |
+
+## 3B. One piece of writing, several homes
+
+A paper may also be a dissertation chapter, a chapter in an edited book, or the start of a book chapter. Model this as **linked variants**, not one shared text:
+
+- **Reuse:** "Use in…" adds a project to another one, for example a paper to a dissertation as Chapter 3. It creates a **variant**: a copy starting from a chosen version, which remembers its origin.
+- **Independent histories:** each variant has its own history. The journal version can follow reviewer comments while the chapter version gains longer methods and bridging text.
+- **Keeping in step:** the app tracks differences between linked variants. When one changes, it tells you, e.g. "the paper changed since Chapter 3 was made: 4 paragraphs". It then opens the **merge view** to bring chosen changes across, in either direction. Paragraph-level provenance records which variant each paragraph came from.
+- **The family view:** every variant of a piece, with its status. For example: journal version (published 2027) · dissertation Ch. 3 · edited-volume chapter (with editor).
+
+Three-paper dissertation extras:
+- an introduction or framing chapter, linking texts between papers, and a conclusion that pulls the papers together;
+- one combined bibliography, or one per chapter (a setting, since universities differ);
+- per-paper notes: publication status, the required "published as… reprinted with permission" note, and co-author contribution statements;
+- a check that each paper uses the same terms (a glossary);
+- an **overlap check** that finds near-identical paragraphs across the papers and against their published versions, to avoid self-plagiarism and repetition;
+- front matter for the whole work, and export as one formatted document.
 
 ## 3. A paper project
 
