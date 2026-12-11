@@ -165,11 +165,24 @@ td.c{text-align:center}
 .landed{background:var(--accbg);color:var(--acc);font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px}
 .ptabs{display:flex;margin:8px 14px 0;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:12px;font-weight:600}.ptabs span{flex:1;text-align:center;padding:6px}.ptabs span.on{background:var(--ink);color:var(--paper)}
 .heart-grid{display:block}
+
+.split{flex:1;display:flex;flex-direction:column;min-height:0}
+.sp{overflow:hidden;padding:8px 14px;font-size:14.5px;line-height:1.5;position:relative}
+.sp .lab{position:sticky;top:0;font:600 10.5px Inter,sans-serif;color:var(--mut);display:flex;gap:6px;align-items:center;margin-bottom:4px}
+.sp.src{background:var(--side)}
+.div{height:18px;flex:none;display:grid;place-items:center;background:var(--side);border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:row-resize;touch-action:none}
+.div i{width:40px;height:4px;border-radius:2px;background:var(--mut)}
+.hlsrc{background:color-mix(in srgb,var(--sA) 18%,transparent);border-radius:2px}
+.fold{width:min(560px,92vw);height:400px;border-radius:26px;background:#111;padding:9px;box-shadow:0 30px 50px -25px rgba(0,0,0,.6)}
+.fold .scr{border-radius:19px}
+.fold .two{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+.fold .two>div{padding:10px 14px;font-size:13px;line-height:1.5;overflow:hidden}
+.fold .two>div:first-child{background:var(--side);border-right:2px solid light-dark(#ccc,#333)}
 @media(max-width:600px){table{font-size:13px}th,td{padding:7px 8px}}
 </style>
 </head>
 <body>
-<nav class="top"><b>Escritoire · screens</b><a href="#heart">The heart</a><a href="#mac">Mac app</a><a href="#chrome">Chrome</a><a href="#android">Android</a><a href="#platforms">What works where</a><a href="#decide">Name and order</a></nav>
+<nav class="top"><b>Escritoire · screens</b><a href="#heart">The heart</a><a href="#mac">Mac app</a><a href="#chrome">Chrome</a><a href="#android">Android</a><a href="#split">Phone split</a><a href="#platforms">What works where</a><a href="#decide">Name and order</a></nav>
 <main>
 <h1>One app, three places: Mac, Chrome and Android</h1>
 <p class="lead">Mockups of the key screens, drawn with sample text, each inside the frame it will run in. Wide screens scroll sideways on a phone.</p>
@@ -209,7 +222,7 @@ td.c{text-align:center}
 <tr><td>Children's book</td><td>The previous text of a spread</td><td>The new text of that spread</td></tr>
 <tr><td>Any project</td><td>What you said aloud · Claude's version · a merge result</td><td>Your own words</td></tr>
 </table></div>
-<p class="cap">On a phone the two panes become two tabs, <b>Source</b> and <b>Writing</b> (see Android below). On an Android tablet or a wide Chrome window they sit side by side, as here.</p>
+<p class="cap">On a phone the panes either stack, source above and writing below (see <a href="#split">Phone split</a>), or become two tabs, <b>Source</b> and <b>Writing</b>. On an Android tablet or a wide Chrome window they sit side by side, as here.</p>
 <h2 id="mac">Mac app</h2>
 <p class="lead">The full studio: a native window from the .dmg, with offline voice, Zotero on your Mac, Keychain for keys and any folder for sync.</p>
 <div class="tabs" data-for="macs">
@@ -404,6 +417,38 @@ td.c{text-align:center}
   <div class="sheet"><div class="grab"></div><div style="font-size:13px;font-weight:600;margin-bottom:10px">Share “to the half-said and the unsaid.”</div><div class="apps"><div><i style="background:var(--acc)"></i>Studio: Quote bank</div><div><i style="background:var(--acc)"></i>Studio: Fade into…</div><div><i></i>Messages</div><div><i></i>Drive</div></div></div><div class="nav" style="position:absolute;bottom:0;left:0;right:0"><i></i></div></div></div><p class="cap"><b>Share into the studio</b> from any app (a PDF viewer, Chrome, Kindle). The text lands in the quote bank, or faded in a chosen document, with its source noted.</p></div>
 </div>
 
+
+<h3 style="margin:30px 0 4px" id="split">Split screen on a phone: source above, writing below</h3>
+<p class="lead">Instead of tabs, the two panes stack vertically. Drag the bar between them to give either more room (try it on the first phone). When the keyboard opens, the source shrinks to a strip that always shows the passage you are writing over.</p>
+<div class="phones">
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">←</span>Draft 3<span class="grow"></span><span style="font-size:11px;font-weight:500;color:var(--mut)">⇅ split</span></div>
+  <div class="split" id="spl">
+   <div class="sp src ser" id="spTop" style="height:46%"><div class="lab">SOURCE · 2 ▾<span class="grow"></span>tap a sentence to send ↓</div>There is something interesting about the relationship between a story and the manner in which we come to understand it. <span class="hlsrc">A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged and when we encounter them.</span> The same sequence of events might produce an entirely different novel if narrated in a different order.</div>
+   <div class="div" id="spDiv" title="Drag"><i></i></div>
+   <div class="sp ser" style="flex:1"><div class="lab">WRITING · Draft 3<span class="grow"></span><span class="landed" style="font-size:9.5px">Fades land here</span></div><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="gh"> considerable artistry goes into determining how these things are arranged and when we encounter them.</span></div>
+  </div>
+  <div class="acc"><span>Word</span><span>Sent.</span><span>¶</span><span>⇄ Alt</span><span>↺</span><span class="mic">🎤</span></div><div class="nav"><i></i></div></div></div><p class="cap"><b>Keyboard closed.</b> Source on top, writing below. The source follows along: the sentence you are writing over is highlighted.</p></div>
+
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">←</span>Draft 3<span class="grow"></span></div>
+  <div class="split">
+   <div class="sp src ser" style="height:62px;font-size:13px"><div class="lab">SOURCE · following you ▾</div><span class="hlsrc">…but considerable artistry goes into determining how these things are arranged…</span></div>
+   <div class="div"><i></i></div>
+   <div class="sp ser" style="flex:1"><span class="k">A novelist gives us characters, events and relationships, but</span> <span class="n">much of the art</span><span class="caret"></span><span class="gh"> goes into determining how these things are arranged and when we encounter them.</span></div>
+  </div>
+  <div class="acc"><span>Word</span><span>Sent.</span><span>¶</span><span>⇄ Alt</span><span>↺</span><span class="mic">🎤</span></div>
+  <div class="kbd" style="height:170px"><div class="kr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kr"><i class="m"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="m"></i></div><div class="kr"><i class="m"></i><i></i><i class="w"></i><i></i><i class="m"></i></div></div><div class="nav"><i></i></div></div></div><p class="cap"><b>Keyboard open.</b> The source becomes a two-line strip showing just the passage under your cursor, so you can still see it while typing.</p></div>
+
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div>
+  <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+   <div style="height:46%;display:flex;flex-direction:column;border-bottom:6px solid #111"><div class="ab" style="height:34px;font-size:12px"><span class="ic">▤</span>Back 2007.pdf · Drive PDF viewer</div><div style="flex:1;background:light-dark(#d9d8d5,#2b2b2d);padding:8px;overflow:hidden"><div class="page" style="max-width:none;font-size:10.5px">Listening requires us to tune in to the background noise of a life, <mark class="sel">to the half-said and the unsaid.</mark><span class="pn">7</span></div></div></div>
+   <div style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="ab" style="height:34px;font-size:12px"><span class="ic">✎</span>Escritoire · Listening as method</div><div class="sp ser" style="flex:1"><span class="n">Silence, in these interviews, was part of the answer:</span> <span class="k">to the half-said and the unsaid</span> <span class="chip">(Back, 2007, p. 7)</span><span class="caret"></span></div></div>
+  </div><div class="nav"><i></i></div></div></div><p class="cap"><b>Android's own split screen.</b> Android can also show two apps at once. Put any PDF reader or Chrome on top and Escritoire below, then drag or share text down. It arrives faded, with its source.</p></div>
+</div>
+
+<div style="display:flex;justify-content:center;margin-top:22px"><div style="max-width:min(560px,100%)"><div class="fold"><div class="scr"><div class="sb" style="height:22px"><span>9:41</span><span></span><span>▲ ▮</span></div>
+ <div class="two ser"><div><div class="lab" style="font:600 10.5px Inter;color:var(--mut);margin-bottom:4px">SOURCE · 2</div>There is something interesting about the relationship between a story and the manner in which we come to understand it. <span class="hlsrc">A novelist gives us characters, events and relationships…</span></div><div><div class="lab" style="font:600 10.5px Inter;color:var(--mut);margin-bottom:4px">WRITING · Draft 3</div><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="gh"> considerable artistry goes into…</span></div></div>
+ <div class="acc"><span>Word</span><span>Sentence</span><span>¶</span><span>⇄ Alt</span><span>↺</span><span class="mic">🎤</span></div></div></div>
+ <p class="cap"><b>Turned sideways, on a tablet, or on a foldable</b> the panes sit side by side, exactly like the Mac. The app picks the layout from the screen's shape; you can override it.</p></div></div>
 <div class="cols" style="margin-top:20px">
  <div class="box rec"><h3>Installed from Chrome (recommended first)</h3><p>The same build as the web app. No app store, and updates arrive by themselves. Works offline, has its own icon and window, and can receive shared text.</p><p class="note">Limits: voice uses the keyboard mic; no access to arbitrary phone folders; AI goes through your relay.</p></div>
  <div class="box"><h3>APK (a native Android app, later)</h3><p>Built from the same code with Tauri 2, which already makes the Mac app. Adds on-phone transcription, deeper file access, and Keychain-style key storage.</p><p class="note">Installed from a file, or through the Play Store, which needs a developer account. Worth it only if the installed web app falls short.</p></div>
@@ -439,6 +484,11 @@ td.c{text-align:center}
 <script>
 {const tabs=document.querySelector('.tabs[data-for=macs]');const items=[...document.querySelectorAll('#macs>.scr-item')];
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));items.forEach((it,i)=>it.hidden=i!==+b.dataset.s)});}
+
+{const d=document.getElementById('spDiv'),t=document.getElementById('spTop'),box=document.getElementById('spl');let on=false;
+d.addEventListener('pointerdown',e=>{on=true;d.setPointerCapture(e.pointerId)});
+d.addEventListener('pointermove',e=>{if(!on)return;const r=box.getBoundingClientRect();const pct=Math.min(80,Math.max(12,(e.clientY-r.top)/r.height*100));t.style.height=pct+'%'});
+d.addEventListener('pointerup',()=>on=false);}
 </script>
 </body>
 </html>
