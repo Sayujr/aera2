@@ -10,6 +10,6 @@ createRoot(document.getElementById('root')!).render(
 )
 
 // Installable on a phone home screen; skipped inside the Mac app and in development.
-if ('serviceWorker' in navigator && import.meta.env.PROD && !('__TAURI_INTERNALS__' in window)) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && !('__TAURI_INTERNALS__' in window) && import.meta.env.VITE_TARGET !== 'claude' && window.top === window) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }

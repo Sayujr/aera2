@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:claude": "rm -rf dist-claude && VITE_TARGET=claude vite build --base ./ --outDir dist-claude && node scripts/claude-build.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

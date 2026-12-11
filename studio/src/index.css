@@ -238,3 +238,7 @@ a.ib{text-decoration:none;color:inherit}
 .pdfchip{position:fixed;z-index:40;display:flex;gap:2px;background:var(--ink);border-radius:8px;padding:3px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .pdfchip button{background:none;border:0;color:var(--paper);font-size:12px;padding:5px 8px;border-radius:5px;cursor:pointer;white-space:nowrap}
 .pdfchip button:hover{background:color-mix(in srgb,var(--paper) 18%,transparent)}
+
+/* On claude.ai */
+.savedchip { font-size: 12px; padding: 3px 8px; border-radius: 10px; background: #e7efe6; color: #2d5a2a; align-self: center; white-space: nowrap; }
+.savedchip.device, .savedchip.memory { background: #f6ead5; color: #7a4b10; }

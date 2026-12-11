@@ -9,6 +9,7 @@ import * as idb from 'idb-keyval';
 
 interface DocSnap {
   exists: boolean;
+  metadata?: { fromCache?: boolean };
   data(): Record<string, unknown> | undefined;
 }
 interface DocRef {
@@ -26,6 +27,9 @@ const host = (): Host | null => {
   const c = (globalThis as { claude?: Host }).claude;
   return c && typeof c.use === 'function' ? c : null;
 };
+/** claude.use() can wait a long time when no viewer answers; give up after a while. */
+const within = <T,>(p: Promise<T>, ms: number): Promise<T | null> =>
+  Promise.race([p, new Promise<null>(r => setTimeout(() => r(null), ms))]);
 
 type Backend = { kind: 'db'; db: DB; base: string } | { kind: 'idb' } | { kind: 'memory' };
 let backendP: Promise<Backend> | null = null;
@@ -36,8 +40,9 @@ function backend(): Promise<Backend> {
     const h = host();
     if (h) {
       try {
-        const [db, user] = (await Promise.all([h.use('db'), h.use('user')])) as [DB | null, { id(): Promise<string | null> } | null];
-        const id = db && user ? await user.id() : null;
+        const both = await within(Promise.all([h.use('db'), h.use('user')]), 15000);
+        const [db, user] = (both ?? [null, null]) as [DB | null, { id(): Promise<string | null> } | null];
+        const id = db && user ? await within(user.id(), 10000) : null;
         if (db && id) return { kind: 'db', db, base: `data/users/${id}` };
       } catch {
         /* fall through to the device */
@@ -117,7 +122,13 @@ export async function get<T = unknown>(key: string): Promise<T | undefined> {
   if (b.kind === 'idb') return idb.get(key) as Promise<T | undefined>;
   if (b.kind === 'memory') return memory.get(key) as T | undefined;
   const id = docId(key);
-  const snap = await b.db.doc(`${b.base}/${id}`).get();
+  let snap = await b.db.doc(`${b.base}/${id}`).get();
+  // "Nothing" from the cache is not "nothing stored": ask again before believing it.
+  for (let i = 0; !snap.exists && snap.metadata?.fromCache && i < 3; i++) {
+    await new Promise(r => setTimeout(r, 800));
+    snap = await b.db.doc(`${b.base}/${id}`).get();
+  }
+  if (!snap.exists && snap.metadata?.fromCache) throw new Error('claude.ai storage is offline');
   if (!snap.exists) return undefined;
   const d = snap.data()!;
   const n = Number(d.n ?? 1);

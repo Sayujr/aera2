@@ -13,6 +13,7 @@ import { kindIcon } from './model/kinds';
 import { DictateButton } from './ui/DictateButton';
 import { ESCRITOIRE_ON_CLAUDE } from './ai/links';
 import { onClaudeAi } from './ai/claude';
+import { ClaudeBar } from './ui/ClaudeBar';
 import { setVocabulary } from './editor/typos';
 import { paraText, walk } from './model/util';
 
@@ -138,6 +139,10 @@ export default function App() {
           Copy draft
         </button>
         <span className="sep" />
+        {onClaudeAi() ? (
+          <ClaudeBar />
+        ) : (
+          <>
         <button className="ib" onClick={() => openDialog({ kind: 'export', nodeId: ui.selId })} title="Export a folder or the whole project to Scrivener, Word or Markdown">
           Export
         </button>
@@ -147,6 +152,8 @@ export default function App() {
         <button className="ib" onClick={() => openDialog({ kind: 'sync' })} title="Two-way synced folder and backups">
           Sync <SyncStatus />
         </button>
+          </>
+        )}
       </div>
       <div className={`body ${ui.binderOpen ? 'showbinder' : 'nobinder'}`}>
         <Binder />
