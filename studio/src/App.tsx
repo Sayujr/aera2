@@ -10,6 +10,11 @@ import { SyncStatus } from './ui/SyncStatus';
 import { initSync } from './sync/controller';
 import { loadDriveSettings } from './ui/DriveDialog';
 import { kindIcon } from './model/kinds';
+import { DictateButton } from './ui/DictateButton';
+import { ESCRITOIRE_ON_CLAUDE } from './ai/links';
+import { onClaudeAi } from './ai/claude';
+import { setVocabulary } from './editor/typos';
+import { paraText, walk } from './model/util';
 
 const inBinder = () => !!document.activeElement?.closest('.binder');
 
@@ -25,6 +30,10 @@ export default function App() {
         e.preventDefault();
         openDialog({ kind: 'library' });
       }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        openDialog({ kind: 'claude', start: 'typos' });
+      }
     };
     addEventListener('beforeunload', flush);
     addEventListener('keydown', keys);
@@ -33,6 +42,17 @@ export default function App() {
       removeEventListener('keydown', keys);
     };
   }, []);
+  const pid = store.ready ? store.project.id : '';
+  useEffect(() => {
+    if (!pid) return;
+    // Names and terms the project uses are not typos.
+    const texts: string[] = [];
+    walk(store.project.root, n => {
+      texts.push(n.title);
+      for (const p of n.paras) texts.push(paraText(p), p.ghost);
+    });
+    setVocabulary(texts);
+  }, [pid]);
   if (!store.ready) return <div className="loading">Opening your project…</div>;
   const ui = store.ui;
   const focused = () => editors.get(ui.focusKey);
@@ -76,6 +96,22 @@ export default function App() {
           Swap panes
         </button>
         <span className="grow" />
+        <DictateButton />
+        <button className="ib" onClick={() => openDialog({ kind: 'claude' })} title="Send the document or selection to Claude and bring the answer back (⇧⌘T: fix typos)">
+          ✦ Claude
+        </button>
+        <button className="ib" onClick={() => openDialog({ kind: 'merge' })} title="Merge two versions paragraph by paragraph">
+          Merge…
+        </button>
+        <button className={`ib ${ui.typos !== false ? 'on' : ''}`} onClick={() => store.setUI({ typos: ui.typos === false })} title="Fix typos as you type. Backspace straight after a fix puts your word back">
+          Typos
+        </button>
+        {ESCRITOIRE_ON_CLAUDE && !onClaudeAi() && (
+          <a className="ib" href={ESCRITOIRE_ON_CLAUDE} target="_blank" rel="noopener" title="Open Escritoire on claude.ai, with Claude, dictation and storage built in">
+            ↗ claude.ai
+          </a>
+        )}
+        <span className="sep" />
         <button
           className="ib"
           title="Remove all faded text left in the pane that receives fades"

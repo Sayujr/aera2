@@ -6,6 +6,7 @@ import { EditorState, NodeSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { store, useStore } from '../store/store';
 import { docToParas, parasToDoc } from './convert';
+import { TypoFix } from './typoFix';
 import { GhostAttr, Kept, WriteOver, blockAt, blockIndexAt } from './writeOver';
 import { BINDER_MIME, dragState, editors, fadeInto, fullText, piecesFromSelection, piecesFromSlice, rivalsFor, sendToWriter } from './registry';
 
@@ -55,6 +56,7 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
       GhostAttr,
       Kept,
       WriteOver.configure({ say: m => store.say(m) }),
+      TypoFix.configure({ enabled: () => store.ui.typos !== false, say: m => store.say(m) }),
     ],
     content: parasToDoc(store.node(nodeId)?.paras ?? []),
     editorProps: {

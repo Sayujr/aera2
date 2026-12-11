@@ -175,3 +175,42 @@ table.ledger select,table.ledger input{font-size:12px}
 .mbar{display:inline-flex;width:56px;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}
 .mbar i{display:block;height:100%}
 .meter .tint{min-height:24px;padding:1px 6px;font-size:11px}
+
+/* ---------- typo fixer ---------- */
+.ed .typofix{background:color-mix(in srgb,#3d8b4f 28%,transparent);border-radius:2px;transition:background 1s}
+/* ---------- merge ---------- */
+.dlg.full{width:min(1400px,100%);height:calc(100vh - 32px);display:grid;padding:14px 16px}
+.merge{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;gap:6px}
+.mhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mhead h2{margin:0 8px 0 0}
+.mhead select{max-width:14em}
+.mcount{color:var(--mut);font-size:13px}
+.mkeys{margin:0;color:var(--mut);font-size:12px}
+.mkeys kbd,.status kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--side)}
+.mgrid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:12px;min-height:0}
+.mrows{overflow:auto;min-height:0;padding-right:4px}
+.mres{overflow:auto;min-height:0;background:var(--side);border-radius:9px;padding:10px 14px;font:14px/1.55 Newsreader,Georgia,serif}
+.mres h4{margin:0 0 6px;font:600 11px "Inter Tight",sans-serif;color:var(--mut)}
+.mres p{margin:0 0 .7em}.mres p.h{font-weight:600}
+.msame{font-size:12px;color:var(--mut);padding:4px 8px;border-left:2px solid var(--line);margin:4px 0}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;margin:8px 0;padding:6px;border-radius:9px;border:1px solid transparent}
+.mrow.cur{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 5%,transparent)}
+.mside{font:14px/1.5 Newsreader,Georgia,serif;padding:6px 8px;border-radius:7px;border:1px solid var(--line);cursor:pointer;white-space:pre-wrap}
+.mside.empty{color:var(--mut);font-style:italic;cursor:default;border-style:dashed}
+.mside.pick{border-color:#3d8b4f;box-shadow:0 0 0 1px #3d8b4f}
+.mside.dim{opacity:.45}
+.mside del{background:color-mix(in srgb,#b23b3b 22%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,#b23b3b 60%,transparent)}
+.mside ins{background:color-mix(in srgb,#3d8b4f 25%,transparent);text-decoration:none}
+.mmid{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.mmid button{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;white-space:nowrap}
+.mmid button.on{background:#3d8b4f;border-color:#3d8b4f;color:#fff}
+@media (max-width:760px){.mgrid{grid-template-columns:1fr;grid-template-rows:minmax(0,2fr) minmax(0,1fr)}.mrow{grid-template-columns:1fr}.mmid{flex-direction:row}}
+/* ---------- claude, dictation ---------- */
+.ib.rec{background:#b23b3b;color:#fff}
+.partial{font-size:12px;color:var(--mut);max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic}
+a.ib{text-decoration:none;color:inherit}
+.cdlg .chipr{border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:13px}
+.cdlg .chipr.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.cdlg .chipr input{display:none}
+.cbox{width:100%;box-sizing:border-box;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:14px/1.5 Newsreader,Georgia,serif}
+.cdlg a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}

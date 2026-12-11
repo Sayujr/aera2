@@ -21,6 +21,8 @@ export interface UIState {
   binderOpen: boolean;
   /** Tint kept words by where they came from. */
   tint?: boolean;
+  /** Fix typos as you type (on unless turned off). */
+  typos?: boolean;
 }
 
 /** Change channels, so a keystroke doesn't re-render the binder. */

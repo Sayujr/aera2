@@ -1,10 +1,13 @@
+import type { MergeSide } from './MergeView';
 import { useSyncExternalStore } from 'react';
 
 export type DialogReq =
   | { kind: 'export'; nodeId?: string }
   | { kind: 'drive'; nodeId?: string }
   | { kind: 'sync' }
-  | { kind: 'library'; tab?: 'projects' | 'new' | 'ledger' };
+  | { kind: 'library'; tab?: 'projects' | 'new' | 'ledger' }
+  | { kind: 'merge'; left?: MergeSide; right?: MergeSide; intoId?: string }
+  | { kind: 'claude'; nodeId?: string; start?: 'typos' | 'tighten' | 'unclear' | 'custom' };
 
 let current: DialogReq | null = null;
 const subs = new Set<() => void>();

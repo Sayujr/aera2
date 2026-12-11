@@ -4,6 +4,8 @@ import { ExportDialog } from './ExportDialog';
 import { DriveDialog } from './DriveDialog';
 import { SyncDialog } from './SyncDialog';
 import { LibraryDialog } from './LibraryDialog';
+import { MergeView } from './MergeView';
+import { ClaudeDialog } from './ClaudeDialog';
 
 export function DialogHost() {
   const d = useDialog();
@@ -19,11 +21,13 @@ export function DialogHost() {
       className="scrim"
       onMouseDown={e => e.target === e.currentTarget && closeDialog()}
     >
-      <div className={`dlg ${d.kind === 'library' ? 'wide' : ''}`} role="dialog" aria-modal="true">
+      <div className={`dlg ${d.kind === 'library' || d.kind === 'claude' ? 'wide' : ''} ${d.kind === 'merge' ? 'full' : ''}`} role="dialog" aria-modal="true">
         {d.kind === 'export' && <ExportDialog nodeId={d.nodeId} />}
         {d.kind === 'drive' && <DriveDialog nodeId={d.nodeId} />}
         {d.kind === 'sync' && <SyncDialog />}
         {d.kind === 'library' && <LibraryDialog tab={d.tab} />}
+        {d.kind === 'merge' && <MergeView left={d.left} right={d.right} intoId={d.intoId} />}
+        {d.kind === 'claude' && <ClaudeDialog nodeId={d.nodeId} start={d.start} />}
       </div>
     </div>
   );
