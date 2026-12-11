@@ -178,6 +178,18 @@ td.c{text-align:center}
 .fold .two{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
 .fold .two>div{padding:10px 14px;font-size:13px;line-height:1.5;overflow:hidden}
 .fold .two>div:first-child{background:var(--side);border-right:2px solid light-dark(#ccc,#333)}
+
+.sel2{border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;background:var(--paper);display:inline-flex;gap:14px;justify-content:space-between;white-space:nowrap}
+.segm{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px}.segm span{padding:3px 8px}.segm span.on{background:color-mix(in srgb,var(--ink) 12%,var(--paper));font-weight:600}
+.ph2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12px;background:var(--paper);flex:none}
+.ph2 .row2{flex-basis:100%;display:flex;justify-content:flex-end;align-items:center}
+.pf{height:34px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;background:var(--paper);flex:none}
+.pf button{border:0;background:none;color:var(--ink);font:16px Inter,sans-serif;cursor:pointer;width:26px;height:26px;border-radius:5px}.pf button:hover{background:var(--side)}
+.pf .z{border:1px solid var(--line);border-radius:6px;padding:2px 8px;min-width:62px;text-align:center}
+.keys{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 12px;border-top:1px solid var(--line);background:var(--chrome);font-size:11.5px;color:var(--mut)}
+.keys kbd{font:600 10.5px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--paper);color:var(--ink)}
+.new{font:700 9px Inter,sans-serif;color:#fff;background:var(--sC);border-radius:3px;padding:0 4px;margin-left:3px;vertical-align:1px}
+.fadeline{box-shadow:inset 0 2px 0 var(--acc)}
 @media(max-width:600px){table{font-size:13px}th,td{padding:7px 8px}}
 </style>
 </head>
@@ -191,24 +203,29 @@ td.c{text-align:center}
 <h2 id="heart">The heart: two panes, write over</h2>
 <p class="lead">This is the screen you already have, and it stays the centre of everything. Every project opens here. Everything else on this page feeds it (a PDF, Zotero, voice, Claude, an older version) or works on what comes out of it (merge, citations, finishing). The library is only the way in.</p>
 <div class="heart-grid"><div class="scroll"><div class="mac" style="position:relative">
- <div class="tb"><span class="dots"><i></i><i></i><i></i></span><span class="btn">☰</span><b>reviews</b><span class="btn">↶</span><span class="btn">↷</span><span class="grow"></span><span class="btn">▭</span><span class="btn on">◫</span><span class="btn">▥</span><span class="btn">Swap panes</span><span class="btn">Clear faded text</span><span class="btn">Copy draft</span><span class="btn">🎤</span><span class="btn">Send to Claude</span><span class="btn">Merge…</span></div>
- <div class="body" style="grid-template-columns:180px 1fr 1fr;height:560px">
-  <div class="bind"><div class="bi">📌 reviews</div><div class="bi in1">▾ yesteryear</div><div class="bi in2">1</div><div class="bi in2 on">2</div><div class="bi in2">2-1</div><div class="bi in2">Draft 3</div><div class="h">SOURCES</div><div class="bi">“ Kindle highlights</div><div class="bi">▤ Kermode notes</div><div class="bi">🎙 Spoken, 11 Dec</div><div class="h">BANKS</div><div class="bi">“ Quote bank</div><div class="bi">Aa Useful language</div></div>
-  <div class="pane"><div class="ph"><span class="btn">2 ▾</span><span class="btn on">Text</span><span class="btn">Cards</span><span class="btn">Outline</span><span class="grow"></span><span class="callout">1</span><span class="note">Send fades here</span></div>
-   <div class="pb ser"><p style="font-size:20px;font-weight:600;line-height:1.2">The Distance a Story Travels Backwards</p><p>There is something interesting about the relationship between a story and the manner in which we come to understand it. A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged…</p><p>Consider Gabriel García Márquez's <i>Chronicle of a Death Foretold</i>. We know from the title that somebody is going to die…</p></div></div>
-  <div class="pane" style="box-shadow:inset 0 2px 0 var(--acc)"><div class="ph"><span class="btn">Draft 3 ▾</span><span class="btn on">Text</span><span class="btn">Cards</span><span class="btn">Outline</span><span class="grow"></span><span class="callout">2</span><span class="landed">Fades land here</span></div>
-   <div class="pb ser"><p style="font-size:20px;font-weight:600;line-height:1.2"><span class="k">The Distance a Story Travels Backwards</span></p>
-    <p><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="callout">3</span><span class="gh"> considerable artistry goes into determining how these things are arranged and when we encounter them. The same sequence of events might produce an entirely different novel…</span></p>
-    <p><span class="callout">4</span><span class="altc">1/2</span><span class="gh">Consider Gabriel García Márquez's Chronicle of a Death Foretold. We know from the title that somebody is going to die, and very early in the novel we know who is going to kill him…</span></p></div></div>
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><span class="btn">◧</span><b>reviews</b><span class="btn">↶</span><span class="btn">↷</span><span class="grow"></span><span class="btn">▭</span><span class="btn on">◫</span><span class="btn">▥</span><span class="btn">Swap panes</span><span class="grow"></span><span class="btn">🎤<span class="new">NEW</span></span><span class="btn">Send to Claude<span class="new">NEW</span></span><span class="btn">Merge…<span class="new">NEW</span></span><span class="btn">Clear faded text</span><span class="btn">Copy draft</span></div>
+ <div class="body" style="grid-template-columns:170px 1fr 1fr;height:600px">
+  <div class="bind"><div class="bi">📌 reviews</div><div class="bi in1">▾ yesteryear</div><div class="bi in2">1</div><div class="bi in2 on">2</div><div class="bi in2">2-1</div><div class="bi in2">Draft 3</div><div class="bi in1">Output</div><div class="h">SOURCES <span class="new">NEW</span></div><div class="bi">“ Kindle highlights</div><div class="bi">▤ Kermode notes</div><div class="bi">🎙 Spoken, 11 Dec</div><div class="h">BANKS <span class="new">NEW</span></div><div class="bi">“ Quote bank</div><div class="bi">Aa Useful language</div><div class="h">TRASH</div></div>
+  <div class="pane"><div class="ph2"><span class="sel2">2 <span>▾</span></span><span class="segm"><span class="on">Text</span><span>Cards</span></span><span class="btn">Outline</span><span class="sel2">Body <span>▾</span></span><span class="row2"><span class="callout">1</span><span class="btn">Send fades here</span></span></div>
+   <div class="pb ser" data-zoom="1"><p style="font-size:1.3em;font-weight:600;line-height:1.2">The Distance a Story Travels Backwards</p><p>There is something interesting about the relationship between a story and the manner in which we come to understand it. A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged and when we encounter them…</p><p>Consider Gabriel García Márquez's <i>Chronicle of a Death Foretold</i>. We know from the title that somebody is going to die…</p></div>
+   <div class="pf"><span class="callout">6</span><button data-z="-1" aria-label="Zoom out">−</button><span class="z">100% ▾</span><button data-z="1" aria-label="Zoom in">+</button><span class="btn">Fit</span><span class="grow"></span><b>749</b> words</div></div>
+  <div class="pane fadeline"><div class="ph2"><span class="sel2">Draft 3 <span>▾</span></span><span class="segm"><span class="on">Text</span><span>Cards</span></span><span class="btn">Outline</span><span class="sel2">Body <span>▾</span></span><span class="row2"><span class="callout">2</span><span class="landed">Fades land here</span></span></div>
+   <div class="pb ser" data-zoom="1"><p style="font-size:1.3em;font-weight:600;line-height:1.2"><span class="k">The Distance a Story Travels Backwards</span></p>
+    <p><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="callout">3</span><span class="gh"> considerable artistry goes into determining how these things are arranged and when we encounter them…</span></p>
+    <p><span class="callout">4</span><span class="altc">1/2</span><span class="gh">Consider Gabriel García Márquez's Chronicle of a Death Foretold. We know from the title that somebody is going to die…</span></p></div>
+   <div class="pf"><button data-z="-1" aria-label="Zoom out">−</button><span class="z">100% ▾</span><button data-z="1" aria-label="Zoom in">+</button><span class="btn">Fit</span><span class="grow"></span><b>27</b> words · 612 faded</div></div>
  </div>
- <div class="foot"><span class="callout">5</span><span>Kept</span><span class="meter"><i style="width:38%;background:var(--sA)"></i><i style="width:18%;background:var(--acc)"></i></span><span>68% kept · 32% new · 71% still faded</span><span class="grow"></span><span>Tab word · Tab Tab sentence · Tab Tab Tab paragraph · ⇧Tab other version</span></div>
- </div></div>
+ <div class="foot"><span class="callout">5</span><span>Kept<span class="new">NEW</span></span><span class="meter"><i style="width:38%;background:var(--sA)"></i><i style="width:18%;background:var(--acc)"></i></span><span>68% kept · 32% new · 71% still faded</span></div>
+ <div class="keys"><span><kbd>Tab</kbd> word</span><span><kbd>Tab</kbd><kbd>Tab</kbd> sentence</span><span><kbd>Tab</kbd><kbd>Tab</kbd><kbd>Tab</kbd> paragraph</span><span><kbd>⇧Tab</kbd> other version<span class="new">NEW</span></span><span><kbd>⌫</kbd> un-fades<span class="new">NEW</span></span><span><kbd>Esc</kbd> drop faded</span><span><kbd>⌥</kbd>-click a paragraph to fade it over</span><span><kbd>⌘Z</kbd> undo</span><span><kbd>#</kbd> heading</span></div>
+</div></div>
+<p class="cap"><b>Everything in your current prototype stays</b>: binder toggle, undo and redo, 1/2/3 panes, Swap panes, Clear faded text, Copy draft, each pane's document menu, Text/Cards, Outline, paragraph style, “Send fades here” / “Fades land here”, word counts, the keyboard hints, and <b>zoom for each pane on its own</b> (−, %, +, Fit), which never makes text overflow. Try − and + under either pane. Items marked <span class="new">NEW</span> are additions.</p>
 <div class="legend">
  <div><b class="c">1</b><span><b>Source pane.</b> Anything you write from: an earlier draft, a PDF, your notes, Kindle highlights, what you said aloud, Claude's version. Drag or ⌥-click to send text across.</span></div>
  <div><b class="c">2</b><span><b>Writing pane.</b> Text arrives faded. You make it yours by typing over it or accepting it with Tab.</span></div>
  <div><b class="c">3</b><span><b>The cursor at the edge of the faded text.</b> Tab accepts a word, sentence or paragraph. Backspace turns accepted words faded again instead of deleting them.</span></div>
  <div><b class="c">4</b><span><b>Rival versions.</b> 1/2 means two versions of this paragraph are lying under the page. ⇧Tab switches between them.</span></div>
  <div><b class="c">5</b><span><b>What I kept.</b> Kept from each source, new writing, still faded.</span></div>
+ <div><b class="c">6</b><span><b>Zoom for each pane.</b> Each pane keeps its own size: − and +, a % menu, or Fit to the pane&rsquo;s width. On a phone, pinch either pane.</span></div>
 </div></div>
 
 <h3 style="margin:26px 0 8px">The same heart in every kind of project</h3>
@@ -266,7 +283,7 @@ td.c{text-align:center}
      <span class="pop" style="left:40px;top:100%;margin-top:4px;width:330px;font-family:Inter"><b style="color:var(--sB)">Citation safety</b><br>21 words kept verbatim from Back (2007) with no quotation marks.<span class="r"><span class="btn pri">Quote and cite</span><span class="btn">Rewrite it</span><span class="btn">Show source</span></span></span></p>
     <p style="margin-top:70px" class="gh">Silence, in this sense, became data. Participants who paused were often about to say the thing they had not said to anyone… <span class="chip" style="opacity:.6">[? silence as data]</span></p></div></div>
  </div>
- <div class="foot"><span>Kept</span><span class="meter"><i style="width:34%;background:var(--sA)"></i><i style="width:22%;background:var(--acc)"></i></span><span>61% kept · 39% new · 44% still faded</span><span class="grow"></span><span>⚠ 1 citation-safety · 1 citation to find</span><span>APA 7</span></div>
+ <div class="foot"><span>Kept</span><span class="meter"><i style="width:34%;background:var(--sA)"></i><i style="width:22%;background:var(--acc)"></i></span><span>61% kept · 39% new · 44% still faded</span><span class="grow"></span><span>Zoom: PDF 110% · draft 100%</span><span>⚠ 1 citation-safety · 1 citation to find</span><span>APA 7</span></div>
 </div></div><p class="cap"><b>A paper with its PDF beside it.</b> Select in the PDF to fade text into the draft (its citation and page come along), save it to the quote bank, save the phrasing to Useful language, or code it. Kept words are tinted by source. Citation safety catches long verbatim runs without quotation marks. <span class="chip">[? silence as data]</span> marks a citation still to find. The source pane scrolls to wherever you are writing.</p></div>
 
 <!-- 2 MERGE -->
@@ -423,11 +440,11 @@ td.c{text-align:center}
 <div class="phones">
  <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">←</span>Draft 3<span class="grow"></span><span style="font-size:11px;font-weight:500;color:var(--mut)">⇅ split</span></div>
   <div class="split" id="spl">
-   <div class="sp src ser" id="spTop" style="height:46%"><div class="lab">SOURCE · 2 ▾<span class="grow"></span>tap a sentence to send ↓</div>There is something interesting about the relationship between a story and the manner in which we come to understand it. <span class="hlsrc">A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged and when we encounter them.</span> The same sequence of events might produce an entirely different novel if narrated in a different order.</div>
+   <div class="sp src ser" id="spTop" style="height:46%"><div class="lab">SOURCE · 2 ▾ · 90%<span class="grow"></span>tap a sentence to send ↓</div>There is something interesting about the relationship between a story and the manner in which we come to understand it. <span class="hlsrc">A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged and when we encounter them.</span> The same sequence of events might produce an entirely different novel if narrated in a different order.</div>
    <div class="div" id="spDiv" title="Drag"><i></i></div>
-   <div class="sp ser" style="flex:1"><div class="lab">WRITING · Draft 3<span class="grow"></span><span class="landed" style="font-size:9.5px">Fades land here</span></div><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="gh"> considerable artistry goes into determining how these things are arranged and when we encounter them.</span></div>
+   <div class="sp ser" style="flex:1"><div class="lab">WRITING · Draft 3 · 110%<span class="grow"></span><span class="landed" style="font-size:9.5px">Fades land here</span></div><span class="n">Something happens between a story and the way we come to understand it.</span> <span class="k">A novelist gives us characters, events and relationships, but</span><span class="caret"></span><span class="gh"> considerable artistry goes into determining how these things are arranged and when we encounter them.</span></div>
   </div>
-  <div class="acc"><span>Word</span><span>Sent.</span><span>¶</span><span>⇄ Alt</span><span>↺</span><span class="mic">🎤</span></div><div class="nav"><i></i></div></div></div><p class="cap"><b>Keyboard closed.</b> Source on top, writing below. The source follows along: the sentence you are writing over is highlighted.</p></div>
+  <div class="acc"><span>Word</span><span>Sent.</span><span>¶</span><span>⇄ Alt</span><span>↺</span><span class="mic">🎤</span></div><div class="nav"><i></i></div></div></div><p class="cap"><b>Keyboard closed.</b> Source on top, writing below, each with its own zoom (pinch either one). The source follows along: the sentence you are writing over is highlighted.</p></div>
 
  <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">←</span>Draft 3<span class="grow"></span></div>
   <div class="split">
@@ -489,6 +506,8 @@ tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
 d.addEventListener('pointerdown',e=>{on=true;d.setPointerCapture(e.pointerId)});
 d.addEventListener('pointermove',e=>{if(!on)return;const r=box.getBoundingClientRect();const pct=Math.min(80,Math.max(12,(e.clientY-r.top)/r.height*100));t.style.height=pct+'%'});
 d.addEventListener('pointerup',()=>on=false);}
+
+document.querySelectorAll('.pf button[data-z]').forEach(b=>b.addEventListener('click',()=>{const pane=b.closest('.pane'),pb=pane.querySelector('.pb'),z=pane.querySelector('.z');let v=Math.round((+pb.dataset.zoom+(+b.dataset.z)*0.1)*10)/10;v=Math.min(1.6,Math.max(0.7,v));pb.dataset.zoom=v;pb.style.fontSize=(15.5*v)+'px';z.textContent=Math.round(v*100)+'% ▾'}));
 </script>
 </body>
 </html>
