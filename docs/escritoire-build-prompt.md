@@ -265,6 +265,10 @@ Features, in this order:
    - Claude round trip (a, b, c);
    - binder undo;
    - a hosted web URL (e.g. GitHub Pages) so the phone app works.
+   - **Review projects in full:** one project per book review, with book details (title, author, edition, date read). It also needs:
+     - a review template with review prompts;
+     - Goodreads plain text and an X thread splitter with copy buttons (as in the mockups);
+     - a simple reading ledger (books with status and date, each linked to its review), with manual entry and a Goodreads CSV import. Libby, Kindle and Audible imports come later.
 2. **Sources:** Zotero Z1 and Z2 with folder linking; citations (⌘⇧C, APA, bibliography on export); citation safety; the source pane that scrolls with you; qualitative coding with transcript import.
 3. **Shaping and finishing:** templates (built-in, from a paper, .scrivtemplate); editing passes; shape; versions and comments; ⌘K and find and replace; split and join; targets; the Finish checklist; voice B with Whisper.
 4. **AI:** the API key setup (Keychain plus relay), the cost meter and limit; AI Fix typos; critique; alternatives; citation finder; related works.
