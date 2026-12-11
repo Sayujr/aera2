@@ -1,10 +1,11 @@
-import { Extension, InputRule } from '@tiptap/core';
+import { Extension, InputRule, Mark } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { accept, ghostShown, reconcile, skipWord, type AcceptKind } from './ghost';
+import { accept, ghostFromAlt, ghostShown, reconcile, reconcileChunk, skipWord, unfade, type AcceptKind } from './ghost';
+import type { Alt } from '../model/types';
 
 /**
  * Write-over editing: every paragraph and heading carries a `ghost` attribute
@@ -26,11 +27,67 @@ export const GhostAttr = Extension.create({
             parseHTML: el => el.getAttribute('data-g') || '',
             renderHTML: attrs => (attrs.ghost ? { 'data-g': attrs.ghost } : {}),
           },
+          // Rival versions of the paragraph (⇧Tab) and which one is under the page.
+          galts: {
+            default: null,
+            keepOnSplit: false,
+            parseHTML: el => {
+              try {
+                return JSON.parse(el.getAttribute('data-alts') || 'null');
+              } catch {
+                return null;
+              }
+            },
+            renderHTML: attrs => (attrs.galts ? { 'data-alts': JSON.stringify(attrs.galts) } : {}),
+          },
+          gi: {
+            default: 0,
+            keepOnSplit: false,
+            parseHTML: el => Number(el.getAttribute('data-gi')) || 0,
+            renderHTML: attrs => (attrs.gi ? { 'data-gi': String(attrs.gi) } : {}),
+          },
         },
       },
     ];
   },
 });
+
+/** A stable colour per source, for tinting kept words. */
+export const srcHue = (src: string): number => {
+  if (src === 'claude') return 28;
+  let h = 0;
+  for (const c of src) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return (h * 7) % 360;
+};
+
+/**
+ * Words kept from faded text carry where they came from. Typing next to them makes new
+ * words (`inclusive: false`), so the meter can tell kept from new.
+ */
+export const Kept = Mark.create({
+  name: 'kept',
+  inclusive: false,
+  addAttributes() {
+    return {
+      src: {
+        default: '',
+        parseHTML: el => el.getAttribute('data-k') || '',
+        renderHTML: a => (a.src ? { 'data-k': a.src, style: `--kh:${srcHue(String(a.src))}` } : {}),
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'span[data-k]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['span', HTMLAttributes, 0];
+  },
+});
+
+export const altsOf = (n: PMNode): Alt[] => (Array.isArray(n.attrs.galts) ? (n.attrs.galts as Alt[]) : []);
+/** Where the faded text in a block came from. */
+export const ghostSrc = (n: PMNode): string => altsOf(n)[Number(n.attrs.gi) || 0]?.src || 'faded';
+const keptMark = (schema: Schema, src: string) => schema.marks.kept.create({ src });
 
 export interface Block {
   node: PMNode;
@@ -75,6 +132,7 @@ export interface WriteOverOptions {
 interface WriteOverStorage {
   tabN: number;
   tabT: number;
+  toldUnfade: boolean;
 }
 
 const ghostOf = (n: PMNode): string => String(n.attrs.ghost || '');
@@ -87,6 +145,26 @@ function buildDecorations(doc: PMNode): DecorationSet {
   const decos: Decoration[] = [];
   doc.forEach((n, pos) => {
     const g = ghostOf(n);
+    const alts = altsOf(n);
+    if (alts.length > 1 && g) {
+      const gi = Number(n.attrs.gi) || 0;
+      const a = alts[gi];
+      decos.push(
+        Decoration.widget(
+          pos + 1,
+          () => {
+            const el = document.createElement('span');
+            el.className = 'altchip';
+            el.contentEditable = 'false';
+            el.title = '⇧Tab: the next version of this paragraph';
+            el.textContent = `${gi + 1}/${alts.length} · ${a?.label || 'version'}`;
+            el.style.setProperty('--kh', String(srcHue(a?.src || '')));
+            return el;
+          },
+          { side: -1, key: `alt-${gi}-${alts.length}-${a?.label}`, ignoreSelection: true },
+        ),
+      );
+    }
     if (!g) return;
     const shown = ghostShown(n.textContent, g);
     decos.push(Decoration.node(pos, pos + n.nodeSize, { 'data-ghost': shown, class: n.textContent ? 'gh' : 'gh gh-empty' }));
@@ -103,7 +181,13 @@ function acceptTab(editor: Editor, kind: AcceptKind): boolean {
   const { insert, ghost } = accept(t, g, kind);
   const end = b.pos + b.node.nodeSize - 1;
   const tr = state.tr;
-  if (insert) tr.insert(end, state.schema.text(insert));
+  const src = ghostSrc(b.node);
+  if (insert) {
+    tr.insert(end, state.schema.text(insert, [keptMark(state.schema, src)]));
+    // Finishing a half-typed word keeps the whole word.
+    const part = (t.match(/(\S*)$/) as RegExpMatchArray)[1];
+    if (part && !/^\s/.test(insert)) tr.addMark(end - part.length, end, keptMark(state.schema, src));
+  }
   setGhost(tr, b.pos, ghost);
   tr.setSelection(TextSelection.create(tr.doc, end + insert.length));
   tr.setMeta(META, 'tab');
@@ -120,7 +204,7 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
   },
 
   addStorage() {
-    return { tabN: 0, tabT: 0 };
+    return { tabN: 0, tabT: 0, toldUnfade: false };
   },
 
   addInputRules() {
@@ -133,7 +217,7 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
           if (!blk.isTextblock) return null;
           const pos = $from.before();
           const level = match[1].length;
-          state.tr.delete(range.from, range.to).setNodeMarkup(pos, state.schema.nodes.heading, { level, ghost: ghostOf(blk) });
+          state.tr.delete(range.from, range.to).setNodeMarkup(pos, state.schema.nodes.heading, { level, ghost: ghostOf(blk), galts: blk.attrs.galts, gi: blk.attrs.gi });
         },
       }),
     ];
@@ -157,7 +241,24 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
         say({ w: 'Word accepted', s: 'Sentence accepted', p: 'Paragraph accepted' }[kind]);
         return true;
       },
-      'Shift-Tab': () => true,
+      'Shift-Tab': ({ editor }) => {
+        const { state } = editor;
+        const b = currentBlock(state);
+        if (!b) return true;
+        const alts = altsOf(b.node);
+        if (alts.length < 2) {
+          say(alts.length ? 'Only one version of this paragraph. Other drafts in the same folder, or Claude’s version, add more' : 'Nothing faded here to swap');
+          return true;
+        }
+        const gi = ((Number(b.node.attrs.gi) || 0) + 1) % alts.length;
+        const t = b.node.textContent;
+        const ghost = ghostFromAlt(t, alts[gi].text);
+        const tr = state.tr.setNodeAttribute(b.pos, 'gi', gi);
+        setGhost(tr, b.pos, ghost).setMeta(META, 'cycle');
+        editor.view.dispatch(tr);
+        say(`Version ${gi + 1} of ${alts.length} (${alts[gi].label || 'untitled'}) is under the page${t.trim() ? ', from where you are' : ''}`);
+        return true;
+      },
       Escape: ({ editor }) => {
         const b = currentBlock(editor.state);
         if (!b || !ghostOf(b.node)) return false;
@@ -178,7 +279,26 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
       Backspace: ({ editor }) => {
         const { state } = editor;
         const sel = state.selection;
-        if (!sel.empty || sel.$head.parentOffset !== 0) return false;
+        if (!sel.empty) return false;
+        if (sel.$head.parentOffset > 0) {
+          // Un-fade: a kept character at the end of the paragraph goes back under the page.
+          const b = currentBlock(state);
+          if (!b || sel.$head.parentOffset !== b.node.content.size) return false;
+          const at = sel.head - 1;
+          const kept = state.doc.rangeHasMark(at, sel.head, state.schema.marks.kept);
+          if (!kept) return false;
+          const t = b.node.textContent;
+          const ch = t.slice(-1);
+          const ng = unfade(t.slice(0, -1), ch, ghostOf(b.node));
+          const tr = state.tr.delete(at, sel.head);
+          setGhost(tr, b.pos, ng).setMeta(META, 'unfade');
+          editor.view.dispatch(tr);
+          if (!storage.toldUnfade) {
+            storage.toldUnfade = true;
+            say('Un-faded: kept words go back under the page, not into the bin. Esc drops them');
+          }
+          return true;
+        }
         const b = currentBlock(state);
         if (!b) return false;
         const g = ghostOf(b.node);
@@ -221,8 +341,8 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
             return cacheSet;
           },
         },
-        appendTransaction(trs, _old, state) {
-          const typed = trs.some(tr => tr.docChanged && !tr.getMeta(META) && !tr.getMeta('history$') && !tr.getMeta('uiEvent'));
+        appendTransaction(trs, old, state) {
+          const typed = trs.some(tr => tr.docChanged && !tr.getMeta(META) && !tr.getMeta('history$') && !tr.getMeta('uiEvent') && !tr.getMeta('typoFix'));
           if (trs.some(tr => tr.docChanged && tr.getMeta(META) !== 'tab')) storage.tabN = 0;
           if (!typed || !state.selection.empty) return null;
           const b = currentBlock(state);
@@ -230,10 +350,25 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
           const g = ghostOf(b.node);
           if (!g) return null;
           const t = b.node.textContent;
-          if (state.selection.$head.parentOffset !== b.node.content.size || !/\s$/.test(t)) return null;
-          const ng = reconcile(t, g);
-          if (ng === g) return null;
-          return setGhost(state.tr, b.pos, ng).setMeta(META, 'reconcile');
+          if (state.selection.$head.parentOffset !== b.node.content.size) return null;
+          // What was there before: typing adds to the end; dictation and pastes add whole chunks.
+          const ob = currentBlock(old);
+          const oldT = ob && ob.pos === b.pos ? ob.node.textContent : null;
+          if (oldT === null || !t.startsWith(oldT) || t.length === oldT.length) {
+            if (!/\s$/.test(t)) return null;
+            const ng = reconcile(t, g);
+            return ng === g ? null : setGhost(state.tr, b.pos, ng).setMeta(META, 'reconcile');
+          }
+          const part = (oldT.match(/(\S*)$/) as RegExpMatchArray)[1];
+          const before = oldT.slice(0, oldT.length - part.length);
+          const chunk = t.slice(before.length);
+          const isChunk = t.length - oldT.length > 1;
+          const r = reconcileChunk(before, chunk, g, isChunk);
+          if (r.ghost === g) return null;
+          const tr = setGhost(state.tr, b.pos, r.ghost).setMeta(META, 'reconcile');
+          const src = ghostSrc(b.node);
+          for (const [s0, e0] of r.kept) tr.addMark(b.pos + 1 + s0, b.pos + 1 + e0, keptMark(state.schema, src));
+          return tr;
         },
       }),
     ];
@@ -263,9 +398,11 @@ function splitWithGhost(editor: Editor, soft: boolean, say: (m: string) => void)
   if (!g && !soft) return false;
   const tr = state.tr;
   const typeAfter = atEnd ? para : b.node.type;
-  const attrsAfter = atEnd ? { ghost: g.replace(/^\s+/, '') } : { ...b.node.attrs, ghost: g };
+  const alts = b.node.attrs.galts && g ? { galts: b.node.attrs.galts, gi: b.node.attrs.gi } : {};
+  const attrsAfter = atEnd ? { ghost: g.replace(/^\s+/, ''), ...alts } : { ...b.node.attrs, ghost: g };
   tr.split(sel.head, 1, [{ type: typeAfter, attrs: attrsAfter }]);
   setGhost(tr, b.pos, '');
+  if (g) tr.setNodeAttribute(b.pos, 'galts', null);
   tr.setMeta(META, 'split');
   view.dispatch(tr.scrollIntoView());
   if (g && atEnd) say('Paragraph break; the rest of the faded text moved down');
@@ -279,7 +416,8 @@ export function setLevel(editor: Editor, level: number): boolean {
   state.doc.nodesBetween(from, to, (n, pos) => {
     if (!n.isTextblock) return true;
     const type = level > 0 ? state.schema.nodes.heading : state.schema.nodes.paragraph;
-    tr.setNodeMarkup(pos, type, level > 0 ? { level, ghost: ghostOf(n) } : { ghost: ghostOf(n) });
+    const keep = { ghost: ghostOf(n), galts: n.attrs.galts, gi: n.attrs.gi };
+    tr.setNodeMarkup(pos, type, level > 0 ? { level, ...keep } : keep);
     return false;
   });
   view.dispatch(tr.setMeta(META, 'style'));

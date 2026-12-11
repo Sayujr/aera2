@@ -167,3 +167,11 @@ table.ledger{width:100%;border-collapse:collapse;font-size:13px}
 table.ledger th{text-align:left;font-size:11px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:4px}
 table.ledger td{border-bottom:1px solid var(--line);padding:4px;vertical-align:middle}
 table.ledger select,table.ledger input{font-size:12px}
+
+/* ---------- write over+ ---------- */
+.tint .ed span[data-k]{background:hsl(var(--kh) 70% 60% / .22);border-radius:2px;box-shadow:0 1px 0 hsl(var(--kh) 60% 45% / .6)}
+.ed .altchip{position:absolute;left:0;top:-1.3em;font:600 10px/1.2 "Inter Tight",system-ui,sans-serif;white-space:nowrap;color:hsl(var(--kh) 45% 40%);background:hsl(var(--kh) 70% 60% / .15);border-radius:4px;padding:2px 4px;user-select:none;pointer-events:none;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.meter{display:inline-flex;align-items:center;gap:6px;margin-right:8px}
+.mbar{display:inline-flex;width:56px;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}
+.mbar i{display:block;height:100%}
+.meter .tint{min-height:24px;padding:1px 6px;font-size:11px}

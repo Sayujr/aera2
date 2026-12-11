@@ -19,6 +19,8 @@ export interface UIState {
   focusKey: string; // pane that binder clicks open into
   selId: string; // selected binder row
   binderOpen: boolean;
+  /** Tint kept words by where they came from. */
+  tint?: boolean;
 }
 
 /** Change channels, so a keystroke doesn't re-render the binder. */

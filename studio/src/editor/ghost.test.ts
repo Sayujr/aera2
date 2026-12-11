@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accept, ghostShown, reconcile, skipWord } from './ghost';
+import { accept, ghostShown, reconcile, skipWord, unfade, ghostFromAlt, reconcileChunk, reconcileAt } from './ghost';
 
 const G = 'The Distance a Story Travels Backwards. There is more. And more still.';
 
@@ -42,3 +42,44 @@ describe('accept', () => {
 });
 
 it('skipWord drops one word', () => expect(skipWord(' a Story')).toBe('Story'));
+
+describe('write over+', () => {
+  it('un-fades a kept letter back under the page, mid-word', () => {
+    const g1 = unfade('The Discover', 'y', 'of time');
+    expect(g1).toBe('Discovery of time');
+    expect(ghostShown('The Discover', g1)).toBe('y of time');
+    // a second Backspace inside the same word keeps the whole word faded
+    const g2 = unfade('The Discove', 'r', g1);
+    expect(g2).toBe(g1);
+    expect(ghostShown('The Discove', g2)).toBe('ry of time');
+  });
+  it('un-fading a space changes nothing under the page', () => expect(unfade('The', ' ', 'Discovery')).toBe('Discovery'));
+  it('un-fades into an empty ghost', () => expect(ghostShown('Th', unfade('Th', 'e', ''))).toBe('e'));
+  it('shows a ghost that begins with a space once', () => {
+    expect(ghostShown('The', ' cat')).toBe(' cat');
+    expect(ghostShown('The ', ' cat')).toBe('cat');
+  });
+  it('⇧Tab picks up the other version after the last two words written', () => {
+    expect(ghostFromAlt('Looking at my notes', 'Looking at my notes again, the twist matters.')).toBe('again, the twist matters.');
+  });
+  it('⇧Tab falls back to counting words', () => {
+    expect(ghostFromAlt('One two three', 'Alpha beta gamma delta epsilon')).toBe('delta epsilon');
+    expect(ghostFromAlt('', 'Alpha beta')).toBe('Alpha beta');
+  });
+  it('dictated chunks walk the ghost word by word and say which words were kept', () => {
+    const r = reconcileChunk('', 'The Distance a ', 'The Distance a Story Travels');
+    expect(r.ghost).toBe('Story Travels');
+    expect(r.kept).toEqual([
+      [0, 3],
+      [4, 12],
+      [13, 14],
+    ]);
+  });
+  it('a half-typed last word in a chunk waits', () => {
+    expect(reconcileChunk('', 'The Dis', 'The Distance').ghost).toBe('Distance');
+    expect(reconcileChunk('', 'The Distance', 'The Distance a', true).ghost).toBe('a');
+  });
+  it('reconcileAt says when later words were skipped', () => {
+    expect(reconcileAt('Story ', 'Distance a Story Travels')).toEqual({ ghost: 'Travels', k: 2 });
+  });
+});

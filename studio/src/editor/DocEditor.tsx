@@ -6,8 +6,8 @@ import { EditorState, NodeSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { store, useStore } from '../store/store';
 import { docToParas, parasToDoc } from './convert';
-import { GhostAttr, WriteOver, blockAt, blockIndexAt } from './writeOver';
-import { BINDER_MIME, dragState, editors, fadeInto, fullText, piecesFromSelection, piecesFromSlice, sendToWriter } from './registry';
+import { GhostAttr, Kept, WriteOver, blockAt, blockIndexAt } from './writeOver';
+import { BINDER_MIME, dragState, editors, fadeInto, fullText, piecesFromSelection, piecesFromSlice, rivalsFor, sendToWriter } from './registry';
 
 /** Saved editor states per pane and document, so each document keeps its own undo history. */
 const stateCache = new Map<string, Map<string, { state: EditorState; rev: number }>>();
@@ -53,6 +53,7 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
         dropcursor: { color: 'var(--acc)', width: 2 },
       }),
       GhostAttr,
+      Kept,
       WriteOver.configure({ say: m => store.say(m) }),
     ],
     content: parasToDoc(store.node(nodeId)?.paras ?? []),
@@ -86,11 +87,14 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
         if (dt && [...dt.types].includes(BINDER_MIME)) return true; // the pane opens it
         const src = dragState.view;
         if (src && src !== view) {
-          const pieces = piecesFromSlice(slice);
+          let pieces = piecesFromSlice(slice);
           if (!pieces.length) return true;
           const ed = editors.get(paneKey);
           if (!ed) return false;
           const at = dropTarget(view, event);
+          const fromPane = [...editors].find(([, e]) => e.view === src)?.[0];
+          const fromId = fromPane ? store.pane(fromPane)?.id : undefined;
+          if (fromId) pieces = rivalsFor(fromId, pieces, idRef.current);
           fadeInto(ed, pieces, at);
           store.setUI({ writeKey: paneKey, focusKey: paneKey });
           store.say('Dropped in faded. Type over it, or press Tab to accept');

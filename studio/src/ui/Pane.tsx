@@ -4,7 +4,7 @@ import { paraText, walk, wordCount } from '../model/util';
 import { ZOOMS, labelColor, store, useStore, type PaneState } from '../store/store';
 import { DocEditor, scrollToBlock } from '../editor/DocEditor';
 import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
-import { setLevel } from '../editor/writeOver';
+import { setLevel, srcHue } from '../editor/writeOver';
 
 const PAGE_EM = 38.5; // page width in em at 17px
 
@@ -120,7 +120,7 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
       </div>
       <div className={`pbody ${pane.ol && pane.mode === 'doc' ? 'withol' : ''}`}>
         {pane.mode === 'doc' && pane.ol && <Outline paneKey={pane.key} node={node} />}
-        <div className="sc" ref={scRef}>
+        <div className={`sc ${store.ui.tint ? 'tint' : ''}`} ref={scRef}>
           {pane.mode === 'doc' ? <DocEditor paneKey={pane.key} nodeId={pane.id} zoom={z} /> : <Corkboard paneKey={pane.key} node={node} zoom={z} />}
         </div>
       </div>
@@ -140,6 +140,7 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
           +
         </button>
         <span className="grow" />
+        {pane.mode === 'doc' && <Meter node={node} />}
         <WordCount node={node} />
       </div>
       <div className="over">Open here</div>
@@ -152,6 +153,54 @@ function step(z: PaneState['z'], d: number): number {
   let k = ZOOMS.indexOf(cur);
   if (k < 0) k = 1;
   return ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, k + d))];
+}
+
+const visible = (s: string) => s.replace(/\s/g, '').length;
+
+/** What I kept: characters kept from each source, new writing, and what is still faded. */
+export function keptCounts(node: BinderNode): { by: Map<string, number>; kept: number; fresh: number; faded: number } {
+  const by = new Map<string, number>();
+  let fresh = 0;
+  let faded = 0;
+  for (const p of node.paras) {
+    for (const r of p.runs) {
+      const n = visible(r.text);
+      if (r.k) by.set(r.k, (by.get(r.k) ?? 0) + n);
+      else fresh += n;
+    }
+    faded += visible(p.ghost);
+  }
+  let kept = 0;
+  for (const v of by.values()) kept += v;
+  return { by, kept, fresh, faded };
+}
+
+const srcName = (src: string) => (src === 'claude' ? 'Claude' : src === 'faded' ? 'faded text' : (store.node(src)?.title ?? 'another draft'));
+
+function Meter({ node }: { node: BinderNode }) {
+  useStore('text', 'ui');
+  const c = keptCounts(node);
+  if (!c.kept && !c.faded) return null;
+  const tot = c.kept + c.fresh + c.faded || 1;
+  const writ = c.kept + c.fresh || 1;
+  const lines = [...c.by].map(([s, n]) => `kept from ${srcName(s)}: ${n}`);
+  lines.push(`new writing: ${c.fresh}`, `still faded: ${c.faded}`, '(letters, not counting spaces)');
+  return (
+    <span className="meter" title={'What I kept\n' + lines.join('\n')}>
+      <span className="mbar" aria-hidden>
+        {[...c.by].map(([s, n]) => (
+          <i key={s} style={{ width: `${(n / tot) * 100}%`, background: `hsl(${srcHue(s)} 55% 55%)` }} />
+        ))}
+        <i style={{ width: `${(c.fresh / tot) * 100}%`, background: 'var(--acc)' }} />
+      </span>
+      <span>
+        <b>{Math.round((c.kept / writ) * 100)}%</b> kept · <b>{Math.round((c.fresh / writ) * 100)}%</b> new
+      </span>
+      <button className={`ib tint ${store.ui.tint ? 'on' : ''}`} onClick={() => store.setUI({ tint: !store.ui.tint })} title="Tint kept words by the draft they came from">
+        Tint
+      </button>
+    </span>
+  );
 }
 
 function WordCount({ node }: { node: BinderNode }) {

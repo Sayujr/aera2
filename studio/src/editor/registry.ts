@@ -5,6 +5,9 @@ import type { EditorView } from '@tiptap/pm/view';
 import { store } from '../store/store';
 import { cleanGhost } from './ghost';
 import { blockAt, currentBlock } from './writeOver';
+import { similarity, SAME_PARA } from './diff';
+import type { Alt } from '../model/types';
+import { paraText } from '../model/util';
 
 /** Live editors by pane key. */
 export const editors = new Map<string, Editor>();
@@ -18,6 +21,38 @@ export const CARD_MIME = 'application/x-review-studio-card';
 export interface Piece {
   g: string;
   l: number;
+  /** Versions of this paragraph for ⇧Tab; the first is what `g` came from. */
+  alts?: Alt[];
+}
+
+/**
+ * Other versions of a paragraph: the matching paragraph in each sibling draft of the
+ * document it came from (drafts 1, 2 and 2-1 of the same review, say).
+ */
+export function rivalsFor(srcId: string, pieces: Piece[], skipId?: string): Piece[] {
+  const src = store.node(srcId);
+  if (!src) return pieces;
+  const sibs = store.siblings(srcId).filter(n => n.kind === 'doc' && n.id !== srcId && n.id !== skipId && !n.file);
+  return pieces.map(pc => {
+    const alts: Alt[] = [{ src: srcId, label: src.title, text: pc.g }];
+    if (pc.g.split(/\s+/).length >= 4) {
+      for (const d of sibs) {
+        let best = '';
+        let bs = SAME_PARA;
+        for (const p of d.paras) {
+          const t = cleanGhost(paraText(p) + ' ' + p.ghost);
+          if (!t || t === pc.g) continue;
+          const sc = similarity(pc.g, t);
+          if (sc > bs) {
+            bs = sc;
+            best = t;
+          }
+        }
+        if (best && !alts.some(a => a.text === best)) alts.push({ src: d.id, label: d.title, text: best });
+      }
+    }
+    return { ...pc, alts };
+  });
 }
 
 /** Text of a block, written and faded together (what a sent paragraph should fade in as). */
@@ -80,9 +115,10 @@ export function fadeInto(editor: Editor, pieces: Piece[], at?: { index: number; 
   if (!pieces.length) return;
   const { state, view } = editor;
   const { schema } = state;
-  const nodes = pieces.map(p =>
-    p.l > 0 ? schema.nodes.heading.create({ level: Math.min(3, p.l), ghost: p.g }) : schema.nodes.paragraph.create({ ghost: p.g }),
-  );
+  const nodes = pieces.map(p => {
+    const alts = p.alts?.length ? { galts: p.alts, gi: 0 } : {};
+    return p.l > 0 ? schema.nodes.heading.create({ level: Math.min(3, p.l), ghost: p.g, ...alts }) : schema.nodes.paragraph.create({ ghost: p.g, ...alts });
+  });
   const b = at ? blockAt(state.doc, at.index) : currentBlock(state);
   const tr = state.tr;
   let insertAt: number;
@@ -118,7 +154,8 @@ export function sendToWriter(fromKey: string, pieces: Piece[]): void {
   }
   const ed = editors.get(w);
   if (!ed) return;
-  fadeInto(ed, pieces);
+  const from = store.pane(fromKey)?.id;
+  fadeInto(ed, from ? rivalsFor(from, pieces, pn.id) : pieces);
   store.setUI({ writeKey: w, focusKey: w });
   store.say('Faded in. Type over it, or press Tab to accept');
 }
@@ -129,9 +166,9 @@ export function clearFaded(editor: Editor): void {
   const tr = state.tr;
   const kill: { from: number; to: number }[] = [];
   state.doc.forEach((n, pos) => {
-    if (!n.attrs.ghost) return;
+    if (!n.attrs.ghost && !n.attrs.galts) return;
     if (!n.textContent) kill.push({ from: pos, to: pos + n.nodeSize });
-    else tr.setNodeAttribute(pos, 'ghost', '');
+    else tr.setNodeAttribute(pos, 'ghost', '').setNodeAttribute(pos, 'galts', null).setNodeAttribute(pos, 'gi', 0);
   });
   for (const k of kill.reverse()) tr.delete(tr.mapping.map(k.from), tr.mapping.map(k.to));
   if (tr.doc.childCount === 0) tr.insert(0, state.schema.nodes.paragraph.create());

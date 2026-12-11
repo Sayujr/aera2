@@ -12,15 +12,17 @@ export function parasToDoc(paras: Para[]): JSONContent {
       const content: JSONContent[] = p.runs
         .filter(r => r.text)
         .map(r => {
-          const marks: { type: string }[] = [];
+          const marks: { type: string; attrs?: Record<string, string> }[] = [];
           if (r.b) marks.push({ type: 'bold' });
           if (r.i) marks.push({ type: 'italic' });
+          if (r.k) marks.push({ type: 'kept', attrs: { src: r.k } });
           return marks.length ? { type: 'text', text: r.text, marks } : { type: 'text', text: r.text };
         });
+      const alts = p.alts?.length ? { galts: p.alts, gi: p.ai ?? 0 } : {};
       const node: JSONContent =
         p.level > 0
-          ? { type: 'heading', attrs: { level: p.level, ghost: p.ghost || '' } }
-          : { type: 'paragraph', attrs: { ghost: p.ghost || '' } };
+          ? { type: 'heading', attrs: { level: p.level, ghost: p.ghost || '', ...alts } }
+          : { type: 'paragraph', attrs: { ghost: p.ghost || '', ...alts } };
       if (content.length) node.content = content;
       return node;
     }),
@@ -35,13 +37,21 @@ export function blockToPara(b: PMNode): Para {
       const r: Run = { text: child.text || '' };
       if (child.marks.some(m => m.type.name === 'italic')) r.i = true;
       if (child.marks.some(m => m.type.name === 'bold')) r.b = true;
+      const k = child.marks.find(m => m.type.name === 'kept');
+      if (k?.attrs.src) r.k = String(k.attrs.src);
       runs.push(r);
     } else if (child.type.name === 'hardBreak') {
       runs.push({ text: ' ' });
     }
   });
   const level = (b.type.name === 'heading' ? Math.min(3, Math.max(1, Number(b.attrs.level) || 1)) : 0) as Level;
-  return { runs: normalizeRuns(runs), level, ghost: String(b.attrs.ghost || '') };
+  const para: Para = { runs: normalizeRuns(runs, true), level, ghost: String(b.attrs.ghost || '') };
+  const alts = b.attrs.galts as Para['alts'] | null;
+  if (alts?.length) {
+    para.alts = alts;
+    para.ai = Number(b.attrs.gi) || 0;
+  }
+  return para;
 }
 
 /** ProseMirror document → model paragraphs. */
