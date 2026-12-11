@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { del, get, set } from 'idb-keyval';
+import { del, get, set } from './kv';
 import type { BinderNode, BookInfo, NodeKind, Para, Project, ProjectKind, ProjectMeta } from '../model/types';
 import { cloneFresh, findNode, makeNode, nowIso, paraText, plainPara, walk, wordCount } from '../model/util';
 import { sampleOpenIds, sampleProject } from '../model/sample';
@@ -83,6 +83,7 @@ class Store {
   syncId = '';
   private bound: Project | null = null;
   msgAction: { label: string; run: () => void } | null = null;
+  loadFailed = false;
   private undoStack: TreeSnap[] = [];
   private redoStack: TreeSnap[] = [];
   private counters: Record<Channel, number> = { tree: 0, ui: 0, text: 0, lib: 0 };
@@ -114,8 +115,11 @@ class Store {
       if (!ok) await this.open(lib[0].id);
     } catch (e) {
       console.error('Could not open the library', e);
+      // Don't let a stand-in project overwrite what is stored and couldn't be read.
+      this.loadFailed = true;
       this.project = sampleProject();
       this.resetLayout();
+      this.say('Your writing couldn’t be read just now. Nothing will be saved until it can: reload to try again');
     }
     this.ready = true;
     this.emit('tree', 'ui', 'text', 'lib');
@@ -316,6 +320,7 @@ class Store {
   }
   async saveNow(): Promise<void> {
     clearTimeout(this.saveT);
+    if (this.loadFailed) return;
     this.project.modified = nowIso();
     try {
       const p = this.project;

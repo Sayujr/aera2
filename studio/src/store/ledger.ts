@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { get, set } from 'idb-keyval';
+import { get, set } from './kv';
 import type { LedgerBook, Para, Project, ReadStatus, Run } from '../model/types';
 import { nowIso, normalizeRuns, plainPara, uuid } from '../model/util';
 import { newProject } from '../model/kinds';

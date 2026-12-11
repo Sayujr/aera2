@@ -6,6 +6,7 @@ import { BINDER_MIME, CARD_MIME } from '../editor/registry';
 import { markdownToParas } from '../export/markdown';
 import { openMenu, type MenuItem } from './Menu';
 import { openDialog } from './dialogs';
+import { addPdf } from '../pdf/add';
 
 type DropWhere = 'before' | 'after' | 'in';
 
@@ -77,6 +78,11 @@ export function Binder() {
     e.stopPropagation();
     const where = whereFor(e, n);
     setDrop(null);
+    const pdfs = [...e.dataTransfer.files].filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
+    if (pdfs.length) {
+      for (const f of pdfs) void addPdf(f, n.kind === 'folder' ? n.id : undefined);
+      return;
+    }
     const id = e.dataTransfer.getData(BINDER_MIME) || e.dataTransfer.getData(CARD_MIME);
     if (id) {
       store.moveNode(id, n.id, where);
@@ -117,7 +123,7 @@ export function Binder() {
 
   function row(n: BinderNode, depth: number, pinnedRow = false) {
     const kids = n.children.length;
-    const ic = n.kind === 'folder' || n.special ? 'f' : kids ? 'st' : '';
+    const ic = n.kind === 'folder' || n.special ? 'f' : n.file ? 'pdf' : kids ? 'st' : '';
     const sel = n.id === store.ui.selId;
     const dz = drop && drop.id === n.id && !pinnedRow ? 'd-' + drop.where : '';
     return (
@@ -234,6 +240,10 @@ export function Binder() {
         <button className="ib" onClick={() => store.addNode('folder', store.ui.selId)} title="New folder">
           + Folder
         </button>
+        <label className="ib" title="Add a PDF to read, quote and fade from">
+          + PDF
+          <input type="file" accept="application/pdf,.pdf" hidden multiple onChange={e => [...(e.target.files ?? [])].forEach(f => void addPdf(f))} />
+        </label>
         <span className="grow" />
         <button className="ib" onClick={() => store.undoTree()} disabled={!store.canUndoTree()} title={store.canUndoTree() ? `Undo ${store.canUndoTree()} (⌘Z in the binder)` : 'Nothing to undo in the binder'} aria-label="Undo binder change">
           ↶

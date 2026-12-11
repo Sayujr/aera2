@@ -40,6 +40,8 @@ export interface FileRef {
   /** How to cite it in the faded text, e.g. "Kermode 1967". */
   cite: string;
   highlights: Highlight[];
+  /** The printed page number of the PDF's first page, for citing. */
+  firstPage?: number;
 }
 export interface Highlight {
   id: string;

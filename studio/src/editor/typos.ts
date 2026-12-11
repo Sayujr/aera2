@@ -6,7 +6,7 @@
  * and remembers the word.
  */
 
-import { get, set } from 'idb-keyval';
+import { get, set } from '../store/kv';
 
 const TIER_WEIGHT: Record<string, number> = { '10': 1, '20': 0.5, '35': 0.15, '40': 0.06, '50': 0.02 };
 

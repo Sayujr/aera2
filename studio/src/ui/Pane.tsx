@@ -3,6 +3,7 @@ import type { BinderNode } from '../model/types';
 import { paraText, walk, wordCount } from '../model/util';
 import { ZOOMS, labelColor, store, useStore, type PaneState } from '../store/store';
 import { DocEditor, scrollToBlock } from '../editor/DocEditor';
+import { PdfView } from '../pdf/PdfView';
 import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
 import { setLevel, srcHue } from '../editor/writeOver';
 
@@ -79,7 +80,7 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
             Cards
           </button>
         </span>
-        {pane.mode === 'doc' && (
+        {pane.mode === 'doc' && !node.file && (
           <>
             <button className={`ib ${pane.ol ? 'on' : ''}`} onClick={() => store.patchPane(pane.key, { ol: !pane.ol })} title="Headings outline">
               Outline
@@ -121,7 +122,13 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
       <div className={`pbody ${pane.ol && pane.mode === 'doc' ? 'withol' : ''}`}>
         {pane.mode === 'doc' && pane.ol && <Outline paneKey={pane.key} node={node} />}
         <div className={`sc ${store.ui.tint ? 'tint' : ''}`} ref={scRef}>
-          {pane.mode === 'doc' ? <DocEditor paneKey={pane.key} nodeId={pane.id} zoom={z} /> : <Corkboard paneKey={pane.key} node={node} zoom={z} />}
+          {pane.mode === 'doc' && node.file ? (
+            <PdfView paneKey={pane.key} node={node} zoom={z} />
+          ) : pane.mode === 'doc' ? (
+            <DocEditor paneKey={pane.key} nodeId={pane.id} zoom={z} />
+          ) : (
+            <Corkboard paneKey={pane.key} node={node} zoom={z} />
+          )}
         </div>
       </div>
       <div className="pf">
@@ -140,8 +147,8 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
           +
         </button>
         <span className="grow" />
-        {pane.mode === 'doc' && <Meter node={node} />}
-        <WordCount node={node} />
+        {pane.mode === 'doc' && !node.file && <Meter node={node} />}
+        {!node.file && <WordCount node={node} />}
       </div>
       <div className="over">Open here</div>
     </section>
