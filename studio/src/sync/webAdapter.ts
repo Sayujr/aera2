@@ -28,7 +28,7 @@ export interface FsDirHandle extends FsHandle {
 }
 type ShowDirectoryPicker = (o?: { id?: string; mode?: 'read' | 'readwrite'; startIn?: string }) => Promise<FsDirHandle>;
 
-export type FolderPurpose = 'mirror' | 'backup';
+export type FolderPurpose = 'mirror' | 'backup' | 'library';
 /** 'none' = no folder chosen yet for this purpose. */
 export type FolderStatus = 'granted' | 'prompt' | 'denied' | 'unsupported' | 'none';
 

@@ -3,7 +3,7 @@
 
 import { joinPath, toBytes, type FolderAdapter, type FolderEntry } from './adapter';
 
-export type TauriFolderPurpose = 'mirror' | 'backup';
+export type TauriFolderPurpose = 'mirror' | 'backup' | 'library';
 
 export const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 

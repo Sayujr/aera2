@@ -183,7 +183,7 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
       {claude && !dfs?.fs && (
         <p className="note">
           claude.ai can’t save files from a web page. To save a .scriv, Word or Markdown file, open Escritoire as a desktop app
-          {inst === 'available' || inst === 'installed' ? ' (button below)' : ' (Install as app, from the Claude desktop app)'}, or move the project to the Mac app or the browser version (Projects → Move between versions). Copying works here.
+          {inst === 'available' || inst === 'installed' ? ' (button below)' : ' (Install as app, from the Claude desktop app)'}, or move the project to the Mac app or the browser version (Projects → Sync between versions). Copying works here.
         </p>
       )}
       {busy && <p className="note">{busy}</p>}

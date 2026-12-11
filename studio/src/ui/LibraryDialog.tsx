@@ -34,7 +34,7 @@ export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects'
             ['projects', 'Projects'],
             ['new', '+ New project'],
             ['ledger', 'Reading ledger'],
-            ['move', 'Move between versions'],
+            ['move', 'Sync between versions'],
           ] as const
         ).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>

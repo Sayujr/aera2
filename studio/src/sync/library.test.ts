@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { createMemoryAdapter } from './memoryAdapter';
+import { emptyState, syncLibrary, type LibraryHost, type LibraryState } from './library';
+import { sampleProject } from './testFixtures';
+import type { Project } from '../model/types';
+import { plainPara } from '../model/util';
+import { metaOf } from '../store/store';
+
+let clock = 0;
+const tick = () => new Date(1_700_000_000_000 + ++clock * 1000).toISOString();
+
+/** One "computer": its own projects, files and sync state. */
+function machine(name: string) {
+  const projects = new Map<string, Project>();
+  const blobs = new Map<string, Uint8Array>();
+  const state: LibraryState = emptyState();
+  const host: LibraryHost = {
+    device: name,
+    list: () => [...projects.values()].map(p => metaOf(p)),
+    load: async id => (projects.has(id) ? structuredClone(projects.get(id)!) : null),
+    flush: async () => {},
+    add: async p => void projects.set(p.id, { ...structuredClone(p), modified: tick() }),
+    update: async p => void projects.set(p.id, { ...structuredClone(p), modified: tick() }),
+    remove: async id => projects.delete(id),
+    fileBytes: async k => (blobs.has(k) ? (blobs.get(k)!.slice().buffer as ArrayBuffer) : null),
+    putFile: async d => {
+      const k = name + ':blob:' + blobs.size;
+      blobs.set(k, d);
+      return k;
+    },
+  };
+  const edit = (id: string, text: string) => {
+    const p = projects.get(id)!;
+    p.root[0].paras = [plainPara(text)];
+    p.modified = tick();
+  };
+  return { projects, blobs, state, host, edit, sync: (a: ReturnType<typeof createMemoryAdapter>) => syncLibrary(a, host, state) };
+}
+
+const newProject = (name: string): Project => ({ ...sampleProject(), id: crypto.randomUUID(), name, modified: tick() });
+
+describe('shared library folder', () => {
+  it('carries projects, edits and PDFs between two computers', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const web = machine('Chrome');
+    const p = newProject('Middlemarch');
+    mac.blobs.set('mac:pdf1', new Uint8Array([37, 80, 68, 70]));
+    p.root[1].children.push({ ...p.root[0], id: 'pdfnode', title: 'Source.pdf', children: [], file: { type: 'pdf', key: 'mac:pdf1', name: 'Source.pdf', cite: 'X 2000', highlights: [] } });
+    mac.projects.set(p.id, p);
+
+    let r = await mac.sync(folder);
+    expect(r.wrote).toEqual(['Middlemarch']);
+    expect(folder.paths().some(x => x.startsWith('pdfs/'))).toBe(true);
+
+    r = await web.sync(folder);
+    expect(r.added).toEqual(['Middlemarch']);
+    const there = web.projects.get(p.id)!;
+    const key = there.root[1].children.at(-1)!.file!.key;
+    expect([...web.blobs.get(key)!]).toEqual([37, 80, 68, 70]);
+
+    // Nothing to do the second time.
+    r = await web.sync(folder);
+    expect(r.wrote.length + r.took.length + r.added.length).toBe(0);
+
+    web.edit(p.id, 'written in Chrome');
+    expect((await web.sync(folder)).wrote).toEqual(['Middlemarch']);
+    expect((await mac.sync(folder)).took).toEqual(['Middlemarch']);
+    expect(mac.projects.get(p.id)!.root[0].paras[0].runs[0].text).toBe('written in Chrome');
+    // The PDF keeps the Mac's own key.
+    expect(mac.projects.get(p.id)!.root[1].children.at(-1)!.file!.key).toBe('mac:pdf1');
+  });
+
+  it('keeps both when the same project changed in two places', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const web = machine('Chrome');
+    const p = newProject('Essay');
+    mac.projects.set(p.id, p);
+    await mac.sync(folder);
+    await web.sync(folder);
+    mac.edit(p.id, 'mac words');
+    web.edit(p.id, 'chrome words');
+    await mac.sync(folder);
+    const r = await web.sync(folder);
+    expect(r.conflicts).toEqual(['Essay']);
+    const names = [...web.projects.values()].map(x => x.name).sort();
+    expect(names[0]).toBe('Essay');
+    expect(names[1]).toMatch(/^Essay \(conflict copy from Mac app/);
+    expect(web.projects.get(p.id)!.root[0].paras[0].runs[0].text).toBe('chrome words');
+    // The Mac then takes Chrome's version and the copy.
+    const r2 = await mac.sync(folder);
+    expect(r2.took).toEqual(['Essay']);
+    expect(r2.added.length).toBe(1);
+  });
+
+  it('a delete travels, but never destroys the file', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const web = machine('Chrome');
+    const p = newProject('Old draft');
+    mac.projects.set(p.id, p);
+    await mac.sync(folder);
+    await web.sync(folder);
+    web.projects.delete(p.id);
+    const r = await web.sync(folder);
+    expect(r.movedAway).toEqual(['Old draft']);
+    expect(folder.paths()).toContain(`removed/${p.id}.escritoire`);
+    expect((await mac.sync(folder)).deletedHere).toEqual(['Old draft']);
+    expect(mac.projects.has(p.id)).toBe(false);
+  });
+
+  it('a project changed here comes back if another version deleted it', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const web = machine('Chrome');
+    const p = newProject('Keep me');
+    mac.projects.set(p.id, p);
+    await mac.sync(folder);
+    await web.sync(folder);
+    web.projects.delete(p.id);
+    await web.sync(folder);
+    mac.edit(p.id, 'still working on it');
+    const r = await mac.sync(folder);
+    expect(r.wrote).toEqual(['Keep me']);
+    expect((await web.sync(folder)).added).toEqual(['Keep me']);
+  });
+
+  it('a project already on both sides and the same is not duplicated', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const web = machine('Chrome');
+    const p = newProject('Same');
+    mac.projects.set(p.id, structuredClone(p));
+    web.projects.set(p.id, structuredClone(p));
+    await mac.sync(folder);
+    const r = await web.sync(folder);
+    expect(r.conflicts.length + r.added.length).toBe(0);
+    expect(web.projects.size).toBe(1);
+  });
+});

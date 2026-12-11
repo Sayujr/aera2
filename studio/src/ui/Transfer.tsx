@@ -5,6 +5,7 @@ import { bundleFile, bundleProject, bundleText, existing, FILE_EXT, importBundle
 import { walk } from '../model/util';
 import { saveBytes } from './files';
 import { closeDialog } from './dialogs';
+import { LibraryFolderPanel } from './LibraryFolder';
 
 type Bundle = Awaited<ReturnType<typeof readBundle>>;
 const CLIP_MAX = 15 * 1024 * 1024; // PDFs on the clipboard, in bytes
@@ -34,7 +35,7 @@ export function Transfer() {
       const b = await bundleProject(id, pdfs ? CLIP_MAX : 0);
       text = await bundleText(b);
       const left = b.skipped.length ? ` ${b.skipped.length} PDF${b.skipped.length > 1 ? 's were' : ' was'} left out${pdfs ? ' (too big for the clipboard: save a project file instead)' : ''}.` : '';
-      setOut(`Copied “${b.project.name}” (${mb(text.length)}).${left} Now open the other version, choose Projects → Move between versions, and paste it under “Bring a project in”.`);
+      setOut(`Copied “${b.project.name}” (${mb(text.length)}).${left} Now open the other version, choose Projects → Sync between versions, and paste it under “Bring a project in”.`);
       return new Blob([text], { type: 'text/plain' });
     })();
     try {
@@ -57,7 +58,7 @@ export function Transfer() {
       const b = await bundleProject(id, pdfs ? FILE_MAX : 0);
       const name = b.project.name.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) + FILE_EXT;
       const where = await saveBytes(name, await bundleFile(b).text(), 'application/json');
-      if (where) setOut(`Saved ${where}. Open the other version, choose Projects → Move between versions, and choose this file.`);
+      if (where) setOut(`Saved ${where}. Open the other version, choose Projects → Sync between versions, and choose this file.`);
     } catch (e) {
       setOut((e as Error).message);
     }
@@ -97,10 +98,11 @@ export function Transfer() {
   return (
     <div className="transfer">
       <p className="hint">
-        Each version of Escritoire (the Mac app, the browser, the phone and claude.ai) keeps its own copy of your writing. To work on a project somewhere else, copy it out here and bring it in there; when you are done, bring it back the same way. Everything comes along: binder, notes, faded text, versions, highlights and, if you like, the PDFs.
+        Each version of Escritoire (the Mac app, Chrome, the phone and claude.ai) keeps its own copy of your writing. A shared library folder keeps them in step by itself; where a version can’t reach the folder, move a project by hand.
       </p>
+      <LibraryFolderPanel />
       <section>
-        <h3>Take a project to another version</h3>
+        <h3>Or move a project by hand: take it to another version</h3>
         <div className="row2">
           <select value={id} onChange={e => setId(e.target.value)} aria-label="Project to copy" style={{ flex: 1 }}>
             {store.library.map(m => (

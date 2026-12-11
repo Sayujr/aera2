@@ -13,6 +13,7 @@ interface DFs {
   mkdir(path: string, o?: { recursive?: boolean }): Promise<void>;
   exists(path: string): Promise<boolean>;
   stat(path: string): Promise<{ size: number; mtimeMs: number; isDirectory: boolean }>;
+  rm(path: string, o?: { recursive?: boolean; force?: boolean }): Promise<void>;
 }
 interface Desktop {
   fs?: DFs;
@@ -38,7 +39,17 @@ export function desktopFolder(fs: DFs, base: string): FolderAdapter {
     label: base,
     async list(dir) {
       const es = await fs.readdir(abs(dir)).catch(() => []);
-      return es.map((e): FolderEntry => ({ name: e.name, kind: e.isDirectory ? 'dir' : 'file' }));
+      return Promise.all(
+        es.map(async (e): Promise<FolderEntry> => {
+          if (e.isDirectory) return { name: e.name, kind: 'dir' };
+          const st = await fs.stat(abs(dir ? `${dir}/${e.name}` : e.name)).catch(() => null);
+          return { name: e.name, kind: 'file', modified: st?.mtimeMs, size: st?.size };
+        }),
+      );
+    },
+    async stat(p) {
+      const st = await fs.stat(abs(p)).catch(() => null);
+      return st ? { name: p.split('/').pop()!, kind: st.isDirectory ? 'dir' : 'file', modified: st.mtimeMs, size: st.size } : null;
     },
     read: p => fs.readFile(abs(p)),
     async write(p, data) {
@@ -47,9 +58,16 @@ export function desktopFolder(fs: DFs, base: string): FolderAdapter {
       if (dir) await fs.mkdir(dir, { recursive: true });
       await fs.writeFile(full, toBytes(data));
     },
-    async remove() {
-      throw new Error('Not used for exports');
+    async remove(p) {
+      await fs.rm(abs(p), { recursive: true, force: true });
     },
     exists: p => fs.exists(abs(p)),
   };
+}
+
+/** Google Drive folders on this Mac (Google Drive for desktop), as places for the library. */
+export async function googleDriveFolders(fs: DFs): Promise<string[]> {
+  const base = '~/Library/CloudStorage';
+  const es = await fs.readdir(base).catch(() => []);
+  return es.filter(e => e.isDirectory && e.name.startsWith('GoogleDrive')).map(e => `${base}/${e.name}/My Drive/Escritoire Library`);
 }

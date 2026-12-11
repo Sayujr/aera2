@@ -1,14 +1,21 @@
-# Review Studio
+# Escritoire
 
 A Scrivener-style writing studio built around **write-over**: an older draft lies faded in
-the page and you type over it. One codebase runs as:
+the page and you type over it.
+
+**The full guide, with an FAQ, is [docs/GUIDE.md](docs/GUIDE.md)**; it is also inside the app (the **?** button, or F1).
+
+One codebase runs as:
 
 - **Web app**: `npm run dev`, then open http://localhost:5173 in Chrome.
 - **Mac app (.dmg)**: built by GitHub Actions (`.github/workflows/studio-mac-app.yml`) on
   every push that changes `studio/`. Download the .dmg from the repository's **Releases**
   page (`aarch64` = Apple Silicon, `x64` = Intel). It isn't notarised yet: the first time,
   right-click the app in Applications and choose **Open**.
-- **Phone**: open the hosted web app in Safari, then Share → **Add to Home Screen**.
+- **Phone (Android)**: open the hosted web app in Chrome, then ⋮ → **Install app** (once the web app has its address).
+- **claude.ai**: https://claude.ai/artifact/SuxJvHvF99RaLeah4Qaa5R, with Claude, dictation and storage built in. Rebuild it with `npm run build:claude` and publish `dist-claude/`.
+
+The versions share projects through a **shared library folder** (for example in Google Drive), or by hand with Copy project: see the guide.
 
 ## Writing over a draft
 
@@ -59,7 +66,7 @@ document's children as index cards; **Outline** lists the headings in the docume
 | `src/ui` | Binder, panes, corkboard, outline and dialogs. |
 | `src/store` | App state, saved to IndexedDB. |
 | `src/export` | Scrivener, RTF, Markdown, HTML, DOCX and zip writers. |
-| `src/sync` | Folder adapters (web, Mac, memory), the two-way mirror and backups. |
+| `src/sync` | Folder adapters (web, Mac, memory), the shared library folder (`library.ts`), the two-way mirror and backups. |
 | `src/drive` | Google Drive sign-in, upload and the three send modes. |
 | `src-tauri` | Mac app shell. |
 

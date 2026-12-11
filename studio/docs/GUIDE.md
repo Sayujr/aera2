@@ -1,0 +1,314 @@
+# Escritoire guide
+
+## Start here {#start}
+
+Escritoire is a writing studio built around one idea: **you write over a draft**. A source sits faded in the page (an old draft, your notes, a quotation, Claude's suggestion) and you type over it, taking a word, a sentence or a paragraph at a time with Tab. Everything you take is still typed by you, so the finished text is yours.
+
+Around that sit a Scrivener-style binder, several panes side by side, projects of different kinds (reviews, papers, a dissertation, books), a PDF reader that sends quotations into your draft with the citation, a typo fixer that learns your slips, dictation, and Claude.
+
+### The versions
+
+Escritoire is one app in four places. They look and work the same; what differs is what each place allows.
+
+| Version | Best for | Can't do |
+| --- | --- | --- |
+| **Mac app** | Everyday writing. Saves Scrivener files straight to a folder; works offline. | Ask Claude directly (it copies your text to claude.ai instead) |
+| **Chrome on a computer** | The same, on any computer, nothing to install | Remembering a folder across restarts without one click |
+| **Phone (Chrome on Android)** | Reading, small edits, dictating | Reaching a folder on your computer |
+| **claude.ai** | Asking Claude in one click; quick edits from anywhere you have Claude | Saving files in a browser tab (installed as a desktop app it can) |
+
+The Mac app is built automatically: download the newest .dmg from the repository's Releases page (aarch64 for Apple Silicon, x64 for Intel). The first time, right-click it in Applications and choose **Open**. The claude.ai version is linked from the **↗ claude.ai** button in the top bar.
+
+### Keeping them in step
+
+Each version keeps its own copy of your writing. To have the same projects everywhere, set up a **shared library folder** in Google Drive (see *Shared library folder*). Where a version can't reach the folder (a claude.ai browser tab, the phone), move a project by hand with **Copy project** (see *Moving a project by hand*).
+
+## The writing screen {#screen}
+
+- **Top bar**, left to right: show or hide the binder, the project (click to switch or start one), undo and redo, one, two or three panes, **Swap panes**, then dictation 🎤, **✦ Claude**, **Merge…**, **Typos**, **Clear faded**, **Copy draft**, and Export, Drive and Sync. **?** opens this guide.
+- **Binder** on the left: the project's documents and folders.
+- **Panes**: each shows one document, with its own toolbar (document, Text or Cards, Outline, Style, and where faded text lands) and its own footer (zoom, word count, faded count, and in the writing pane the *What I kept* meter).
+- **Status bar** at the bottom: the main keys, and messages, sometimes with an **Undo** button.
+
+## Writing over a draft {#write-over}
+
+Faded text is a suggestion lying under the page. It is never part of your writing until you take it.
+
+| Key | Does |
+| --- | --- |
+| `Tab` | take the next faded word |
+| `Tab` `Tab` | take the rest of the sentence |
+| `Tab` `Tab` `Tab` | take the rest of the paragraph |
+| `⇧Tab` | show the next version of this paragraph, when there is more than one |
+| `Esc` | drop the faded text in this paragraph |
+| `⌥→` | skip one faded word |
+| `Backspace` at the end of what you took | give the last character back to the faded text |
+| `Enter` at the end of a line | break the paragraph; the rest of the faded text moves down |
+
+Typing the same words as the faded text counts as taking them, so you can also just type along.
+
+### Getting faded text into a pane
+
+One pane is marked **Fades land here**. Make any pane that pane with **Send fades here** in its toolbar. Then:
+
+- **⌥-click a paragraph** in another pane to fade it over into that pane;
+- **select text** and choose **Fade into writing pane →**;
+- **drag** a paragraph's ⠿ handle, or any selection, into another pane; it arrives faded.
+
+### Versions of a paragraph
+
+When the same paragraph exists in more than one document (two drafts, or your draft and Claude's), the faded text carries all of them. A small chip such as *1/2 · Draft 2* shows which one you see; `⇧Tab` moves to the next.
+
+### What I kept
+
+The meter in the writing pane's footer shows how much of the page came from faded text you took and how much is new. **Tint** colours the words you took by the document they came from. It is there to show you how far you have made a text your own.
+
+### Clear faded and Copy draft
+
+**Clear faded** removes all faded text left in the writing pane. **Copy draft** copies only what you have written, without any faded text.
+
+## Panes, zoom and views {#panes}
+
+- **1, 2 or 3 panes** from the top bar; **Swap panes** swaps the outer two.
+- **Zoom** each pane on its own with −, the percentage, + and **Fit**. On a phone or trackpad, pinch.
+- **Text** shows the document; **Cards** shows the items inside a folder or document as index cards you can reorder.
+- **Outline** lists the headings in the document; click one to go there.
+- **Style** sets the paragraph style: body or heading 1–3 (`⌘⌥1`–`⌘⌥3`, `⌘⌥0` for body). Typing `#`, `##` or `###` and a space also makes a heading.
+- Undo and redo work per document.
+
+## The binder {#binder}
+
+- **Click** an item to open it in the focused pane; **drag** it onto any pane to open it there.
+- Items nest without limit. Drag one before, after or into another.
+- **Double-click** or `F2` to rename. Right-click for more: new document or folder here, rename, duplicate, label, export, send to Google Drive, move to Trash.
+- **☆** on a row pins it; pinned items are listed at the top of the binder.
+- **Trash** keeps deleted items until you empty it.
+- **⌘Z** while the binder has focus undoes binder changes (moving, renaming, deleting); the **↶** button at the foot of the binder does the same.
+- **+ PDF** adds a PDF to Research; you can also drop PDFs onto the binder.
+
+## Projects and kinds {#projects}
+
+Click the project name in the top bar (or `⇧⌘O`) to open **Projects**.
+
+- **Projects**: search, filter by kind, open. The **⋯** menu renames, copies to another version, keeps a project in the synced Markdown folder, or deletes it.
+- **+ New project**: choose a kind. Each starts with a template that suits it: book review, academic paper, dissertation, three-paper dissertation, edited-volume chapter, long-form book, children's book, or other writing.
+- **Reading ledger**: your books (see *Book reviews*).
+- **Sync between versions**: the shared library folder and moving projects by hand.
+
+## Book reviews and the reading ledger {#reviews}
+
+A review project holds the book's details (title, author, edition, date read, rating), a review template, prompts to get you started, a quote bank and a page of useful language.
+
+The **Reading ledger** lists your books with their status (want to read, reading, read, abandoned), date and rating. **Import from Goodreads** takes the CSV from Goodreads' *Import and export* page; it can also turn every review you wrote there into a review project. Books already in the ledger are not added twice. From any book, **Write review** starts a review project, or **Open review** opens it.
+
+## Reading PDFs {#pdf}
+
+Add a PDF with **+ PDF** in the binder, or drop it on the binder. It opens in a reading pane.
+
+- **Cite as** sets how quotations are cited, for example *Kermode 1967*; **first page is p.** sets the printed page number of the PDF's first page so citations match the book.
+- **Select text** and a small bar appears:
+  - **Fade into draft →** puts the passage faded into the writing pane with the citation and page, for example *(Kermode 1967, p. 42)*;
+  - **Quote bank** and **Useful language** add it to those pages in Research;
+  - **Highlight** marks it. Double-click a highlight to remove it.
+- Text taken from a PDF is cleaned on the way: hyphens at line ends joined, broken lines mended, footnote numbers dropped. **Clean text** chooses which of these happen.
+
+## The typo fixer {#typos}
+
+With **Typos** on, a misspelt word is corrected as you type the space or punctuation after it, and flashes briefly. **Backspace** straight after puts your word back, and the fixer remembers to leave it alone. It knows common slips (*teh*, *adn*, *taht*) and learns yours: from words you keep, and from typos Claude corrects for you. Your project's own names and terms are left alone.
+
+## Dictation {#dictation}
+
+Click 🎤 and speak; your words appear at the cursor, and the button shows what it has heard so far. Click again to stop. On claude.ai this uses Claude's own dictation; in Chrome, Chrome's speech recognition. It works with write-over: dictated words that match the faded text count as taken.
+
+## Working with Claude {#claude}
+
+**✦ Claude** (or `⇧⌘T` for typos) sends the document, or your selection, with a request:
+
+- **Fix typos only**: spelling and typing slips, nothing else;
+- **Tighten**: cut padding and repetition, keep your voice;
+- **What's unclear?**: a list of unclear places, without rewriting;
+- **My own request**.
+
+Claude's answer never replaces your words. It comes back as:
+
+- **Open in merge view**: compare it with yours paragraph by paragraph and choose;
+- **Add as ⇧Tab versions**: each paragraph's alternative lies under yours, and `⇧Tab` shows it;
+- **Add to notes**: for *What's unclear?*.
+
+**On claude.ai** the answer arrives directly and counts against your Claude plan. **Elsewhere** Escritoire copies the request, opens claude.ai, and you paste Claude's answer back with **Paste Claude's answer**.
+
+## Merge view {#merge}
+
+**Merge…** compares two documents (or yours and Claude's) paragraph by paragraph, with the words that differ marked.
+
+| Key | Does |
+| --- | --- |
+| `↑` `↓` (or `k` `j`) | previous, next paragraph |
+| `←` | take the left one |
+| `→` | take the right one |
+| `B` | take both |
+| `X` or `Delete` | take neither |
+
+**Write over the merge** puts the result faded in the writing pane, with the other version of each paragraph under `⇧Tab`, so you still type the final text. **Save as document** keeps the result as it is; it isn't offered when one side is Claude's.
+
+## Shared library folder {#library}
+
+The shared library folder keeps your projects the same in every version that can reach it: the Mac app, Chrome on a computer, and Escritoire on claude.ai installed as a desktop app. Put it in Google Drive and it follows you across computers too.
+
+### Setting it up
+
+Do this once in each version, choosing the **same folder** each time.
+
+1. Install **Google Drive for desktop** on your Mac if it isn't there, and sign in. Google Drive then appears in Finder.
+2. Open **Projects → Sync between versions**.
+3. **Mac app**: **Choose folder…**, go to Google Drive › My Drive, make a folder called *Escritoire Library* and choose it.
+4. **Chrome**: the same, then let Chrome edit files in it. After you restart Chrome, a **Reconnect library** button appears in the top bar: one click and it carries on.
+5. **claude.ai desktop app**: your Google Drive folder is suggested. **Use this folder**, then allow file access when asked.
+
+### What happens then
+
+- Each version checks the folder every 30 seconds, when you come back to it, and when you press **Sync now**. ✓ Library in the top bar means it is up to date.
+- Every project goes in the folder as one file holding everything: binder, text, faded text, versions, notes, highlights. PDFs go alongside.
+- New projects appear in the other versions; changes made in one are taken by the others.
+- **If the same project changed in two versions** before they synced, both are kept: the one you are in stays as it is and the other arrives as *“… (conflict copy from Mac app, date)”*. Open the two in **Merge…** and combine them.
+- **Deleting** a project deletes it in the other versions too, but its file is moved to the folder's *removed* folder, never destroyed (see the FAQ to bring one back). If a version had changed it in the meantime, it comes back instead.
+
+### Good habits
+
+- Let Google Drive finish syncing before you switch computers (its icon in the menu bar shows when it's done).
+- Don't edit the files in the folder by hand.
+- It is safe to keep this folder in Google Drive. (The warning about Google Drive is for live Scrivener projects, not for this folder.)
+
+## Moving a project by hand {#move}
+
+Where a version can't reach the library folder (a claude.ai browser tab, the phone), carry a project across yourself, in **Projects → Sync between versions**:
+
+1. In the version you are leaving, choose the project and **Copy project**. It goes onto the clipboard, PDFs included up to 15 MB.
+2. In the other version, paste it into **Bring a project in**.
+3. If the project is already there, choose **Replace it with this copy** or **Keep both**. You are warned if the copy is older than what is there.
+
+**Save project file…** (not on claude.ai) saves a *.escritoire* file with all the PDFs instead; bring it in with **Or choose a project file…**.
+
+## Export, Scrivener and Google Drive {#export}
+
+**Export** (top bar, or right-click a binder item) writes the selected item or the whole project as:
+
+- a **Scrivener project** (.scriv) that opens in Scrivener 3, with the binder, text, synopses, notes, labels and compile settings;
+- a **folder of RTF files** for Scrivener's *File › Import › Files*;
+- a **folder of Markdown files**;
+- one **Word** file (.docx) or one **Markdown** file.
+
+Faded text is never exported. **Copy formatted** and **Copy as Markdown** copy the text instead, to paste into Word, Google Docs, Pages or Scrivener.
+
+Where the files go:
+
+- **Mac app**: **Save into a folder…** writes them straight to a folder you choose; **Save as .zip** also works.
+- **Chrome**: **Save into a folder…**, or a .zip download.
+- **claude.ai installed as a desktop app**: **Save** writes to the folder in the box, *~/Documents/Escritoire* unless you change it; **Show in Finder** opens it.
+- **claude.ai in a browser tab**: files can't be saved; use the copy buttons, install the app, or move the project to the Mac app.
+
+**Drive** sends a document or folder to Google Drive as Google Docs (folders become Drive folders), as one compiled Google Doc, or as files. Escritoire can only see the files it creates in your Drive, nothing else.
+
+## Markdown folder, backups and Scrivener round trip {#sync}
+
+**Sync** (Mac app and Chrome) offers three more things, for one project at a time:
+
+- a **two-way Markdown folder**: the project as plain .md files you can edit in Obsidian, iA Writer or any editor; changes come back into Escritoire. Faded text, notes and PDFs are not written to it;
+- a **backup folder** of dated .zip files;
+- a **round trip with Scrivener**, through the folder Scrivener's *File › Sync › with External Folder* uses.
+
+Keep live Scrivener projects (.scriv) out of Google Drive and other synced folders: Scrivener's makers warn that syncing an open project can damage it.
+
+## Escritoire on claude.ai {#claude-ai}
+
+The claude.ai version has the same writing screen, plus:
+
+- **Ask Claude** in one click, on your Claude plan;
+- **dictation** from claude.ai;
+- **saving** in your own private space on claude.ai, which follows you to any device where you use Claude. Nobody else who opens the page can read it. The top bar says *Saved on claude.ai*;
+- **PDFs** up to 32 MB each;
+- **Install app**, from the Claude desktop app: Escritoire gets its own window and icon, and can then save files and use the shared library folder.
+
+It is private to you until you share it from claude.ai.
+
+## Keyboard shortcuts {#keys}
+
+| Keys | Does |
+| --- | --- |
+| `Tab`, `Tab Tab`, `Tab Tab Tab` | take a word, sentence, paragraph |
+| `⇧Tab` | next version of the paragraph |
+| `Esc` | drop the faded text in the paragraph |
+| `⌥→` | skip a faded word |
+| `⌥`-click | fade a paragraph into the writing pane |
+| `⌘Z`, `⇧⌘Z` | undo, redo (in the binder: binder changes) |
+| `⌘⌥1`–`⌘⌥3`, `⌘⌥0` | heading 1–3, body |
+| `⇧⌘O` | Projects |
+| `⇧⌘T` | ask Claude to fix typos |
+| `F2` | rename in the binder |
+| `F1` or `⌘/` | this guide |
+
+## Privacy and where your writing lives {#privacy}
+
+- **Mac app, Chrome, phone**: on the device. Nothing leaves it unless you export, sync to a folder, send to Drive, or ask Claude.
+- **claude.ai**: in your private space on claude.ai.
+- **Google Drive**: Escritoire asks only for access to the files it creates, not your whole Drive.
+- **Claude** sees only what you send with ✦ Claude.
+- Claude's words are never put into your writing by Escritoire: they arrive faded or as notes, and you choose what to take.
+
+## FAQ {#faq}
+
+### Which version should I use day to day?
+
+The Mac app, with the shared library folder in Google Drive. Use claude.ai when you want Claude's help in one click or are away from your Mac, and the phone for reading and small edits.
+
+### I wrote on claude.ai. How do I get it into the Mac app?
+
+If you installed Escritoire from the Claude desktop app and set up the library folder there, it is already in the folder and the Mac app takes it within half a minute. In a claude.ai browser tab, use **Copy project** and paste it into the Mac app (*Moving a project by hand*).
+
+### Do I need the shared library folder?
+
+Only if you use more than one version. With just the Mac app, everything is saved on the Mac; use **Sync** for backups.
+
+### What happens if I edit the same project on two computers at once?
+
+Nothing is lost. When they sync, the version you are in keeps its text and the other arrives as a *conflict copy*. Compare them with **Merge…**, then delete the one you don't need.
+
+### I deleted a project by mistake.
+
+If you use the library folder, its file is in the *removed* folder inside it: in Finder, move that file back into the *projects* folder next to it, and the project returns everywhere within half a minute, PDFs included. Deleted binder items are in the Trash until you empty it, and **⌘Z** in the binder undoes recent binder changes.
+
+### Chrome keeps asking about the folder.
+
+Chrome asks once each time it starts, for safety. Click **Reconnect library** in the top bar.
+
+### Why can't claude.ai save a Scrivener file?
+
+A web page on claude.ai isn't allowed to save files. Install Escritoire as an app from the Claude desktop app (the **Install app** button), or use the Mac app, or copy the text.
+
+### Does asking Claude cost extra?
+
+On claude.ai it counts against your Claude plan, like any chat. Elsewhere it opens claude.ai, which is the same.
+
+### Can Claude change my writing behind my back?
+
+No. Claude's suggestions only ever arrive faded, as versions under `⇧Tab`, in the merge view, or as notes. Text becomes yours only when you take it.
+
+### The typo fixer changed a word I meant.
+
+Press **Backspace** straight away: your word comes back and the fixer leaves it alone from then on. Turn the fixer off with **Typos** in the top bar.
+
+### Can I keep the library folder somewhere other than Google Drive?
+
+Yes: iCloud Drive or Dropbox work the same way. Use one folder for all versions.
+
+### Is it safe to put my projects in Google Drive?
+
+The library folder, yes: each project is a single file. Live Scrivener projects, no: export a .scriv outside Google Drive, or keep zipped copies there.
+
+### How do I get my Goodreads reviews in?
+
+Projects → Reading ledger → Import from Goodreads, with the CSV from Goodreads' *Import and export* page. Tick the option to make each written review a project.
+
+### Where is the phone version?
+
+It is the Chrome version, installed from Chrome's menu (*Add to Home screen*, *Install app*), once Escritoire has its web address. Until then, use claude.ai on the phone.

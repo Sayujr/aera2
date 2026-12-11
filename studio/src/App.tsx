@@ -14,6 +14,8 @@ import { DictateButton } from './ui/DictateButton';
 import { ESCRITOIRE_ON_CLAUDE } from './ai/links';
 import { onClaudeAi } from './ai/claude';
 import { ClaudeBar } from './ui/ClaudeBar';
+import { LibraryChip } from './ui/LibraryFolder';
+import { initLibrary } from './sync/libraryController';
 import { setVocabulary } from './editor/typos';
 import { paraText, walk } from './model/util';
 
@@ -23,10 +25,15 @@ export default function App() {
   useStore('ui', 'tree');
   useEffect(() => {
     loadDriveSettings();
-    if (!store.ready) void store.load().then(() => initSync());
+    if (!store.ready) void store.load().then(() => (initSync(), void initLibrary()));
     const flush = () => void store.saveNow();
     const keys = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
+      if (e.key === 'F1' || (mod && e.key === '/')) {
+        e.preventDefault();
+        openDialog({ kind: 'help' });
+        return;
+      }
       if (mod && e.shiftKey && e.key.toLowerCase() === 'o') {
         e.preventDefault();
         openDialog({ kind: 'library' });
@@ -97,6 +104,7 @@ export default function App() {
           Swap panes
         </button>
         <span className="grow" />
+        <LibraryChip />
         <DictateButton />
         <button className="ib" onClick={() => openDialog({ kind: 'claude' })} title="Send the document or selection to Claude and bring the answer back (⇧⌘T: fix typos)">
           ✦ Claude
@@ -159,6 +167,9 @@ export default function App() {
         </button>
           </>
         )}
+        <button className="ib" onClick={() => openDialog({ kind: 'help' })} title="Guide and FAQ (F1)" aria-label="Help">
+          ?
+        </button>
       </div>
       <div className={`body ${ui.binderOpen ? 'showbinder' : 'nobinder'}`}>
         <Binder />
@@ -173,7 +184,7 @@ export default function App() {
           <kbd>Tab</kbd> word · <kbd>Tab</kbd>
           <kbd>Tab</kbd> sentence · <kbd>Tab</kbd>
           <kbd>Tab</kbd>
-          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading
+          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading · <kbd>F1</kbd> guide
         </span>
         <span className="msg" aria-live="polite">
           {store.msg}
