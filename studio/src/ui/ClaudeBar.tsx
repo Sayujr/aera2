@@ -20,7 +20,19 @@ export function ClaudeBar() {
     void h
       .use('desktop')
       .then(async d => {
-        const api = (d as { install?: Install } | null)?.install;
+        const dk = d as { install?: Install; app?: { dock?: { setIcon(u: string): Promise<unknown> } } } | null;
+        // The installed app's own icon.
+        if (dk?.app?.dock) {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 256;
+            c.getContext('2d')?.drawImage(img, 0, 0, 256, 256);
+            void dk.app!.dock!.setIcon(c.toDataURL('image/png')).catch(() => {});
+          };
+          img.src = './icon-192.png';
+        }
+        const api = dk?.install;
         if (!api) return;
         const state = await api.state().catch(() => 'unavailable');
         setInst({ api, state });

@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { buildDocx, buildFolderTree, buildScriv, parasToMarkdown, zipFiles } from '../export';
+import { useEffect, useState } from 'react';
+import { onClaudeAi } from '../ai/claude';
+import { desktop, desktopFolder } from '../ai/desktop';
+import { buildDocx, buildFolderTree, buildScriv, compileHtml, parasToMarkdown, zipFiles } from '../export';
 import type { BinderNode, OutFile } from '../model/types';
 import { safeName } from '../sync/adapter';
 import { store } from '../store/store';
@@ -44,7 +46,20 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
   const [done, setDone] = useState('');
   const [err, setErr] = useState('');
   const p = store.project;
-  const name = safeName(scope === 'sel' && sel ? sel.title : p.name) || 'Review Studio';
+  const name = safeName(scope === 'sel' && sel ? sel.title : p.name) || 'Escritoire';
+  // On claude.ai: files only in the installed desktop app; in a browser, copy instead.
+  const claude = onClaudeAi();
+  const [dfs, setDfs] = useState<Awaited<ReturnType<typeof desktop>>>(null);
+  const [inst, setInst] = useState('');
+  const [dest, setDest] = useState(() => localStorage.getItem('escritoire:export-dir') || '~/Documents/Escritoire');
+  const [lastPath, setLastPath] = useState('');
+  useEffect(() => {
+    if (!claude) return;
+    void desktop().then(async d => {
+      setDfs(d);
+      if (!d?.fs) setInst((await d?.install?.state().catch(() => '')) ?? '');
+    });
+  }, [claude]);
   const nodes = scope === 'sel' && sel ? [sel] : p.root;
 
   async function build(): Promise<{ files?: OutFile[]; single?: { name: string; data: Uint8Array | string; mime: string } }> {
@@ -56,12 +71,42 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
     return { single: { name: name + '.md', data: md + '\n', mime: 'text/markdown' } };
   }
 
+  async function copy(kind: 'rich' | 'md') {
+    setErr('');
+    setDone('');
+    const md = scope === 'sel' && sel ? compileMd(nodes, 1) : `# ${name}\n\n` + compileMd(nodes, 2);
+    try {
+      if (kind === 'rich' && typeof ClipboardItem !== 'undefined') {
+        const html = compileHtml(nodes, { title: scope === 'sel' ? undefined : name });
+        await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([md], { type: 'text/plain' }) })]);
+        setDone('Copied with headings and italics. Paste it into Word, Google Docs, Pages or Scrivener.');
+      } else {
+        await navigator.clipboard.writeText(md);
+        setDone('Copied as Markdown.');
+      }
+    } catch {
+      setErr('The clipboard was refused. Click the button again.');
+    }
+  }
+
   async function run(how: 'folder' | 'download') {
     setErr('');
     setDone('');
     try {
       setBusy('Preparing…');
       const out = await build();
+      if (claude && dfs?.fs) {
+        // Installed claude.ai app: write straight into the folder named in the box.
+        const base = dest.trim() || '~/Documents/Escritoire';
+        localStorage.setItem('escritoire:export-dir', base);
+        const f = desktopFolder(dfs.fs, base);
+        const files = out.single ? [{ path: out.single.name, data: out.single.data }] : out.files!;
+        await writeFiles(f, files, (d, t) => setBusy(`Writing ${d} of ${t} files…`));
+        const top = files[0]?.path.split('/')[0] ?? name;
+        setLastPath(`${base.replace(/\/+$/, '')}/${top}`);
+        setDone(`Saved “${top}” in ${base}` + (fmt === 'scriv' ? '. Double-click it to open in Scrivener.' : '.'));
+        return;
+      }
       if (out.single) {
         if (how === 'folder') {
           const f = await pickAnyFolder('Choose where to save the export');
@@ -128,6 +173,19 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
           anywhere.
         </p>
       )}
+      {claude && dfs?.fs && (
+        <label className="opt">
+          <span>Save into this folder on your computer</span>
+          <input type="text" value={dest} onChange={e => setDest(e.target.value)} aria-label="Folder to save into" />
+          <small>The first time, the app asks to allow access to your files.</small>
+        </label>
+      )}
+      {claude && !dfs?.fs && (
+        <p className="note">
+          claude.ai can’t save files from a web page. To save a .scriv, Word or Markdown file, open Escritoire as a desktop app
+          {inst === 'available' || inst === 'installed' ? ' (button below)' : ' (Install as app, from the Claude desktop app)'}, or move the project to the Mac app or the browser version (Projects → Move between versions). Copying works here.
+        </p>
+      )}
       {busy && <p className="note">{busy}</p>}
       {done && <p className="ok">{done}</p>}
       {err && <p className="err">{err}</p>}
@@ -135,10 +193,38 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
         <button className="btn" onClick={closeDialog}>
           Close
         </button>
-        <button className="btn" disabled={!!busy} onClick={() => run('download')}>
-          {tree ? 'Save as .zip' : 'Save file'}
+        <button className="btn" disabled={!!busy} onClick={() => copy('md')} title="Plain text with # headings and *italics*">
+          Copy as Markdown
         </button>
-        {canPickFolder() && (
+        <button className="btn" disabled={!!busy} onClick={() => copy('rich')} title="Keeps headings and italics when pasted into Word, Google Docs or Pages">
+          Copy formatted
+        </button>
+        {claude && !dfs?.fs && inst === 'available' && (
+          <button className="btn pri" onClick={() => void dfs?.install?.request().then(s => setInst(s === 'installed' ? 'installed' : inst))}>
+            Install as app
+          </button>
+        )}
+        {claude && !dfs?.fs && inst === 'installed' && dfs?.install?.open && (
+          <button className="btn pri" onClick={() => void dfs?.install?.open?.()}>
+            Open the app
+          </button>
+        )}
+        {claude && dfs?.fs && lastPath && dfs.shell && (
+          <button className="btn" onClick={() => void dfs.shell!.showItemInFolder(lastPath).catch(() => {})}>
+            Show in Finder
+          </button>
+        )}
+        {claude && dfs?.fs && (
+          <button className="btn pri" disabled={!!busy} onClick={() => run('folder')}>
+            Save
+          </button>
+        )}
+        {!claude && (
+          <button className="btn" disabled={!!busy} onClick={() => run('download')}>
+            {tree ? 'Save as .zip' : 'Save file'}
+          </button>
+        )}
+        {!claude && canPickFolder() && (
           <button className="btn pri" disabled={!!busy} onClick={() => run('folder')}>
             Save into a folder…
           </button>

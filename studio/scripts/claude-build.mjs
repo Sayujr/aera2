@@ -24,6 +24,7 @@ html = html
   .replace(/\s*<link rel="apple-touch-icon"[^>]*>/, '')
   .replace(/\s*<meta name="apple-mobile-web-app-capable"[^>]*>/, '')
   .replace('href="/favicon.svg"', 'href="./favicon.svg"')
+  .replace('</head>', '    <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>\n  </head>')
   .replace(
     '<title>Escritoire</title>',
     '<title>Escritoire</title>\n    <meta name="claude:search" content="A two-pane writing studio: a source on one side, faded text arriving in the draft on the other, accepted a word, sentence or paragraph at a time with Tab. It has a binder of documents, per-pane zoom, a merge view for comparing versions, a PDF reader with highlights and quotes, dictation and a typo fixer. Like Scrivener with a write-over mode for drafting and reviews." />',

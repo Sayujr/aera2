@@ -140,7 +140,12 @@ export default function App() {
         </button>
         <span className="sep" />
         {onClaudeAi() ? (
-          <ClaudeBar />
+          <>
+            <button className="ib" onClick={() => openDialog({ kind: 'export', nodeId: ui.selId })} title="Copy the writing out, or save Scrivener, Word or Markdown files from the desktop app">
+              Export
+            </button>
+            <ClaudeBar />
+          </>
         ) : (
           <>
         <button className="ib" onClick={() => openDialog({ kind: 'export', nodeId: ui.selId })} title="Export a folder or the whole project to Scrivener, Word or Markdown">
