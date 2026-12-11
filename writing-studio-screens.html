@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Writing Studio – screens</title>
+<meta name="claude:search" content="Screen mockups of a write-over writing app for reviews, papers, dissertations, book chapters, novels and children's books, shown as a Mac app window, in a Chrome browser tab and on Android phones. Includes the library, a paper with a PDF beside the draft, merge, a three-paper dissertation, Zotero linking, a picture-book spread view, a scene board and voice dictation, plus a platform comparison.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  quiet, exact, a working writer's tool; the mockups do the talking
+   IDEA   a contact sheet of the app: every screen inside the real frame it will live in
+   PICTURE the windows and phones themselves, large, one per screen
+   COLOUR desk grey ground, paper white, oxblood for the writer, blue/amber/green for sources
+   TYPE   Inter for chrome, Newsreader for writing; LAYOUT tabs of screens, a frame each */
+:root{color-scheme:light dark;--bg:light-dark(#e6e5e2,#18181a);--chrome:light-dark(#ececec,#2a2a2c);--side:light-dark(#f4f3f2,#212123);--paper:light-dark(#fff,#1c1c1e);--ink:light-dark(#1b1b1c,#ebe9e6);--mut:light-dark(#6c6b69,#9d9b98);--line:light-dark(#d6d5d3,#3a3a3c);--acc:light-dark(#6b1d2a,#e39aa6);--accbg:light-dark(#f6e9eb,#3a2228);--g:color-mix(in srgb,var(--ink) 33%,transparent);--sA:light-dark(#2f6fb0,#80b1e6);--sB:light-dark(#b8741a,#e6b066);--sC:light-dark(#3d8b4f,#86c995);--sI:light-dark(#7a4bb5,#b99ae6);--hl:light-dark(#fff0a3,#5b5118);--del:light-dark(#fbe3e3,#4a2326);--ins:light-dark(#dff2e2,#1f3a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.ser{font-family:Newsreader,Georgia,serif}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(4vw,14px);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.top b{margin-right:10px;font-size:15px}
+.top a{color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:7px;font-size:14px}.top a:hover{background:var(--paper)}
+main{max-width:1240px;margin:0 auto;padding:0 max(3vw,12px) 60px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:28px 0 8px;text-wrap:balance}
+h2{font-size:24px;margin:40px 0 4px;scroll-margin-top:70px}
+.lead{color:var(--mut);max-width:72ch;margin:0 0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tabs button{font:500 13px Inter,sans-serif;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer;min-height:36px}
+.tabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cap{color:var(--mut);font-size:14px;max-width:80ch;margin:10px 2px 0}
+.cap b{color:var(--ink)}
+.scroll{overflow-x:auto;padding-bottom:6px}
+/* mac window */
+.mac{min-width:980px;background:var(--paper);border-radius:12px;border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.08);overflow:hidden}
+.tb{height:40px;background:var(--chrome);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12.5px}
+.dots{display:flex;gap:7px;margin-right:10px}.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:3px 9px;font-size:12px;white-space:nowrap}
+.btn.on{background:var(--sel,#dcdde3);background:color-mix(in srgb,var(--ink) 10%,var(--paper));font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.grow{flex:1}
+.tb .kind{align-self:center}
+.body{display:grid;height:600px}
+.bind{background:var(--side);border-right:1px solid var(--line);padding:10px 8px;font-size:12.5px;overflow:hidden}
+.bind .h{font-size:10.5px;font-weight:600;color:var(--mut);letter-spacing:.02em;margin:10px 6px 4px}
+.bi{display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bi.on{background:color-mix(in srgb,var(--ink) 10%,transparent);font-weight:600}
+.bi .ic{width:14px;text-align:center;color:var(--mut);flex:none}
+.in1{padding-left:20px}.in2{padding-left:34px}
+.badge{margin-left:auto;font-size:10px;background:var(--acc);color:#fff;border-radius:999px;padding:0 6px}
+.pane{overflow:hidden;position:relative;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.pane:last-child{border-right:0}
+.ph{height:32px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;background:var(--paper);flex:none}
+.pb{padding:18px 26px;font-size:15.5px;line-height:1.62;overflow:hidden;flex:1}
+.pb p{margin:0 0 .85em}
+.gh{color:var(--g)}
+.k{background:color-mix(in srgb,var(--sA) 13%,transparent)}.kB{background:color-mix(in srgb,var(--sB) 15%,transparent)}
+.n{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--ink);vertical-align:-.18em}
+.chip{font:500 12px Inter,sans-serif;background:var(--accbg);color:var(--acc);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.warn{text-decoration:underline wavy var(--sB) 1.5px;text-underline-offset:3px}
+.pop{position:absolute;background:var(--paper);border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 30px -12px rgba(0,0,0,.35);padding:9px 11px;font-size:12.5px;z-index:2}
+.pop .r{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.foot{height:30px;border-top:1px solid var(--line);background:var(--chrome);display:flex;align-items:center;gap:12px;padding:0 12px;font-size:11.5px;color:var(--mut)}
+.meter{display:flex;width:150px;height:7px;border-radius:4px;overflow:hidden;background:var(--line)}.meter i{height:100%}
+/* pdf */
+.pdf{background:light-dark(#d9d8d5,#2b2b2d);display:flex;justify-content:center;padding:14px;flex:1;overflow:hidden}
+.page{background:#fff;color:#222;width:100%;max-width:330px;padding:22px 24px;font:11.5px/1.55 Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.18);position:relative}
+.page h5{font:600 13px Georgia,serif;margin:0 0 8px}
+.page mark{background:#ffe680;color:inherit}.page mark.r{background:#ffb3b3}.page mark.sel{background:#b6d3ff}
+.page .pn{position:absolute;bottom:8px;right:14px;font-size:10px;color:#888}
+/* library */
+.lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;align-content:start;overflow:hidden}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.card .t{font:600 15px/1.25 Newsreader,Georgia,serif}
+.kind{font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 8px;align-self:flex-start;color:#fff}
+.K-review{background:#8a5a2b}.K-paper{background:var(--sA)}.K-diss{background:#24476e}.K-chap{background:#3d8b4f}.K-book{background:var(--acc)}.K-kids{background:#c4572f}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.fam{display:flex;gap:4px;flex-wrap:wrap}.fam span{font-size:10.5px;border:1px dashed var(--line);border-radius:5px;padding:0 5px;color:var(--mut)}
+/* merge */
+.mrow{display:grid;grid-template-columns:1fr 70px 1fr;border-bottom:1px solid var(--line);font-size:14px;line-height:1.55}
+.mrow>div{padding:10px 14px}.mid{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.mid span{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:1px 6px;width:56px;text-align:center}.mid span.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+del{background:var(--del)}ins{background:var(--ins);text-decoration:none}
+.same{padding:6px 14px;font-size:12px;color:var(--mut);background:var(--side);border-bottom:1px solid var(--line)}
+.banner{background:color-mix(in srgb,var(--sB) 16%,var(--paper));border-bottom:1px solid var(--line);padding:8px 14px;font-size:12.5px;display:flex;gap:10px;align-items:center}
+/* dialog */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.28);display:grid;place-items:center}
+.dlg{background:var(--paper);border-radius:12px;width:560px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5);font-size:13px;overflow:hidden}
+.dlg .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+.dlg .bd{padding:14px 18px;display:grid;gap:10px}
+.fld{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center}
+.fld>span:first-child{color:var(--mut)}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.seg span{flex:1;text-align:center;padding:4px;border-right:1px solid var(--line);font-size:12px}.seg span:last-child{border:0}.seg span.on{background:var(--ink);color:var(--paper)}
+.inp{border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--paper)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+/* kids */
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#fff;color:#222;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.18);height:300px;position:relative}
+.spread>div{padding:20px;font:20px/1.45 Newsreader,Georgia,serif;position:relative;overflow:hidden}
+.spread>div:first-child{border-right:1px solid #ddd}
+.art{position:absolute;inset:auto 14px 14px 14px;height:110px;border:2px dashed #e0b49d;border-radius:8px;display:grid;place-items:center;font:italic 12px Inter,sans-serif;color:#b0704f;background:#fff7f2;text-align:center;padding:6px}
+.thumbs{display:flex;gap:6px;overflow:hidden;padding:10px 0}
+.thumbs div{flex:none;width:64px;height:30px;border:1px solid var(--line);border-radius:3px;background:var(--paper);font-size:9px;color:var(--mut);display:grid;place-items:center;position:relative}
+.thumbs div.on{outline:2px solid var(--acc)}
+.thumbs div::after{content:"";position:absolute;left:50%;top:3px;bottom:3px;border-left:1px solid var(--line)}
+.syl{display:flex;gap:3px;align-items:flex-end;height:26px}.syl i{width:9px;background:var(--sC);border-radius:2px}
+/* corkboard */
+.cork{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px;background:light-dark(#efe9df,#26231f);align-content:start;flex:1}
+.ix{background:var(--paper);border-radius:6px;padding:9px;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.12);border-top:4px solid var(--sA);min-height:96px}
+.ix b{font:600 13px Newsreader,Georgia,serif;display:block;margin-bottom:3px}
+.ix .m{font-size:10.5px;color:var(--mut);margin-top:5px}
+/* chrome */
+.chr{min-width:980px;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.45);background:var(--paper)}
+.ctabs{background:light-dark(#dee1e6,#202124);height:38px;display:flex;align-items:flex-end;padding:0 10px;gap:4px}
+.ctab{background:var(--paper);border-radius:9px 9px 0 0;padding:8px 14px;font-size:12px;display:flex;gap:8px;align-items:center;width:230px}
+.ctab.off{background:transparent;color:var(--mut)}
+.omni{height:42px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line)}
+.url{flex:1;background:light-dark(#f1f3f4,#2a2b2e);border-radius:999px;padding:6px 14px;font-size:13px;display:flex;align-items:center;gap:8px}
+.url .inst{margin-left:auto;font-size:12px;color:var(--mut)}
+/* phones */
+.phones{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.ph1{width:300px;flex:none}
+.phone{width:300px;height:620px;border-radius:38px;background:#111;padding:10px;box-shadow:0 30px 50px -25px rgba(0,0,0,.6)}
+.scr{width:100%;height:100%;border-radius:30px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column;position:relative}
+.sb{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11px;font-weight:600}
+.sb .cam{width:10px;height:10px;border-radius:50%;background:#111}
+.ab{height:46px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.ab .ic{font-size:16px;color:var(--mut);font-weight:400}
+.pc{flex:1;overflow:hidden;padding:12px 16px;font-size:14px}
+.pc.ser{font-size:16px;line-height:1.55}
+.acc{display:flex;gap:4px;padding:6px;background:var(--side);border-top:1px solid var(--line);font-size:11px}
+.acc span{flex:1;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:7px 0;font-weight:600}
+.acc span.mic{background:var(--acc);color:#fff;border-color:var(--acc)}
+.kbd{height:190px;background:light-dark(#d4d7dc,#2a2a2c);display:grid;grid-template-rows:repeat(4,1fr);gap:6px;padding:8px 5px 14px}
+.kr{display:flex;gap:4px;justify-content:center}.kr i{flex:1;max-width:24px;background:light-dark(#fff,#4a4a4c);border-radius:5px;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.kr i.w{max-width:150px;flex:6}.kr i.m{max-width:36px;flex:1.5}
+.nav{height:22px;display:grid;place-items:center}.nav i{width:110px;height:4px;border-radius:2px;background:var(--mut)}
+.li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li .k2{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:15px;flex:none}
+.li b{display:block;font-size:14px}.li small{color:var(--mut);font-size:12px}
+.fab{position:absolute;right:18px;bottom:40px;width:54px;height:54px;border-radius:16px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:24px;box-shadow:0 8px 18px -6px rgba(0,0,0,.4)}
+.wave{display:flex;gap:3px;align-items:center;height:60px;justify-content:center}.wave i{width:4px;background:var(--acc);border-radius:2px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding:14px 16px 30px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;font-size:10.5px}
+.apps div i{display:block;width:44px;height:44px;border-radius:12px;margin:0 auto 4px;background:var(--line)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--paper);border-radius:10px;overflow:hidden}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mut);font-weight:600;background:var(--side)}
+td.c{text-align:center}
+.yes{color:var(--sC);font-weight:700}.part{color:var(--sB);font-weight:700}.no{color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h3{margin:0 0 6px;font-size:16px}
+.box p{margin:6px 0;font-size:14px}
+.rec{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.nm{font:600 22px Newsreader,Georgia,serif}
+.note{font-size:12.5px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 8px}}
+</style>
+</head>
+<body>
+<nav class="top"><b>Writing Studio · screens</b><a href="#mac">Mac app</a><a href="#chrome">Chrome</a><a href="#android">Android</a><a href="#platforms">What works where</a><a href="#decide">Name and order</a></nav>
+<main>
+<h1>One app, three places: Mac, Chrome and Android</h1>
+<p class="lead">Mockups of the key screens, drawn with sample text, each inside the frame it will run in. Wide screens scroll sideways on a phone.</p>
+
+<h2 id="mac">Mac app</h2>
+<p class="lead">The full studio: a native window from the .dmg, with offline voice, Zotero on your Mac, Keychain for keys and any folder for sync.</p>
+<div class="tabs" data-for="macs">
+ <button class="on" data-s="0">Library</button><button data-s="1">Paper: PDF beside the draft</button><button data-s="2">Merge versions</button><button data-s="3">Three-paper dissertation</button><button data-s="4">Link to Zotero</button><button data-s="5">Children's book</button><button data-s="6">Novel: scenes and story bible</button><button data-s="7">Voice and typos</button>
+</div>
+<div id="macs">
+
+<!-- 0 LIBRARY -->
+<div class="scr-item"><div class="scroll"><div class="mac">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>Writing Studio</b><span class="grow"></span><span class="btn">⌘K Search everything</span><span class="btn pri">+ New project</span></div>
+ <div class="body" style="grid-template-columns:200px 1fr 260px">
+  <div class="bind"><div class="h">LIBRARY</div><div class="bi on"><span class="ic">▦</span>All projects</div><div class="bi"><span class="ic">✎</span>Reviews<span class="badge" style="background:#8a5a2b">41</span></div><div class="bi"><span class="ic">▤</span>Papers</div><div class="bi"><span class="ic">◫</span>Dissertation</div><div class="bi"><span class="ic">❏</span>Book chapters</div><div class="bi"><span class="ic">▥</span>Books</div><div class="bi"><span class="ic">✿</span>Children's books</div>
+   <div class="h">SHARED</div><div class="bi"><span class="ic">“</span>Quote bank</div><div class="bi"><span class="ic">Aa</span>Useful language</div><div class="bi"><span class="ic">⬡</span>Zotero library</div><div class="bi"><span class="ic">☰</span>Reading ledger</div><div class="bi"><span class="ic">◷</span>Writing log</div></div>
+  <div class="lib">
+   <div class="card"><span class="kind K-diss">Dissertation · three-paper</span><div class="t">Narrative and repair in community health work</div><div class="bar"><i style="width:58%"></i></div><span class="note">48,210 / 80,000 words · Ch. 3 needs a look</span><div class="fam"><span>⧉ 3 papers linked</span></div></div>
+   <div class="card"><span class="kind K-paper">Paper</span><div class="t">Listening as method: interviewing in grief</div><div class="bar"><i style="width:100%;background:var(--sC)"></i></div><span class="note">Published · <i>Qualitative Inquiry</i></span><div class="fam"><span>⧉ Diss. Ch. 3</span><span>⧉ Edited volume ch.</span></div></div>
+   <div class="card"><span class="kind K-paper">Paper</span><div class="t">Who repairs? Care work after the clinic closes</div><div class="bar"><i style="width:80%;background:var(--sB)"></i></div><span class="note">Revise &amp; resubmit · due 9 Jan</span><div class="fam"><span>⧉ Diss. Ch. 4</span></div></div>
+   <div class="card"><span class="kind K-chap">Book chapter</span><div class="t">Stories that travel backwards (in <i>Narrative Methods</i>)</div><div class="bar"><i style="width:35%"></i></div><span class="note">2,900 / 7,000 · editor's deadline 1 Mar</span></div>
+   <div class="card"><span class="kind K-kids">Children's book</span><div class="t">The Owl Who Read Backwards</div><div class="bar"><i style="width:70%"></i></div><span class="note">12 of 14 spreads · 486 words</span></div>
+   <div class="card"><span class="kind K-review">Review</span><div class="t">The Distance a Story Travels Backwards</div><div class="bar"><i style="width:90%"></i></div><span class="note">Draft 2-1 · ready to publish?</span></div>
+  </div>
+  <div class="bind" style="border-left:1px solid var(--line);border-right:0;background:var(--paper)"><div class="h">TODAY</div><div style="padding:0 6px"><div class="ser" style="font-size:30px;font-weight:600">1,240 <span style="font:13px Inter;color:var(--mut)">words</span></div><div class="meter" style="width:100%"><i style="width:62%;background:var(--acc)"></i><i style="width:24%;background:var(--sA)"></i></div><div class="note" style="margin-top:4px">62% new · 24% kept from sources</div></div>
+   <div class="h">NEEDS YOU</div><div class="bi">⚠ Paper 2 changed since Ch. 4</div><div class="bi">“ 3 citations to find</div><div class="bi">⬡ 6 new Zotero items</div><div class="bi">✎ 2 open supervisor comments</div>
+   <div class="h">READING LEDGER</div><div class="bi">📖 The Sense of an Ending</div><div class="bi">▤ Ahmed 2017 · 14 highlights</div></div>
+ </div>
+ <div class="foot">All projects · synced to ~/Writing Studio · backed up 09:10</div>
+</div></div><p class="cap"><b>Library.</b> Every project has a kind (review, paper, dissertation, book chapter, book, children's book). The ⧉ chips show where a piece of writing lives in more than one place. Quote bank, Useful language, Zotero, the reading ledger and the writing log are shared across all projects.</p></div>
+
+<!-- 1 PAPER -->
+<div class="scr-item" hidden><div class="scroll"><div class="mac">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>Listening as method</b><span class="kind K-paper" style="font-size:10px">Paper</span><span class="grow"></span><span class="btn">1</span><span class="btn on">2</span><span class="btn">3</span><span class="btn">⌘⇧C Cite</span><span class="btn">🎤</span><span class="btn">Send to Claude</span><span class="btn">Export</span></div>
+ <div class="body" style="grid-template-columns:210px 1fr 1.15fr">
+  <div class="bind"><div class="bi">📌 Draft</div><div class="bi in1">1 Introduction</div><div class="bi in1 on">2 Listening as method</div><div class="bi in1">3 Findings</div><div class="h">SOURCES</div><div class="bi">⬡ Methods lit (Zotero)<span class="badge">2</span></div><div class="bi in1 on">▤ Back 2007, The Art of Listening</div><div class="bi in1">▤ Frank 2010</div><div class="bi in1">▤ Ahmed 2017</div><div class="bi">🎙 Interviews</div><div class="bi in1">P04 transcript</div><div class="h">BANKS</div><div class="bi">“ Quote bank · 38</div><div class="bi">Aa Useful language · 21</div><div class="bi">⌗ Codes</div><div class="bi in1">silence <span class="badge" style="background:var(--sC)">12</span></div><div class="bi in1">repair <span class="badge" style="background:var(--sC)">9</span></div><div class="h">MY VERSIONS</div><div class="bi">Conference draft (May)</div></div>
+  <div class="pane"><div class="ph">▤ Back 2007 · PDF · p. 7 of 192<span class="grow"></span><span class="btn">Highlights</span></div>
+   <div class="pdf"><div class="page"><h5>Introduction: The Art of Listening</h5>Listening is not a natural capacity but a skill that requires training. <mark>To listen to others is to engage with them in a way that admits the limits of our own understanding.</mark> The sociologist who listens well attends not only to what is said but to the silences and hesitations that frame it.<br><br><mark class="sel">Listening requires us to tune in to the background noise of a life, to the half-said and the unsaid.</mark> It is an art because it cannot be reduced to method alone; it calls for a quality of attention that is also an ethics.<br><br><mark class="r">Some forms of interviewing produce talk rather than listening.</mark><span class="pn">7</span>
+    <div class="pop" style="left:14px;top:178px;color:var(--ink)"><b>Selected text</b><div class="r"><span class="btn pri">Fade into draft →</span><span class="btn">“ Quote bank</span><span class="btn">Aa Useful language</span><span class="btn">⌗ Code…</span></div></div></div></div></div>
+  <div class="pane"><div class="ph">✎ 2 Listening as method<span class="grow"></span><span class="note">writing pane</span></div>
+   <div class="pb ser"><p style="font-size:20px;font-weight:600">Listening as method</p>
+    <p><span class="n">Interviewing about grief asks something of the interviewer that method textbooks rarely name.</span> <span class="k">Listening is not a natural capacity but a skill that requires training</span> <span class="chip">(Back, 2007, p. 7)</span><span class="n">, and in these interviews it was tested most by silence.</span></p>
+    <p style="position:relative"><span class="n">Several participants paused for long stretches. </span><span class="k warn">To listen to others is to engage with them in a way that admits the limits of our own understanding</span><span class="caret"></span><span class="gh"> The sociologist who listens well attends not only to what is said but to the silences and hesitations that frame it.</span>
+     <span class="pop" style="left:40px;top:100%;margin-top:4px;width:330px;font-family:Inter"><b style="color:var(--sB)">Citation safety</b><br>21 words kept verbatim from Back (2007) with no quotation marks.<span class="r"><span class="btn pri">Quote and cite</span><span class="btn">Rewrite it</span><span class="btn">Show source</span></span></span></p>
+    <p style="margin-top:70px" class="gh">Silence, in this sense, became data. Participants who paused were often about to say the thing they had not said to anyone… <span class="chip" style="opacity:.6">[? silence as data]</span></p></div></div>
+ </div>
+ <div class="foot"><span>Kept</span><span class="meter"><i style="width:34%;background:var(--sA)"></i><i style="width:22%;background:var(--acc)"></i></span><span>61% kept · 39% new · 44% still faded</span><span class="grow"></span><span>⚠ 1 citation-safety · 1 citation to find</span><span>APA 7</span></div>
+</div></div><p class="cap"><b>A paper with its PDF beside it.</b> Select in the PDF to fade text into the draft (its citation and page come along), save it to the quote bank, save the phrasing to Useful language, or code it. Kept words are tinted by source. Citation safety catches long verbatim runs without quotation marks. <span class="chip">[? silence as data]</span> marks a citation still to find. The source pane scrolls to wherever you are writing.</p></div>
+
+<!-- 2 MERGE -->
+<div class="scr-item" hidden><div class="scroll"><div class="mac">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>Merge</b><span class="pill btn" style="border-color:var(--sA);color:var(--sA)">Journal version (published)</span>⟷<span class="btn" style="border-color:var(--sB);color:var(--sB)">Dissertation Ch. 3</span><span class="grow"></span><span>2 of 4 resolved</span><span class="btn">Take all left</span><span class="btn">Take all right</span><span class="btn pri">Write over the merge →</span></div>
+ <div class="body" style="grid-template-columns:1fr 300px;height:560px">
+  <div class="ser" style="overflow:hidden">
+   <div class="same">¶1–3 · same in both</div>
+   <div class="mrow"><div>Interviewing about grief asks something of the interviewer that <del>method textbooks</del> rarely <del>name</del>.</div><div class="mid"><span>← Left</span><span class="on">Right →</span><span>Both</span></div><div>Interviewing about grief asks something of the interviewer that <ins>the methods literature</ins> rarely <ins>acknowledges, and that this chapter takes as its subject</ins>.</div></div>
+   <div class="mrow"><div style="opacity:.4">Several participants paused for long stretches.</div><div class="mid"><span>← Left</span><span class="on">Right →</span><span>Both</span></div><div>Several participants paused for long stretches<ins>, a pattern I return to in Chapter 5</ins>.</div></div>
+   <div class="mrow" style="background:color-mix(in srgb,var(--ink) 5%,transparent)"><div>Given the word limit, the full coding frame is in the online supplement.</div><div class="mid"><span>Keep</span><span>Leave out</span></div><div style="color:var(--mut);font:italic 13px Inter">Not in Ch. 3</div></div>
+   <div class="mrow" style="background:color-mix(in srgb,var(--ink) 5%,transparent)"><div style="color:var(--mut);font:italic 13px Inter">Not in the journal version</div><div class="mid"><span>Keep</span><span>Leave out</span></div><div>Table 3.2 sets out the full coding frame, with an example passage for each code.</div></div>
+   <div class="same">¶8–14 · same in both</div></div>
+  <div style="background:var(--side);border-left:1px solid var(--line);padding:14px;font-size:13px" class="ser"><div style="font:600 11px Inter;color:var(--mut);margin-bottom:8px">MERGED RESULT</div><p style="border-left:3px solid var(--line);padding-left:8px">Grief, listening and…</p><p style="border-left:3px solid var(--sB);padding-left:8px">Interviewing about grief asks something… that this chapter takes as its subject.</p><p style="border-left:3px solid var(--sB);padding-left:8px">Several participants paused… Chapter 5.</p><p style="color:var(--mut);font-style:italic">Choose a version…</p></div>
+ </div>
+</div></div><p class="cap"><b>Merge any two versions</b>: two of your drafts, a journal version and its dissertation chapter, your text and Claude's, or an editor's edited Word file. Identical paragraphs fold away, changed words are marked, and you pick left, right or both for each paragraph.</p></div>
+
+<!-- 3 DISSERTATION -->
+<div class="scr-item" hidden><div class="scroll"><div class="mac">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>Narrative and repair</b><span class="kind K-diss" style="font-size:10px">Dissertation · three-paper</span><span class="grow"></span><span class="btn">Structure</span><span class="btn on">Family</span><span class="btn">Overlap check</span><span class="btn">Export whole</span></div>
+ <div class="banner">⚠ <b>“Who repairs?”</b> (the paper) changed since Chapter 4 was made from it: 4 paragraphs.<span class="grow"></span><span class="btn">Review in merge</span><span class="btn">Later</span></div>
+ <div class="body" style="grid-template-columns:240px 1fr 300px;height:560px">
+  <div class="bind"><div class="h">STRUCTURE</div><div class="bi">Front matter</div><div class="bi in1">Abstract · Acknowledgements · Contents</div><div class="bi">1 Introduction: framing the three papers</div><div class="bi">2 Methods across the studies</div><div class="bi on">⧉ 3 Listening as method</div><div class="bi">↳ linking text 3→4</div><div class="bi">⧉ 4 Who repairs? <span class="badge" style="background:var(--sB)">4</span></div><div class="bi">↳ linking text 4→5</div><div class="bi">⧉ 5 Stories that travel</div><div class="bi">6 Conclusion: what the papers say together</div><div class="bi">References (combined)</div><div class="h">SUPERVISION</div><div class="bi">Round 3 · sent 2 Dec</div><div class="bi in1">✎ 2 comments open</div></div>
+  <div style="padding:16px 20px;overflow:hidden">
+   <div style="font-weight:600;margin-bottom:10px">Family: “Listening as method”</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start">
+    <div class="card"><span class="kind K-paper">Journal version</span><b>Qualitative Inquiry</b><span class="note">Published 2027 · 8,100 words</span><span class="note">Origin</span></div>
+    <div class="card" style="outline:2px solid var(--acc)"><span class="kind K-diss">Dissertation Ch. 3</span><b>Listening as method</b><span class="note">11,400 words · +longer methods, +Table 3.2</span><span class="note" style="color:var(--sC)">✓ In step with the journal version</span></div>
+    <div class="card"><span class="kind K-chap">Edited volume</span><b>Narrative Methods, ch. 6</b><span class="note">With the editor · 6,900 words</span><span class="note" style="color:var(--sB)">2 paragraphs differ</span></div>
+   </div>
+   <div style="margin-top:16px;font-weight:600">Chapter 3 details</div>
+   <table style="margin-top:6px;font-size:12.5px"><tr><th>Published as</th><td>Author (2027), <i>Qualitative Inquiry</i> 33(2). Reprinted with permission. ✓</td></tr><tr><th>Co-authors</th><td>Contribution statement ✓</td></tr><tr><th>Terms</th><td>“repair work” vs “repair labour” used in Ch. 4 ⚠</td></tr><tr><th>Overlap</th><td>Methods ¶2 is 82% the same as Ch. 4 Methods ¶1 ⚠</td></tr></table>
+  </div>
+  <div class="bind" style="border-left:1px solid var(--line);border-right:0;background:var(--paper)"><div class="h">PROGRESS</div>
+   <div style="padding:0 6px;font-size:12px;display:grid;gap:7px">
+    <div>1 Introduction<div class="bar"><i style="width:40%"></i></div></div><div>2 Methods<div class="bar"><i style="width:75%"></i></div></div><div>3 Listening (paper ✓)<div class="bar"><i style="width:100%;background:var(--sC)"></i></div></div><div>4 Who repairs? (R&amp;R)<div class="bar"><i style="width:80%;background:var(--sB)"></i></div></div><div>5 Stories (draft)<div class="bar"><i style="width:45%"></i></div></div><div>6 Conclusion<div class="bar"><i style="width:10%"></i></div></div>
+    <div class="note">Settings: one combined bibliography · APA 7 · university template “PhD 2027”</div></div></div>
+ </div>
+</div></div><p class="cap"><b>Three-paper dissertation.</b> Each paper is linked as a variant: same origin, separate history. When one changes, the app tells you and opens merge so you can bring changes across either way. Framing, linking text and conclusion sit between the papers. The family view shows every home of a piece, and the checks cover permissions, terms that drift and overlap between papers.</p></div>
+
+<!-- 4 ZOTERO -->
+<div class="scr-item" hidden><div class="scroll"><div class="mac" style="position:relative">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>Who repairs?</b><span class="grow"></span></div>
+ <div class="body" style="grid-template-columns:210px 1fr;height:560px"><div class="bind"><div class="bi">📌 Draft</div><div class="h">SOURCES</div><div class="bi on">▸ Care and repair</div></div><div></div></div>
+ <div class="dim"><div class="dlg"><div class="hd">Link “Care and repair” to Zotero</div><div class="bd">
+  <div class="fld"><span>Connection</span><div class="seg"><span class="on">Zotero on this Mac</span><span>zotero.org (read-only key)</span></div></div>
+  <div class="fld"><span>Library</span><span class="inp">My Library ▾</span></div>
+  <div class="fld"><span>Pull in</span><div class="seg"><span class="on">Collection</span><span>Tags</span><span>Saved search</span></div></div>
+  <div class="fld"><span></span><span class="inp">📁 Care ethics › Repair ▾ &nbsp; <label><input type="checkbox" checked> include subcollections</label></span></div>
+  <div class="fld"><span>Only items</span><span><span class="btn">with PDF</span> <span class="btn on">with highlights</span> <span class="btn">2000+</span></span></div>
+  <div class="fld"><span>Layout</span><div class="seg"><span class="on">Mirror</span><span>Flat</span><span>By tag</span></div></div>
+  <div class="fld"><span>Each item gets</span><span>Reference (APA) · abstract · Zotero notes · <b>highlights as passages</b> · My notes</span></div>
+  <div class="fld"><span>Colours mean</span><span><i class="sw" style="background:#ffe680"></i>quote <i class="sw" style="background:#ffb3b3"></i>disagree <i class="sw" style="background:#a8e0b5"></i>method <i class="sw" style="background:#b6d3ff"></i>definition</span></div>
+  <div class="fld"><span>Updates</span><span>Every minute while Zotero is open · new items go to <b>Inbox</b> · removed items are flagged, never deleted</span></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px"><span class="btn">Cancel</span><span class="btn pri">Link 23 items</span></div></div></div></div>
+</div></div><p class="cap"><b>Link a folder to Zotero</b> by collection, tags or saved search. Sync is one-way, from Zotero into the app, and never touches your own notes. Papers you collect in Research Rabbit reach Zotero, and from there arrive here.</p></div>
+
+<!-- 5 KIDS -->
+<div class="scr-item" hidden><div class="scroll"><div class="mac">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>The Owl Who Read Backwards</b><span class="kind K-kids" style="font-size:10px">Picture book · 32 pp</span><span class="grow"></span><span class="btn on">Spreads</span><span class="btn">Manuscript</span><span class="btn">Dummy</span><span class="btn">▶ Read aloud</span></div>
+ <div class="body" style="grid-template-columns:1fr 260px;height:560px">
+  <div style="padding:14px 22px;background:light-dark(#efece6,#232220)">
+   <div class="thumbs"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div class="on">7</div><div>8</div><div>9</div><div>10</div><div>11</div><div>12</div><div>13</div><div>14</div></div>
+   <div class="spread"><div>Owl opened the book<br>at the very last page.<br><span style="color:var(--acc)">“That’s where it ends,”</span><br>said the Mouse. “It’s the end!”<div class="art">ART: Owl upside-down on a branch, book held the wrong way, Mouse peering up</div></div><div>But Owl read it backwards,<br>from <span style="color:var(--acc)">THE END</span> to the start,<br>and found that the story<br>had moved to his heart.<div class="art">ART: page turn → the forest reversed, leaves flying up</div></div></div>
+   <div style="display:flex;gap:16px;align-items:center;margin-top:12px;font-size:12px;color:var(--mut)"><span>Spread 7 · 38 words</span><span>Read-aloud ≈ 14 s</span><span>⟲ refrain “the end” · 4th time</span><span class="grow"></span><span>Page turn ▸</span></div>
+  </div>
+  <div class="bind" style="border-left:1px solid var(--line);border-right:0;background:var(--paper)"><div class="h">RHYTHM · this verse</div>
+   <div style="padding:0 6px;font-size:12px"><div class="syl"><i style="height:60%"></i><i style="height:60%"></i><i style="height:100%"></i><i style="height:60%"></i><i style="height:60%"></i><i style="height:100%"></i></div><div class="note">Lines: 6 · 6 · 7 · 6 syllables · line 3 one beat long</div><div class="note">Rhymes with <b>start</b>: heart ✓ · part · art · chart</div></div>
+   <div class="h">READING LEVEL</div><div style="padding:0 6px;font-size:12px">Ages 4–7 ✓ · 2 words above level: <i>backwards</i>, <i>peering</i></div>
+   <div class="h">BOOK</div><div style="padding:0 6px;font-size:12px">486 words · 12 of 14 spreads written<div class="bar" style="margin-top:4px"><i style="width:86%"></i></div><div class="note" style="margin-top:6px">Exports: manuscript with art notes · dummy PDF</div></div></div>
+ </div>
+</div></div><p class="cap"><b>Children's book.</b> A spread view with page turns, words per spread and illustration notes kept apart from the text. Also a thumbnail dummy, read-aloud timing, a rhythm and rhyme helper, a reading-level check and a refrain tracker. Write-over still works: earlier drafts lie faded under each spread.</p></div>
+
+<!-- 6 NOVEL -->
+<div class="scr-item" hidden><div class="scroll"><div class="mac">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>The Tide Archive</b><span class="kind K-book" style="font-size:10px">Novel</span><span class="grow"></span><span class="btn on">Scenes</span><span class="btn">Timeline</span><span class="btn">Threads</span><span class="btn">Compile</span></div>
+ <div class="body" style="grid-template-columns:1fr 270px;height:560px">
+  <div class="pane" style="border-right:1px solid var(--line)"><div class="ph">Part One · 8 scenes · 21,300 words<span class="grow"></span><span class="note">colour = point of view</span></div>
+  <div class="cork">
+   <div class="ix"><b>The flood letter</b>Mara finds her mother's letter in the archive.<div class="m">Mara · 1987 · Draft</div></div>
+   <div class="ix" style="border-top-color:var(--sB)"><b>Harbour office</b>Jonah lies about the dates.<div class="m">Jonah · 1987 · Revised</div></div>
+   <div class="ix"><b>Salt</b>The first memory comes back.<div class="m">Mara · 1962 · Draft</div></div>
+   <div class="ix" style="border-top-color:var(--sC)"><b>Inventory</b>The archivist's list.<div class="m">Archivist · 1987 · To write</div></div>
+   <div class="ix" style="border-top-color:var(--sB)"><b>Night ferry</b>Jonah follows her.<div class="m">Jonah · 1987 · Draft</div></div>
+   <div class="ix"><b>Water marks</b>Mara reads the ledger.<div class="m">Mara · 1987 · Draft</div></div>
+   <div class="ix"><b>The other letter</b>A second hand.<div class="m">Mara · 1962 · To write</div></div>
+   <div class="ix" style="border-top-color:var(--sC)"><b>Catalogue</b>What was never filed.<div class="m">Archivist · 1987 · Idea</div></div>
+  </div></div>
+  <div class="bind" style="background:var(--paper);border:0"><div class="h">STORY BIBLE</div><div class="bi">👤 Mara Ellis</div><div class="bi in1" style="white-space:normal;color:var(--sB)">⚠ eyes: grey (ch 2) · green (ch 9)</div><div class="bi">👤 Jonah Reyes</div><div class="bi">📍 Harbour office</div><div class="bi">📍 The archive</div><div class="bi">✦ “the tide ledger”</div>
+   <div class="h">CHAPTER BALANCE</div><div style="padding:0 6px;display:grid;gap:4px;font-size:11px"><div>Ch 1<div class="bar"><i style="width:60%"></i></div></div><div>Ch 2<div class="bar"><i style="width:95%;background:var(--sB)"></i></div></div><div>Ch 3<div class="bar"><i style="width:55%"></i></div></div></div>
+   <div class="h">BETA READERS</div><div class="bi">2 copies out · 1 back → merge</div></div>
+ </div>
+</div></div><p class="cap"><b>Long-form book.</b> A scene board with point of view, date and status. A story bible recognises names in the text and flags inconsistencies. Timeline and plot threads, chapter balance, beta-reader feedback merged back, and compile to manuscript format, EPUB or print PDF.</p></div>
+
+<!-- 7 VOICE -->
+<div class="scr-item" hidden><div class="scroll"><div class="mac" style="position:relative">
+ <div class="tb"><span class="dots"><i></i><i></i><i></i></span><b>Stories that travel backwards</b><span class="kind K-chap" style="font-size:10px">Book chapter</span><span class="grow"></span><span class="btn pri">● Recording 0:42</span></div>
+ <div class="body" style="grid-template-columns:1fr;height:520px">
+  <div class="pb ser" style="max-width:780px;margin:0 auto;width:100%"><p style="font-size:20px;font-weight:600">3 Reading the ending first</p>
+   <p><span class="n">What surprised me about reading endings first is that the pleasure doesn’t go away; it moves. </span><span class="n" style="background:var(--hl)">and</span><span class="n"> the moment of </span><span class="caret"></span></p>
+   <p class="gh">so I think the point is really that the twist is measured by how far back it reaches um, not how much it surprises, and Kermode kind of says this with the consonance idea — new paragraph — the other thing is Atwood, where two stories meet…</p>
+   <div class="pop" style="position:static;display:inline-block;margin-top:6px;font-family:Inter"><b>Typo fixed:</b> “abd” → <b>and</b> &nbsp;<span class="note">⌫ to undo · learned: you often type “abd”</span></div></div>
+  <div class="pop" style="right:24px;bottom:24px;width:300px"><b>Talk first, write over later</b><div class="wave" style="height:44px"><i style="height:30%"></i><i style="height:70%"></i><i style="height:45%"></i><i style="height:90%"></i><i style="height:55%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:50%"></i><i style="height:65%"></i><i style="height:30%"></i><i style="height:75%"></i></div><div class="note">Transcribed on this Mac (offline). Your words land faded below the cursor. Say “new paragraph”, “scratch that”.</div><div class="r"><span class="btn pri">■ Stop</span><span class="btn">Pause</span></div></div>
+ </div>
+</div></div><p class="cap"><b>Voice and typos.</b> Talk loosely and the transcript lands faded under the page, so you keep the good parts with Tab and write over the rest. The typo fixer corrects neighbouring-key slips when you press space and learns your habits; Backspace undoes a fix. A selection can also go to “Fix typos” with AI, and comes back in merge.</p></div>
+</div>
+
+<h2 id="chrome">In Chrome (any computer)</h2>
+<p class="lead">The same app at a web address. Chrome can also install it as a window of its own (the ⊕ in the address bar). It syncs folders on Windows and Mac too; Safari can't do folder sync.</p>
+<div class="scroll"><div class="chr">
+ <div class="ctabs"><div class="ctab"><b style="color:var(--acc)">✎</b>Listening as method – Writing Studio</div><div class="ctab off">Zotero | My Library</div></div>
+ <div class="omni"><span style="color:var(--mut)">← → ⟳</span><div class="url">🔒 sayujr.github.io/studio<span class="inst">⊕ Install Writing Studio</span></div><span style="color:var(--mut)">⋮</span></div>
+ <div class="tb" style="height:36px"><b>Listening as method</b><span class="grow"></span><span class="btn">1</span><span class="btn on">2</span><span class="btn">⌘⇧C Cite</span><span class="btn">🎤</span><span class="btn">Send to Claude</span></div>
+ <div class="body" style="grid-template-columns:200px 1fr 1fr;height:420px">
+  <div class="bind"><div class="bi">📌 Draft</div><div class="bi in1 on">2 Listening as method</div><div class="h">SOURCES</div><div class="bi">⬡ Methods lit (zotero.org)</div><div class="bi in1">▤ Back 2007</div></div>
+  <div class="pane"><div class="ph">▤ Back 2007 · p. 7</div><div class="pdf"><div class="page" style="max-width:300px"><h5>The Art of Listening</h5>Listening is not a natural capacity but a skill that requires training. <mark>To listen to others is to engage with them…</mark><span class="pn">7</span></div></div></div>
+  <div class="pane"><div class="ph">✎ writing pane</div><div class="pb ser"><p><span class="n">Interviewing about grief asks something of the interviewer…</span> <span class="k">Listening is not a natural capacity but a skill</span><span class="caret"></span><span class="gh"> that requires training.</span></p></div></div>
+ </div>
+</div></div>
+<p class="cap"><b>What changes in a browser:</b> Zotero comes through zotero.org with a read-only key rather than straight from the Zotero app. Voice uses your computer's dictation. AI goes through your small personal relay instead of the Keychain. Your work is the same everywhere because it syncs.</p>
+
+<h2 id="android">On Android</h2>
+<p class="lead">My recommendation: <b>start as an installed web app from Chrome</b> (“Add to home screen / Install app”). It opens full screen with its own icon, works offline, and can receive text shared from other apps. Make a real APK later if you need what only a native app can do.</p>
+<div class="phones">
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">☰</span>Writing Studio<span class="grow"></span><span class="ic">⌕</span></div>
+  <div class="pc"><div class="li"><span class="k2" style="background:#24476e">◫</span><span><b>Narrative and repair</b><small>Dissertation · Ch. 4 needs a look</small></span></div><div class="li"><span class="k2" style="background:var(--sA)">▤</span><span><b>Who repairs?</b><small>Paper · R&amp;R due 9 Jan</small></span></div><div class="li"><span class="k2" style="background:#3d8b4f">❏</span><span><b>Stories that travel</b><small>Book chapter · 2,900 / 7,000</small></span></div><div class="li"><span class="k2" style="background:#c4572f">✿</span><span><b>The Owl Who Read Backwards</b><small>Picture book · 12 / 14 spreads</small></span></div><div class="li"><span class="k2" style="background:#8a5a2b">✎</span><span><b>The Distance a Story…</b><small>Review · ready?</small></span></div>
+   <div style="margin-top:12px;font-size:12px;color:var(--mut)">Today · 1,240 words · 62% new</div></div>
+  <div class="fab">🎤</div><div class="nav"><i></i></div></div></div><p class="cap"><b>Library.</b> The mic button opens quick voice capture into any project.</p></div>
+
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">←</span>3 Reading the ending<span class="grow"></span><span class="ic">⋮</span></div>
+  <div class="pc ser"><p style="margin:0 0 .6em"><span class="n">What surprised me is that the pleasure doesn’t go away; it moves.</span> <span class="k">The measure of a twist is the distance it travels</span><span class="caret"></span><span class="gh"> backwards. Even if someone had told me how the book ended…</span></p></div>
+  <div class="acc"><span>Word</span><span>Sent.</span><span>¶</span><span>⇄ Alt</span><span>↺</span><span class="mic">🎤</span></div>
+  <div class="kbd"><div class="kr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kr"><i class="m"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="m"></i></div><div class="kr"><i class="m"></i><i></i><i class="w"></i><i></i><i class="m"></i></div></div><div class="nav"><i></i></div></div></div><p class="cap"><b>Writing over on a phone.</b> Phones have no Tab key, so a bar above the keyboard accepts a word, sentence or paragraph, cycles alternatives (⇄), un-fades (↺) and starts voice.</p></div>
+
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">✕</span>Talk it out<span class="grow"></span><span style="font-size:12px;color:var(--acc)">● 1:12</span></div>
+  <div class="pc"><div class="note">Into: Stories that travel · ch. 3</div><div class="wave"><i style="height:30%"></i><i style="height:70%"></i><i style="height:45%"></i><i style="height:90%"></i><i style="height:55%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:50%"></i><i style="height:65%"></i><i style="height:30%"></i><i style="height:75%"></i><i style="height:40%"></i></div>
+   <p class="ser gh" style="font-size:15px;line-height:1.55">so the point is really that the twist is measured by how far back it reaches, not how much it surprises, and Kermode says this with the consonance idea…</p>
+   <div class="note">Lands faded in the chapter. Write over it later on any device.</div></div>
+  <div style="display:flex;gap:8px;padding:12px 16px 30px"><span class="btn" style="flex:1;text-align:center;padding:10px">Pause</span><span class="btn pri" style="flex:1;text-align:center;padding:10px">Done</span></div></div></div><p class="cap"><b>Voice capture.</b> At first this uses the keyboard's own mic (Gboard). A native Android app could later transcribe on the phone.</p></div>
+
+ <div class="ph1"><div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span class="cam"></span><span>▲ ▮</span></div><div class="ab"><span class="ic">←</span>PDF viewer<span class="grow"></span></div>
+  <div class="pc" style="background:light-dark(#d9d8d5,#2b2b2d)"><div class="page" style="max-width:none;font-size:11px">Listening requires us to tune in to the background noise of a life, <mark class="sel">to the half-said and the unsaid.</mark> It is an art because…<span class="pn">7</span></div></div>
+  <div class="sheet"><div class="grab"></div><div style="font-size:13px;font-weight:600;margin-bottom:10px">Share “to the half-said and the unsaid.”</div><div class="apps"><div><i style="background:var(--acc)"></i>Studio: Quote bank</div><div><i style="background:var(--acc)"></i>Studio: Fade into…</div><div><i></i>Messages</div><div><i></i>Drive</div></div></div><div class="nav" style="position:absolute;bottom:0;left:0;right:0"><i></i></div></div></div><p class="cap"><b>Share into the studio</b> from any app (a PDF viewer, Chrome, Kindle). The text lands in the quote bank, or faded in a chosen document, with its source noted.</p></div>
+</div>
+
+<div class="cols" style="margin-top:20px">
+ <div class="box rec"><h3>Installed from Chrome (recommended first)</h3><p>The same build as the web app. No app store, and updates arrive by themselves. Works offline, has its own icon and window, and can receive shared text.</p><p class="note">Limits: voice uses the keyboard mic; no access to arbitrary phone folders; AI goes through your relay.</p></div>
+ <div class="box"><h3>APK (a native Android app, later)</h3><p>Built from the same code with Tauri 2, which already makes the Mac app. Adds on-phone transcription, deeper file access, and Keychain-style key storage.</p><p class="note">Installed from a file, or through the Play Store, which needs a developer account. Worth it only if the installed web app falls short.</p></div>
+</div>
+
+<h2 id="platforms">What works where</h2>
+<div class="scroll"><table style="min-width:720px">
+<tr><th>Feature</th><th>Mac app</th><th>Chrome (computer)</th><th>Android (installed from Chrome)</th><th>iPhone (home screen)</th></tr>
+<tr><td>Write-over, merge, versions, all project kinds</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓ (accept bar)</td><td class="c yes">✓ (accept bar)</td></tr>
+<tr><td>PDF reader, quote bank, coding</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+<tr><td>Voice</td><td class="c yes">Offline, built in</td><td class="c part">Computer's dictation</td><td class="c part">Keyboard mic</td><td class="c part">Keyboard mic</td></tr>
+<tr><td>Zotero</td><td class="c yes">Zotero app directly</td><td class="c yes">zotero.org key</td><td class="c yes">zotero.org key</td><td class="c yes">zotero.org key</td></tr>
+<tr><td>Two-way folder sync, Scrivener</td><td class="c yes">✓ any folder</td><td class="c yes">✓ folder you pick</td><td class="c no">Through sync only</td><td class="c no">Through sync only</td></tr>
+<tr><td>Share text in from other apps</td><td class="c part">Drag and drop</td><td class="c part">Drag and drop</td><td class="c yes">✓ share sheet</td><td class="c part">Copy and paste</td></tr>
+<tr><td>AI key stored</td><td class="c yes">Keychain</td><td class="c part">Your relay</td><td class="c part">Your relay</td><td class="c part">Your relay</td></tr>
+<tr><td>Typo fixer, Claude round trip</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+</table></div>
+<p class="cap">Moving work between devices needs one sync home that every device can reach. That is the next piece after the web address, and it is shown here as working.</p>
+
+<h2 id="decide">Your two questions: my suggestions</h2>
+<p class="cap">Scrivener is named after an old trade, the scribe who wrote documents for others. These names come from the same world of hand-made writing.</p>
+<div class="cols">
+ <div class="box rec"><p class="nm">Scriptorium</p><p>The room where scribes worked: literally a writing studio.</p></div>
+ <div class="box"><p class="nm">Amanuensis</p><p>Someone who writes down what you say. Fits voice dictation. Long to type.</p></div>
+ <div class="box"><p class="nm">Undertext</p><p>The erased earlier writing under a palimpsest: your faded text.</p></div>
+ <div class="box"><p class="nm">Palimpsest</p><p>A page written over an earlier one, with the old still showing.</p></div>
+ <div class="box"><p class="nm">Quire</p><p>A gathering of folded pages, the unit a scribe bound into a book. Short.</p></div>
+ <div class="box"><p class="nm">Marginalia</p><p>Notes in the margins. Suits a reader and reviewer.</p></div>
+</div>
+<p class="cap">Taken already, so avoid: Scrivener, Vellum, Ulysses, Codex, Scribe (many apps). Check any choice for clashes before an app store listing.</p>
+<div class="box rec" style="margin-top:14px"><h3>Which kind first, after the shared core</h3><p>The core (write-over, merge, PDFs, voice, typos, versions) serves every kind. Each kind also has its own extras: the spread view for children&rsquo;s books, the scene board for novels, Zotero and linked chapters for academic work. Building all of them takes several rounds, so which round comes first? My suggestion: <b>1. Papers, dissertation and book chapters</b> together. They share Zotero, citations, linked variants and supervisor/editor rounds, and that is the work you have now. <b>2. Long-form books.</b> <b>3. Children's books.</b> The spread view is self-contained and can come whenever you start one.</p></div>
+</main>
+<script>
+{const tabs=document.querySelector('.tabs[data-for=macs]');const items=[...document.querySelectorAll('#macs>.scr-item')];
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));items.forEach((it,i)=>it.hidden=i!==+b.dataset.s)});}
+</script>
+</body>
+</html>
