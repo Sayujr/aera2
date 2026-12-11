@@ -1,0 +1,147 @@
+import type { Editor } from '@tiptap/core';
+import type { Node as PMNode, Slice } from '@tiptap/pm/model';
+import { TextSelection } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
+import { store } from '../store/store';
+import { cleanGhost } from './ghost';
+import { blockAt, currentBlock } from './writeOver';
+
+/** Live editors by pane key. */
+export const editors = new Map<string, Editor>();
+
+/** The editor view a drag started in, so a drop can tell "same pane" from "other pane". */
+export const dragState: { view: EditorView | null } = { view: null };
+
+export const BINDER_MIME = 'application/x-review-studio-node';
+export const CARD_MIME = 'application/x-review-studio-card';
+
+export interface Piece {
+  g: string;
+  l: number;
+}
+
+/** Text of a block, written and faded together (what a sent paragraph should fade in as). */
+export const fullText = (n: PMNode): string => cleanGhost(n.textContent + ' ' + String(n.attrs.ghost || ''));
+
+export function piecesFromSlice(slice: Slice): Piece[] {
+  const out: Piece[] = [];
+  slice.content.descendants(n => {
+    if (n.isTextblock) {
+      const g = fullText(n);
+      if (g) out.push({ g, l: n.type.name === 'heading' ? Number(n.attrs.level) || 1 : 0 });
+      return false;
+    }
+    return true;
+  });
+  if (!out.length) {
+    const t = cleanGhost(slice.content.textBetween(0, slice.content.size, ' '));
+    if (t) out.push({ g: t, l: 0 });
+  }
+  return out;
+}
+
+export function piecesFromSelection(editor: Editor): Piece[] {
+  const { state } = editor;
+  const { from, to } = state.selection;
+  const out: Piece[] = [];
+  state.doc.nodesBetween(from, to, (n, pos) => {
+    if (!n.isTextblock) return true;
+    const s = Math.max(from, pos + 1) - pos - 1;
+    const e = Math.min(to, pos + 1 + n.content.size) - pos - 1;
+    const whole = s <= 0 && e >= n.content.size;
+    const t = cleanGhost(n.textBetween(Math.max(0, s), Math.max(0, e), ' '));
+    if (t) out.push({ g: t, l: whole && n.type.name === 'heading' ? Number(n.attrs.level) || 1 : 0 });
+    return false;
+  });
+  return out;
+}
+
+function flash(view: EditorView, from: number, count: number): void {
+  requestAnimationFrame(() => {
+    let pos = from;
+    for (let k = 0; k < count; k++) {
+      const n = view.state.doc.nodeAt(pos);
+      if (!n) break;
+      const dom = view.nodeDOM(pos) as HTMLElement | null;
+      dom?.classList?.add('flash');
+      setTimeout(() => dom?.classList?.remove('flash'), 1500);
+      pos += n.nodeSize;
+    }
+  });
+}
+
+/**
+ * Fade pieces into an editor. `at` is a block index and where to put them
+ * relative to it; with no index, the block holding the editor's caret is used
+ * (the caret stays put while the pane is blurred, which is how you choose
+ * which paragraph fades in next).
+ */
+export function fadeInto(editor: Editor, pieces: Piece[], at?: { index: number; where: 'before' | 'after' }): void {
+  if (!pieces.length) return;
+  const { state, view } = editor;
+  const { schema } = state;
+  const nodes = pieces.map(p =>
+    p.l > 0 ? schema.nodes.heading.create({ level: Math.min(3, p.l), ghost: p.g }) : schema.nodes.paragraph.create({ ghost: p.g }),
+  );
+  const b = at ? blockAt(state.doc, at.index) : currentBlock(state);
+  const tr = state.tr;
+  let insertAt: number;
+  if (!b) {
+    insertAt = state.doc.content.size;
+    tr.insert(insertAt, nodes);
+  } else if (!b.node.textContent && !b.node.attrs.ghost) {
+    insertAt = b.pos;
+    tr.replaceWith(b.pos, b.pos + b.node.nodeSize, nodes);
+  } else {
+    insertAt = at?.where === 'before' ? b.pos : b.pos + b.node.nodeSize;
+    tr.insert(insertAt, nodes);
+  }
+  tr.setSelection(TextSelection.create(tr.doc, insertAt + 1));
+  view.dispatch(tr.scrollIntoView());
+  view.focus();
+  flash(view, insertAt, nodes.length);
+}
+
+/** Send pieces from one pane to the pane that receives faded text. */
+export function sendToWriter(fromKey: string, pieces: Piece[]): void {
+  const ui = store.ui;
+  if (ui.panes.length < 2) {
+    store.say('Open a second pane to fade text into it');
+    return;
+  }
+  let w = ui.writeKey;
+  if (w === fromKey || !store.pane(w)) w = ui.panes.find(p => p.key !== fromKey)!.key;
+  const pn = store.pane(w)!;
+  if (pn.mode !== 'doc') {
+    store.say('The writing pane is showing cards. Switch it to Text first');
+    return;
+  }
+  const ed = editors.get(w);
+  if (!ed) return;
+  fadeInto(ed, pieces);
+  store.setUI({ writeKey: w, focusKey: w });
+  store.say('Faded in. Type over it, or press Tab to accept');
+}
+
+/** Remove every bit of faded text from an editor; drop lines that held nothing else. */
+export function clearFaded(editor: Editor): void {
+  const { state, view } = editor;
+  const tr = state.tr;
+  const kill: { from: number; to: number }[] = [];
+  state.doc.forEach((n, pos) => {
+    if (!n.attrs.ghost) return;
+    if (!n.textContent) kill.push({ from: pos, to: pos + n.nodeSize });
+    else tr.setNodeAttribute(pos, 'ghost', '');
+  });
+  for (const k of kill.reverse()) tr.delete(tr.mapping.map(k.from), tr.mapping.map(k.to));
+  if (tr.doc.childCount === 0) tr.insert(0, state.schema.nodes.paragraph.create());
+  view.dispatch(tr);
+}
+
+export function writtenText(editor: Editor): string {
+  const out: string[] = [];
+  editor.state.doc.forEach(n => {
+    if (n.textContent) out.push(n.textContent);
+  });
+  return out.join('\n\n');
+}

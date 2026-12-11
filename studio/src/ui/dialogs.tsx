@@ -1,0 +1,25 @@
+import { useSyncExternalStore } from 'react';
+
+export type DialogReq = { kind: 'export'; nodeId?: string } | { kind: 'drive'; nodeId?: string } | { kind: 'sync' };
+
+let current: DialogReq | null = null;
+const subs = new Set<() => void>();
+const emit = () => subs.forEach(f => f());
+
+export function openDialog(d: DialogReq) {
+  current = d;
+  emit();
+}
+export function closeDialog() {
+  current = null;
+  emit();
+}
+export function useDialog(): DialogReq | null {
+  return useSyncExternalStore(
+    f => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => current,
+  );
+}

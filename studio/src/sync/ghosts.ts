@@ -1,0 +1,89 @@
+// Carry faded draft text (Para.ghost) across an incoming file change. Files never contain ghosts,
+// so when a .md file changes outside the app the new paragraphs arrive with ghost ''. Rule:
+//
+//  1. Paragraphs are aligned by exact text (longest common subsequence). A paragraph whose text is
+//     unchanged keeps its ghost (and takes the file's level/formatting).
+//  2. Between two aligned paragraphs, old and new paragraphs that were edited are paired in order;
+//     an edited paragraph keeps the ghost of the paragraph it replaced.
+//  3. An old paragraph that was deleted in the file but had a ghost becomes a ghost-only paragraph
+//     (no text) at the same place, so the faded draft is not lost. Ghost-only paragraphs write
+//     nothing to Markdown, so this never changes the file.
+//  4. Existing ghost-only paragraphs stay where they were (after the paragraph they followed).
+//     Empty paragraphs with no ghost are dropped (Markdown cannot hold them anyway).
+
+import type { Para } from '../model/types';
+import { paraText } from '../model/util';
+
+interface OldItem {
+  p: Para;
+  text: string;
+  trailing: Para[]; // ghost-only paragraphs that followed it
+}
+
+function lcsPairs(a: string[], b: string[]): [number, number][] {
+  const n = a.length, m = b.length;
+  // Trim common prefix/suffix first: the usual edit touches few paragraphs.
+  let s = 0;
+  while (s < n && s < m && a[s] === b[s]) s++;
+  let e = 0;
+  while (e < n - s && e < m - s && a[n - 1 - e] === b[m - 1 - e]) e++;
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < s; i++) pairs.push([i, i]);
+  const A = a.slice(s, n - e), B = b.slice(s, m - e);
+  const N = A.length, M = B.length;
+  if (N && M) {
+    const dp: Uint32Array[] = Array.from({ length: N + 1 }, () => new Uint32Array(M + 1));
+    for (let i = N - 1; i >= 0; i--)
+      for (let j = M - 1; j >= 0; j--)
+        dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    let i = 0, j = 0;
+    while (i < N && j < M) {
+      if (A[i] === B[j]) {
+        pairs.push([s + i, s + j]);
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+      else j++;
+    }
+  }
+  for (let k = 0; k < e; k++) pairs.push([n - e + k, m - e + k]);
+  return pairs;
+}
+
+export function mergeGhosts(oldParas: Para[], incoming: Para[]): Para[] {
+  const leading: Para[] = [];
+  const old: OldItem[] = [];
+  for (const p of oldParas) {
+    const text = paraText(p);
+    if (text) old.push({ p, text, trailing: [] });
+    else if (p.ghost) (old.length ? old[old.length - 1].trailing : leading).push({ ...p, runs: [] });
+  }
+  if (!old.some(o => o.p.ghost || o.trailing.length) && !leading.length) return incoming;
+
+  const next = incoming.map(p => ({ ...p, ghost: '' }));
+  const pairs = lcsPairs(old.map(o => o.text), next.map(paraText));
+  const out: Para[] = [...leading];
+  let oi = 0, ni = 0;
+  const flushGap = (oEnd: number, nEnd: number) => {
+    const oGap = old.slice(oi, oEnd), nGap = next.slice(ni, nEnd);
+    const k = Math.min(oGap.length, nGap.length);
+    for (let x = 0; x < nGap.length; x++) {
+      if (x < k) nGap[x].ghost = oGap[x].p.ghost;
+      out.push(nGap[x]);
+      if (x < k) out.push(...oGap[x].trailing);
+    }
+    for (let x = k; x < oGap.length; x++) {
+      if (oGap[x].p.ghost) out.push({ runs: [], level: oGap[x].p.level, ghost: oGap[x].p.ghost });
+      out.push(...oGap[x].trailing);
+    }
+  };
+  for (const [a, b] of pairs) {
+    flushGap(a, b);
+    next[b].ghost = old[a].p.ghost;
+    out.push(next[b], ...old[a].trailing);
+    oi = a + 1;
+    ni = b + 1;
+  }
+  flushGap(old.length, next.length);
+  return out;
+}

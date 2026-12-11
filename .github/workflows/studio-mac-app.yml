@@ -1,0 +1,74 @@
+name: Review Studio – Mac app (.dmg)
+
+# Builds the Mac app and attaches the .dmg files to a GitHub Release.
+# Runs when studio/ changes on a claude/* or main branch, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['studio/**', '.github/workflows/studio-mac-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm run build
+
+  mac:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            label: Apple Silicon
+          - target: x86_64-apple-darwin
+            label: Intel
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: studio/src-tauri -> target
+      - run: npm ci
+        working-directory: studio
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: studio
+          args: --target ${{ matrix.target }}
+          tagName: studio-v__VERSION__-${{ github.run_number }}
+          releaseName: Review Studio v__VERSION__ (build ${{ github.run_number }})
+          releaseBody: |
+            Mac app for Review Studio. Download the .dmg for your Mac:
+            *aarch64* = Apple Silicon (M1/M2/M3/M4), *x64* = Intel.
+            The app isn't notarised yet: the first time, right-click the app in Applications and choose Open.
+          releaseDraft: false
+          prerelease: true

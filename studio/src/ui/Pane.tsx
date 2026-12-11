@@ -1,0 +1,264 @@
+import { useEffect, useRef, useState } from 'react';
+import type { BinderNode } from '../model/types';
+import { paraText, walk, wordCount } from '../model/util';
+import { ZOOMS, labelColor, store, useStore, type PaneState } from '../store/store';
+import { DocEditor, scrollToBlock } from '../editor/DocEditor';
+import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
+import { setLevel } from '../editor/writeOver';
+
+const PAGE_EM = 38.5; // page width in em at 17px
+
+export function Pane({ pane, index }: { pane: PaneState; index: number }) {
+  useStore('ui', 'tree');
+  const [over, setOver] = useState(false);
+  const scRef = useRef<HTMLDivElement>(null);
+  const [fitZ, setFitZ] = useState(1);
+  const node = store.node(pane.id);
+  const ui = store.ui;
+  const isWriter = ui.writeKey === pane.key && ui.panes.length > 1;
+
+  useEffect(() => {
+    const el = scRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFitZ(Math.max(0.7, Math.min(2.2, el.clientWidth / (17 * PAGE_EM)))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  if (!node) return <section className="pane" />;
+  const z = pane.z === 'fit' ? fitZ : pane.z;
+
+  const opts: { id: string; label: string }[] = [];
+  walk(store.project.root, (n, _p, d) => {
+    if (n.special === 'trash') return false;
+    opts.push({ id: n.id, label: '  '.repeat(d) + n.title });
+  });
+
+  const binderDrag = (e: React.DragEvent) => [...e.dataTransfer.types].includes(BINDER_MIME);
+
+  return (
+    <section
+      className={`pane ${isWriter ? 'wr' : ''} ${ui.focusKey === pane.key ? 'foc' : ''} ${over ? 'dz' : ''}`}
+      data-pane={index}
+      aria-label={node.title}
+      onPointerDown={() => ui.focusKey !== pane.key && store.setUI({ focusKey: pane.key })}
+      onDragOverCapture={e => {
+        if (binderDrag(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(true);
+        }
+      }}
+      onDragLeave={e => {
+        if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setOver(false);
+      }}
+      onDropCapture={e => {
+        const id = e.dataTransfer.getData(BINDER_MIME);
+        setOver(false);
+        if (id) {
+          e.preventDefault();
+          e.stopPropagation();
+          store.openIn(pane.key, id);
+        }
+      }}
+    >
+      <div className="ph">
+        <select aria-label="Document in this pane" title="Choose what this pane shows" value={pane.id} onChange={e => store.openIn(pane.key, e.target.value)}>
+          {opts.map(o => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+          {store.inTrash(pane.id) && <option value={pane.id}>{node.title} (in Trash)</option>}
+        </select>
+        <span className="seg">
+          <button className={pane.mode === 'doc' ? 'on' : ''} onClick={() => store.patchPane(pane.key, { mode: 'doc' })} title="Text">
+            Text
+          </button>
+          <button className={pane.mode === 'cork' ? 'on' : ''} onClick={() => store.patchPane(pane.key, { mode: 'cork' })} title="Corkboard of the items inside">
+            Cards
+          </button>
+        </span>
+        {pane.mode === 'doc' && (
+          <>
+            <button className={`ib ${pane.ol ? 'on' : ''}`} onClick={() => store.patchPane(pane.key, { ol: !pane.ol })} title="Headings outline">
+              Outline
+            </button>
+            <select
+              aria-label="Paragraph style"
+              title="Paragraph style (⌘⌥1–3, ⌘⌥0)"
+              value=""
+              onChange={e => {
+                const ed = editors.get(pane.key);
+                if (ed) {
+                  setLevel(ed, Number(e.target.value));
+                  ed.commands.focus();
+                }
+              }}
+            >
+              <option value="" disabled>
+                Style
+              </option>
+              <option value="0">Body</option>
+              <option value="1">Heading 1</option>
+              <option value="2">Heading 2</option>
+              <option value="3">Heading 3</option>
+            </select>
+          </>
+        )}
+        <span className="grow" />
+        {ui.panes.length > 1 &&
+          (isWriter ? (
+            <span className="badge" title="Faded text you send or drop arrives here">
+              Fades land here
+            </span>
+          ) : (
+            <button className="ib" onClick={() => store.setUI({ writeKey: pane.key })} title="Make this the pane that receives faded text">
+              Send fades here
+            </button>
+          ))}
+      </div>
+      <div className={`pbody ${pane.ol && pane.mode === 'doc' ? 'withol' : ''}`}>
+        {pane.mode === 'doc' && pane.ol && <Outline paneKey={pane.key} node={node} />}
+        <div className="sc" ref={scRef}>
+          {pane.mode === 'doc' ? <DocEditor paneKey={pane.key} nodeId={pane.id} zoom={z} /> : <Corkboard paneKey={pane.key} node={node} zoom={z} />}
+        </div>
+      </div>
+      <div className="pf">
+        <button className="ib" aria-label="Zoom out" onClick={() => store.patchPane(pane.key, { z: step(pane.z, -1) })}>
+          −
+        </button>
+        <select aria-label="Zoom" value={String(pane.z)} onChange={e => store.patchPane(pane.key, { z: e.target.value === 'fit' ? 'fit' : Number(e.target.value) })}>
+          <option value="fit">Fit</option>
+          {ZOOMS.map(v => (
+            <option key={v} value={String(v)}>
+              {Math.round(v * 100)}%
+            </option>
+          ))}
+        </select>
+        <button className="ib" aria-label="Zoom in" onClick={() => store.patchPane(pane.key, { z: step(pane.z, 1) })}>
+          +
+        </button>
+        <span className="grow" />
+        <WordCount node={node} />
+      </div>
+      <div className="over">Open here</div>
+    </section>
+  );
+}
+
+function step(z: PaneState['z'], d: number): number {
+  const cur = z === 'fit' ? 1 : z;
+  let k = ZOOMS.indexOf(cur);
+  if (k < 0) k = 1;
+  return ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, k + d))];
+}
+
+function WordCount({ node }: { node: BinderNode }) {
+  useStore('text');
+  const tw = node.paras.reduce((a, p) => a + wordCount(paraText(p)), 0);
+  const gw = node.paras.reduce((a, p) => a + wordCount(p.ghost), 0);
+  return (
+    <span className="wc">
+      <b>{tw}</b> words{gw > 0 && (
+        <>
+          {' · '}
+          <b>{gw}</b> faded
+        </>
+      )}
+    </span>
+  );
+}
+
+function Outline({ paneKey, node }: { paneKey: string; node: BinderNode }) {
+  useStore('text');
+  const heads = node.paras.map((p, i) => ({ p, i })).filter(x => x.p.level > 0);
+  return (
+    <div className="ol" aria-label="Outline">
+      <h4>Outline</h4>
+      {heads.length ? (
+        heads.map(({ p, i }) => {
+          const t = paraText(p);
+          return (
+            <button key={i} className={`o${p.level} ${t ? '' : 'fd'}`} onClick={() => scrollToBlock(paneKey, i)}>
+              {(t || p.ghost).slice(0, 70) || 'Untitled heading'}
+            </button>
+          );
+        })
+      ) : (
+        <p>Headings appear here. Type # at the start of a line, or use the style menu.</p>
+      )}
+    </div>
+  );
+}
+
+function Corkboard({ paneKey, node, zoom }: { paneKey: string; node: BinderNode; zoom: number }) {
+  useStore('tree', 'text');
+  const [drop, setDrop] = useState<{ id: string; side: 'l' | 'r' } | null>(null);
+  const LABELS = [-1, ...store.project.labels.map(l => l.id)];
+  return (
+    <div
+      className="cork"
+      style={{ ['--z' as string]: zoom }}
+      onDragOver={e => {
+        if ([...e.dataTransfer.types].includes(CARD_MIME)) e.preventDefault();
+      }}
+    >
+      {node.children.map(k => {
+        const preview = k.paras
+          .map(p => paraText(p) || p.ghost)
+          .join(' ')
+          .split(/\s+/)
+          .slice(0, 22)
+          .join(' ');
+        return (
+          <div
+            key={k.id}
+            className={`card ${drop?.id === k.id ? 'd-' + drop.side : ''}`}
+            draggable
+            onDragStart={e => {
+              e.dataTransfer.setData(CARD_MIME, k.id);
+              e.dataTransfer.setData('text/plain', k.title);
+            }}
+            onDragOver={e => {
+              e.preventDefault();
+              e.stopPropagation();
+              const r = e.currentTarget.getBoundingClientRect();
+              setDrop({ id: k.id, side: e.clientX < r.left + r.width / 2 ? 'l' : 'r' });
+            }}
+            onDragLeave={() => setDrop(null)}
+            onDrop={e => {
+              const id = e.dataTransfer.getData(CARD_MIME);
+              if (!id) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const side = drop?.side ?? 'r';
+              setDrop(null);
+              if (id !== k.id) store.moveNode(id, k.id, side === 'l' ? 'before' : 'after');
+            }}
+            onDoubleClick={e => {
+              if (!(e.target as HTMLElement).closest('input,textarea,button')) store.openIn(paneKey, k.id);
+            }}
+          >
+            <button
+              className="pin"
+              title="Change label colour"
+              style={{ background: labelColor(k.labelId) || undefined }}
+              onClick={() => store.update(k.id, { labelId: LABELS[(LABELS.indexOf(k.labelId) + 1) % LABELS.length] })}
+            />
+            <input value={k.title} aria-label="Card title" onChange={e => store.update(k.id, { title: e.target.value })} />
+            <textarea value={k.synopsis} placeholder={preview} aria-label="Synopsis" onChange={e => store.update(k.id, { synopsis: e.target.value })} />
+            <div className="cf">
+              <span>{k.children.length ? `${k.children.length} inside · ` : ''}{k.paras.reduce((a, p) => a + wordCount(paraText(p)), 0)} words</span>
+              <button onClick={() => store.openIn(paneKey, k.id)}>Open</button>
+            </div>
+          </div>
+        );
+      })}
+      <button className="card add" onClick={() => store.addNode('doc', node.id, { inside: true })}>
+        + New card
+      </button>
+      {!node.children.length && <p className="empty">Nothing inside “{node.title}” yet. Add a card, or drag binder items here.</p>}
+    </div>
+  );
+}

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScrivenerProject Identifier="0A1B2C3D-0000-4000-8000-0000000000FF" Version="2.0" Creator="ReviewStudio-1.0" Device="Review Studio" Author="" Modified="2026-03-05 17:45:10 +0000" ModID="8D087DD4-2799-453D-8E23-EF3A8DCB6A5B">
+    <Binder>
+        <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000001" Type="DraftFolder" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+            <Title>Manuscript</Title>
+            <MetaData>
+                <IncludeInCompile>Yes</IncludeInCompile>
+            </MetaData>
+            <Children>
+                <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000010" Type="Folder" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+                    <Title>Part One</Title>
+                    <MetaData>
+                        <IncludeInCompile>Yes</IncludeInCompile>
+                    </MetaData>
+                    <Children>
+                        <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000011" Type="Text" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+                            <Title>Chapter One: Arrival</Title>
+                            <MetaData>
+                                <LabelID>1</LabelID>
+                                <IncludeInCompile>Yes</IncludeInCompile>
+                            </MetaData>
+                            <TextSettings>
+                                <TextSelection>0,0</TextSelection>
+                            </TextSettings>
+                        </BinderItem>
+                        <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000020" Type="Text" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+                            <Title>Chapter Two</Title>
+                            <MetaData>
+                                <IncludeInCompile>Yes</IncludeInCompile>
+                            </MetaData>
+                            <TextSettings>
+                                <TextSelection>0,0</TextSelection>
+                            </TextSettings>
+                            <Children>
+                                <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000021" Type="Text" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+                                    <Title>Scene 2.1</Title>
+                                    <MetaData>
+                                        <IncludeInCompile>Yes</IncludeInCompile>
+                                    </MetaData>
+                                    <TextSettings>
+                                        <TextSelection>0,0</TextSelection>
+                                    </TextSettings>
+                                </BinderItem>
+                            </Children>
+                        </BinderItem>
+                        <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000030" Type="Text" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+                            <Title>Cut Scene</Title>
+                            <MetaData>
+                                <IncludeInCompile>No</IncludeInCompile>
+                            </MetaData>
+                            <TextSettings>
+                                <TextSelection>0,0</TextSelection>
+                            </TextSettings>
+                        </BinderItem>
+                    </Children>
+                </BinderItem>
+            </Children>
+        </BinderItem>
+        <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000002" Type="ResearchFolder" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+            <Title>Research</Title>
+            <MetaData>
+                <IncludeInCompile>Yes</IncludeInCompile>
+            </MetaData>
+            <Children>
+                <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000040" Type="Text" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+                    <Title>Notes on Colombia</Title>
+                    <MetaData>
+                        <IncludeInCompile>Yes</IncludeInCompile>
+                    </MetaData>
+                    <TextSettings>
+                        <TextSelection>0,0</TextSelection>
+                    </TextSettings>
+                </BinderItem>
+            </Children>
+        </BinderItem>
+        <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000003" Type="TrashFolder" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+            <Title>Trash</Title>
+            <MetaData>
+                <IncludeInCompile>Yes</IncludeInCompile>
+            </MetaData>
+            <Children>
+                <BinderItem UUID="0A1B2C3D-0000-4000-8000-000000000050" Type="Text" Created="2026-03-01 09:30:00 +0000" Modified="2026-03-05 17:45:10 +0000">
+                    <Title>Deleted Thing</Title>
+                    <MetaData>
+                        <IncludeInCompile>Yes</IncludeInCompile>
+                    </MetaData>
+                    <TextSettings>
+                        <TextSelection>0,0</TextSelection>
+                    </TextSettings>
+                </BinderItem>
+            </Children>
+        </BinderItem>
+    </Binder>
+    <Collections>
+        <Collection Type="Binder" ID="14C6C034-E0D5-4F0B-8055-1FA61C7D4625" Color="0.112547 0.112547 0.112547">
+            <Title>Binder</Title>
+        </Collection>
+        <Collection Type="RecentSearch" ID="C7FC41B4-D2AD-4CCB-A7B5-D8F66DFE17E5" Color="0.190666 0.172707 0.216531">
+            <Title>Search Results</Title>
+        </Collection>
+    </Collections>
+    <SectionTypes>
+        <TypeDefinitions>
+            <Type ID="290554C5-871D-491A-9FE1-B3FFC3FCA4B4">Heading</Type>
+            <Type ID="B865F955-F429-47B8-B4B9-4F6B8C16AA76">Sub-Heading</Type>
+            <Type ID="F9C7A93C-27FB-4F63-AE60-290E4E9C4005">Section</Type>
+        </TypeDefinitions>
+        <LevelTypes>
+            <Folders>
+                <Type>290554C5-871D-491A-9FE1-B3FFC3FCA4B4</Type>
+            </Folders>
+            <Containers>
+                <Type>F9C7A93C-27FB-4F63-AE60-290E4E9C4005</Type>
+            </Containers>
+            <Files>
+                <Type>F9C7A93C-27FB-4F63-AE60-290E4E9C4005</Type>
+            </Files>
+        </LevelTypes>
+    </SectionTypes>
+    <LabelSettings>
+        <Title>Label</Title>
+        <DefaultLabelID>-1</DefaultLabelID>
+        <Labels>
+            <Label ID="-1">No Label</Label>
+            <Label ID="0" Color="0.698039 0.231373 0.231373">Red</Label>
+            <Label ID="1" Color="0.184314 0.435294 0.690196">Needs Work</Label>
+        </Labels>
+    </LabelSettings>
+    <StatusSettings>
+        <Title>Status</Title>
+        <DefaultStatusID>-1</DefaultStatusID>
+        <StatusItems>
+            <Status ID="-1">No Status</Status>
+            <Status ID="0">To Do</Status>
+            <Status ID="1">In Progress</Status>
+            <Status ID="2">First Draft</Status>
+            <Status ID="3">Revised Draft</Status>
+            <Status ID="4">Final Draft</Status>
+            <Status ID="5">Done</Status>
+        </StatusItems>
+    </StatusSettings>
+    <ProjectTargets Notify="No">
+        <DraftTarget Type="Words" CountIncludedOnly="Yes" CurrentCompileGroupOnly="No" Deadline="2026-03-05 17:45:10 +0000" IgnoreDeadline="Yes">0</DraftTarget>
+        <SessionTarget Type="Words" CountDraftOnly="Yes" AllowNegatives="Yes" NextResetDate="2026-03-05 17:45:10 +0000" ResetType="Time" ResetTime="00:00" DeterminedFromDeadline="No" WritingDays="" CanWriteOnDeadlineDate="No">0</SessionTarget>
+        <PreviousSession Words="0" Characters="0" Date="2026-03-05 17:45:10 +0000"/>
+    </ProjectTargets>
+    <PrintSettings PaperSize="612.0,792.0" LeftMargin="72.0" RightMargin="72.0" TopMargin="90.0" BottomMargin="90.0" PaperType="na-letter" Orientation="Portrait" HorizontalPagination="Clip" VerticalPagination="Auto" ScaleFactor="1.0" HorizontallyCentered="Yes" VerticallyCentered="Yes" Collates="Yes" PagesAcross="1" PagesDown="1"/>
+</ScrivenerProject>
