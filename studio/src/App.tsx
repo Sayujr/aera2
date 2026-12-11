@@ -7,11 +7,14 @@ import { DialogHost } from './ui/DialogHost';
 import { openDialog } from './ui/dialogs';
 import { editors, clearFaded, writtenText } from './editor/registry';
 import { SyncStatus } from './ui/SyncStatus';
+import { initSync } from './sync/controller';
+import { loadDriveSettings } from './ui/DriveDialog';
 
 export default function App() {
   useStore('ui', 'tree');
   useEffect(() => {
-    if (!store.ready) void store.load();
+    loadDriveSettings();
+    if (!store.ready) void store.load().then(() => initSync());
     const flush = () => void store.saveNow();
     addEventListener('beforeunload', flush);
     return () => removeEventListener('beforeunload', flush);

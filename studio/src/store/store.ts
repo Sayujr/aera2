@@ -135,6 +135,27 @@ class Store {
     this.emit('tree', 'ui', 'text');
   }
 
+  /**
+   * Take a project that came back from a sync: keep the panes, and make editors showing a
+   * document whose text changed reload it.
+   */
+  adoptProject(p: Project): void {
+    if (p === this.project) return;
+    const old = new Map<string, string>();
+    walk(this.project.root, n => void old.set(n.id, JSON.stringify(n.paras)));
+    this.project = p;
+    walk(p.root, n => {
+      const was = old.get(n.id);
+      if (was !== undefined && was !== JSON.stringify(n.paras)) {
+        const r = this.rev.get(n.id);
+        this.rev.set(n.id, { n: (r?.n ?? 0) + 1, by: 'sync' });
+      }
+    });
+    for (const pn of this.ui.panes) if (!this.node(pn.id)) pn.id = this.firstOpenIds().left;
+    if (!this.node(this.ui.selId)) this.ui.selId = this.ui.panes[0].id;
+    this.emit('tree', 'ui', 'text');
+  }
+
   /* ---------- queries ---------- */
   node(id: string): BinderNode | null {
     return findNode(this.project, id)?.node ?? null;

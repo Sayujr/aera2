@@ -1,13 +1,8 @@
-/// <reference types="node" />
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { OutFile, Project } from '../model/types';
 import { buildScriv, scrivColor, scrivDate } from './scriv';
 import { GHOST_MARKER, makeFixtureProject } from './fixtures';
 import { rtfToParas } from './rtf';
-import { zipFiles } from './zip';
 
 /** Minimal XML well-formedness check: balanced tags, quoted attributes, known entities. */
 function assertWellFormed(xml: string): void {
@@ -123,16 +118,5 @@ describe('buildScriv', () => {
     const x = byPath(buildScriv(p, { name: 'Esc' })).get('Esc.scriv/Esc.scrivx')!;
     assertWellFormed(x);
     expect(x).toContain('<Title>Tom &amp; Jerry &lt;&quot;draft&quot;&gt;</Title>');
-  });
-
-  it('writes the sample project to samples/ for trying in Scrivener', () => {
-    const out = fileURLToPath(new URL('../../samples', import.meta.url));
-    rmSync(join(out, 'Sample.scriv'), { recursive: true, force: true });
-    for (const f of files) {
-      const target = join(out, f.path);
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, f.data);
-    }
-    writeFileSync(join(out, 'Sample.scriv.zip'), zipFiles(files));
   });
 });

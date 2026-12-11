@@ -15,12 +15,12 @@ describe('parasToRtf', () => {
     expect(rtf).toContain('Hello\\par');
   });
 
-  it('escapes backslash, braces and non-ASCII (signed 16-bit, surrogate pairs)', () => {
+  it('escapes backslash, braces and non-ASCII (signed 16-bit, surrogate pairs, inline \\uc0)', () => {
     expect(escapeRtf('a\\b{c}')).toBe('a\\\\b\\{c\\}');
-    expect(escapeRtf('García')).toBe('Garc\\u237?a');
-    expect(escapeRtf('“q”')).toBe('\\u8220?q\\u8221?');
-    expect(escapeRtf('�')).toBe('\\u-3?'); // > 0x7fff is written negative
-    expect(escapeRtf('🌙')).toBe('\\u-10180?\\u-8423?'); // U+1F319 = D83C DF19 = 55356, 57113
+    expect(escapeRtf('García')).toBe('Garc\\uc0\\u237 a');
+    expect(escapeRtf('“q”')).toBe('\\uc0\\u8220 q\\uc0\\u8221 ');
+    expect(escapeRtf('\uFFFD')).toBe('\\uc0\\u-3 '); // > 0x7fff is written negative
+    expect(escapeRtf('🌙')).toBe('\\uc0\\u-10180 \\uc0\\u-8423 '); // U+1F319 = D83C DF19 = 55356, 57113
     expect(escapeRtf('a\tb\nc')).toBe('a\\tab b\\line c');
   });
 

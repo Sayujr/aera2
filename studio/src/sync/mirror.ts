@@ -19,7 +19,8 @@
 // (and `kind: folder` in _folder.md). Unknown keys (e.g. Obsidian tags) are preserved.
 // The app's Trash is NOT mirrored: trashing or deleting a node in the app moves its file to
 // .review-studio/removed/<date>/. Ghost text is never written to disk. Document notes are not
-// mirrored. Names starting with "." and non-.md files are ignored and never touched.
+// mirrored. Names starting with "." and non-.md files are ignored and never touched, and so are
+// directories that contain no .md file at any depth.
 
 import type { BinderNode, Label, NodeKind, Para, Project } from '../model/types';
 import { makeNode, nowIso, paraText, uuid, walk } from '../model/util';
@@ -242,6 +243,15 @@ async function scan(adapter: FolderAdapter) {
     if (dirN) dirs.find(d => d.pathN === dirN)!.files = here;
   };
   await walkDir('', '', 0);
+  // Directories with no .md file anywhere inside are ignored (empty folders, attachment folders).
+  const withMd = new Set<string>();
+  for (const f of files) {
+    const parts = f.dirN ? f.dirN.split('/') : [];
+    for (let i = 1; i <= parts.length; i++) withMd.add(parts.slice(0, i).join('/'));
+  }
+  const kept = dirs.filter(d => withMd.has(d.pathN));
+  dirs.length = 0;
+  dirs.push(...kept);
   for (const d of dirs) {
     const folderFile = d.files.find(f => f.base.toLowerCase() === '_folder');
     const zero = d.files.filter(f => /^0+\s/.test(f.base) && f.fm.data.id).sort((a, b) => (a.pathN < b.pathN ? -1 : 1))[0];
@@ -252,7 +262,6 @@ async function scan(adapter: FolderAdapter) {
       d.indexKind = idx === folderFile ? 'folder' : 'doc';
     }
   }
-  // _folder.md without front matter is still an index (of a new folder)
   return { dirs, files };
 }
 
@@ -328,13 +337,18 @@ export async function syncMirror(
   const today = localDate(now);
   const stamp = nowIso();
 
-  // ---- baseline state: the newer of the caller's and the folder's
+  // ---- baseline state: the newer of the caller's and the folder's (folder's must exist)
   const folderState = await readSyncState(adapter);
   if (folderState && folderState.projectId !== project.id) {
     throw new MirrorError('other-project', `“${adapter.label}” is already the sync folder of another project. Choose an empty folder or this project's own folder.`);
   }
-  let state: SyncState | null = prevState && prevState.projectId === project.id ? prevState : null;
-  if (folderState && (!state || folderState.syncedAt > state.syncedAt)) state = folderState;
+  // The folder's own state file is required to trust a baseline: without it (folder wiped, a
+  // different folder, a cloud drive not mounted yet) missing files must not send nodes to the Trash,
+  // so the sync runs as a first sync (equal files adopted, differing ones kept as conflict copies).
+  let state: SyncState | null = null;
+  if (folderState) {
+    state = prevState && prevState.projectId === project.id && prevState.syncedAt > folderState.syncedAt ? prevState : folderState;
+  }
   const entries = state?.entries ?? {};
 
   // ---- working copy of the project
@@ -810,8 +824,10 @@ export async function syncMirror(
       return [k, rest];
     }));
   let nextState: SyncState;
-  if (folderState && strip(folderState.entries) === strip(nextEntries)) {
-    nextState = folderState;
+  const nextKey = strip(nextEntries);
+  if (folderState && strip(folderState.entries) === nextKey) {
+    // nothing changed: no write, and hand back the caller's own object when it matches
+    nextState = prevState && prevState.projectId === project.id && strip(prevState.entries) === nextKey ? prevState : folderState;
   } else {
     const sorted: Record<string, SyncEntry> = {};
     for (const k of Object.keys(nextEntries).sort()) sorted[k] = nextEntries[k];

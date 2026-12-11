@@ -1,13 +1,27 @@
+import { useEffect } from 'react';
 import { closeDialog, useDialog } from './dialogs';
+import { ExportDialog } from './ExportDialog';
+import { DriveDialog } from './DriveDialog';
+import { SyncDialog } from './SyncDialog';
 
 export function DialogHost() {
   const d = useDialog();
+  useEffect(() => {
+    if (!d) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && closeDialog();
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [d]);
   if (!d) return null;
   return (
-    <div className="scrim" onMouseDown={e => e.target === e.currentTarget && closeDialog()}>
+    <div
+      className="scrim"
+      onMouseDown={e => e.target === e.currentTarget && closeDialog()}
+    >
       <div className="dlg" role="dialog" aria-modal="true">
-        <p>Coming up: {d.kind}</p>
-        <button className="ib" onClick={closeDialog}>Close</button>
+        {d.kind === 'export' && <ExportDialog nodeId={d.nodeId} />}
+        {d.kind === 'drive' && <DriveDialog nodeId={d.nodeId} />}
+        {d.kind === 'sync' && <SyncDialog />}
       </div>
     </div>
   );

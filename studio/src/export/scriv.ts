@@ -49,6 +49,7 @@ interface Item {
 // ---------------------------------------------------------------------------------------------
 
 /** Characters XML 1.0 cannot carry at all (control characters, lone surrogates). */
+// oxlint-disable-next-line no-control-regex -- deliberately matches the characters XML cannot carry
 const XML_INVALID = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
 export const escapeXml = (s: string): string =>

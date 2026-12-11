@@ -37,9 +37,13 @@ document's children as index cards; **Outline** lists the headings in the docume
   - a real Scrivener project (`.scriv`);
   - a folder of RTF or Markdown files for Scrivener's File › Import › Files;
   - Word or Markdown files.
-- **Sync**: keeps a two-way synced folder of Markdown files and writes timestamped backups
-  to a second folder.
-- **Drive**: sends a document or folder to Google Drive in one of three ways:
+- **Sync** (Mac app, or Chrome/Edge on a computer):
+  - a two-way synced folder of Markdown files you can edit in any app;
+  - a backup folder of timestamped .zip files (project, Markdown copy, Scrivener copy);
+  - a round trip with the folder Scrivener's File › Sync › with External Folder writes to.
+  Format notes and what still needs checking on a real Mac are in
+  [docs/scrivener-format.md](docs/scrivener-format.md).
+- **Drive** (toolbar or right-click): sends a document or folder to Google Drive in one of three ways:
   - as Google Docs (folders become Drive folders);
   - as one compiled Google Doc;
   - as files (.md, .docx or a zipped .scriv).

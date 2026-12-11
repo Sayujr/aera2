@@ -17,7 +17,7 @@ async function again(project: Project, fs: MemoryAdapter, state: SyncState | nul
   return syncMirror(project, fs, state, { now: NOW });
 }
 const mdFiles = (fs: MemoryAdapter) => fs.paths().filter(p => p.endsWith('.md') && !p.startsWith('.review-studio'));
-const fileOf = (fs: MemoryAdapter, state: SyncState, id: string) => state.entries[id].path;
+const fileOf = (_fs: MemoryAdapter, state: SyncState, id: string) => state.entries[id].path;
 const edit = (project: Project, title: string, fn: (n: ReturnType<typeof byTitle>) => void): Project => {
   const p = structuredClone(project);
   fn(byTitle(p, title));
@@ -135,6 +135,24 @@ describe('app -> folder', () => {
     fs.resetCounters();
     await again(r.project, fs, r.state);
     expect(fs.writes).toBe(0);
+  });
+
+  it('a document gaining children becomes a folder with a 00 file, and back again', async () => {
+    const { fs, project, state } = await setup();
+    const p2 = edit(project, 'Chapter 2', n => n.children.push(doc('Scene A', ['scene text'])));
+    const r = await again(p2, fs, state);
+    expect(mdFiles(fs)).toEqual(expect.arrayContaining(['01 Draft/01 Part One/02 Chapter 2/00 Chapter 2.md', '01 Draft/01 Part One/02 Chapter 2/01 Scene A.md']));
+    expect(mdFiles(fs)).not.toContain('01 Draft/01 Part One/02 Chapter 2.md');
+    fs.resetCounters();
+    const r2 = await again(r.project, fs, r.state);
+    expect(fs.writes).toBe(0);
+    // move the scene out in Finder: the stack becomes a plain document again
+    fs.rename('01 Draft/01 Part One/02 Chapter 2/01 Scene A.md', '01 Draft/01 Part One/03 Scene A.md');
+    const r3 = await again(r2.project, fs, r2.state);
+    expect(byTitle(r3.project, 'Part One').children.map(c => c.title)).toEqual(['Chapter 1', 'Chapter 2', 'Scene A']);
+    expect(mdFiles(fs)).toContain('01 Draft/01 Part One/02 Chapter 2.md');
+    expect(fs.dirs()).not.toContain('01 Draft/01 Part One/02 Chapter 2');
+    expect(text(byTitle(r3.project, 'Chapter 2'))).toBe('Morning came.');
   });
 
   it('never writes ghost text to .md files but keeps it in the app', async () => {
@@ -444,6 +462,14 @@ describe('unicode and platform quirks', () => {
     fs.writeText(path, fs.readText(path).replace('😀', '😀 “¡Sí!” — ‘ok’ 👩‍👩‍👧'));
     const r = await again(project, fs, state);
     expect(text(byTitle(r.project, 'García Márquez: “Cien años” 🎉'))).toBe('Muchos años después, frente al pelotón… 😀 “¡Sí!” — ‘ok’ 👩‍👩‍👧');
+  });
+
+  it('a wiped folder (state file gone) never sends nodes to the Trash', async () => {
+    const { fs, project, state } = await setup();
+    for (const f of fs.paths()) await fs.remove(f);
+    const r = await again(project, fs, state);
+    expect(r.report.trashed).toBe(0);
+    expect(mdFiles(fs)).toHaveLength(7);
   });
 
   it('refuses a folder that mirrors another project', async () => {

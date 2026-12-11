@@ -23,12 +23,15 @@ const RTF_HEADER =
   '\\cocoatextscaling0\\cocoaplatform0{\\fonttbl\\f0\\froman\\fcharset0 Times New Roman;}\n' +
   '{\\colortbl;\\red255\\green255\\blue255;}\n' +
   '{\\*\\expandedcolortbl;;}\n' +
-  '\\uc1\\deff0\n';
+  '\\uc0\\deff0\n';
 
 /**
  * Escape text for RTF. Backslash and braces are escaped; tab and newline become \tab and \line;
- * everything outside printable ASCII becomes \uN? (signed 16-bit UTF-16 code units, so astral
- * characters become a surrogate pair of two \u escapes), with "?" as the \uc1 fallback.
+ * everything outside printable ASCII becomes \uN (signed 16-bit UTF-16 code units, so astral
+ * characters become a surrogate pair of two \u escapes), each preceded by \uc0 (no fallback
+ * character) exactly as TextEdit and Scrivener write them. The "\uN?" form with \uc1 is equally
+ * valid RTF, but pandoc 3.1 mis-reads it (drops the character after the "?"), and pandoc also
+ * forgets a header-level \uc0 at every \pard; the inline form works everywhere.
  */
 export function escapeRtf(s: string): string {
   let out = '';
@@ -41,7 +44,7 @@ export function escapeRtf(s: string): string {
     else if (ch === '\r') continue;
     else if (c >= 0x20 && c < 0x7f) out += ch;
     else if (c < 0x20) continue; // other control characters cannot be represented
-    else out += `\\u${c > 0x7fff ? c - 0x10000 : c}?`;
+    else out += `\\uc0\\u${c > 0x7fff ? c - 0x10000 : c} `;
   }
   return out;
 }
