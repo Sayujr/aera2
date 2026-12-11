@@ -4,247 +4,408 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Write-over editor prototype</title>
-<meta name="claude:search" content="A working prototype of a Scrivener-style writing app with a binder and one, two or three editor panes. An older draft appears as faded ghost text in the writing pane; you type over it and press Tab to accept a word, twice for a sentence, three times for a paragraph. Click a paragraph in a locked pane to fade it in next, drag text between panes, and set a zoom per pane that always reflows to fit.">
+<meta name="claude:search" content="A working prototype of a Scrivener-style writing app. A binder tree you can drag, nest without limit, pin and rename; one to three editor panes; a corkboard of index cards and a headings outline per pane. An older draft shows as faded text in the writing pane: type over it, press Tab to accept a word, twice for a sentence, three times for a paragraph. Drag any selection between panes, drag binder items onto a pane to open them, undo with Cmd+Z, and set a zoom per pane.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap">
 <style>
 /* VOICE a shipped Mac writing app, quiet and dense like Scrivener
    IDEA tracing paper: the old draft lies faded under the page and you write over it
-   PICTURE the app itself: binder, toolbar, panes, faded text you can accept with Tab
-   COLOUR neutral greys of a Mac app, white or near-black paper, oxblood for the writing pane
+   PICTURE the app itself: binder tree, panes, corkboard cards, faded text accepted with Tab
+   COLOUR neutral Mac greys, white or near-black paper, oxblood marks the pane that receives faded text
    TYPE Newsreader for the manuscript, Inter Tight for the chrome
-   LAYOUT binder + panes side by side on a laptop; panes stack and the binder folds away on a phone */
-:root{color-scheme:light dark;--chrome:light-dark(#ececec,#2a2a2b);--side:light-dark(#f4f3f3,#232324);--paper:light-dark(#ffffff,#1c1c1d);--ink:light-dark(#1b1b1c,#e9e7e4);--mut:light-dark(#6c6c6e,#9c9a98);--line:light-dark(#d5d5d7,#3a3a3c);--acc:light-dark(#6b1d2a,#e29aa6);--sel:light-dark(#dcdde3,#3a3b40);--ghost:color-mix(in srgb,var(--ink) 33%,transparent);--ghost2:color-mix(in srgb,var(--ink) 46%,transparent);--hl:light-dark(#ffe98a,#5e5317)}
+   LAYOUT binder + panes on a laptop; binder folds into a drawer and panes stack on a phone */
+:root{color-scheme:light dark;--chrome:light-dark(#ececec,#2a2a2b);--side:light-dark(#f4f3f3,#222224);--paper:light-dark(#ffffff,#1b1b1c);--ink:light-dark(#1b1b1c,#e9e7e4);--mut:light-dark(#6c6c6e,#9c9a98);--line:light-dark(#d5d5d7,#3a3a3c);--acc:light-dark(#6b1d2a,#e29aa6);--sel:light-dark(#dcdde3,#3a3b40);--foc:light-dark(#e2e6f0,#30343e);--ghost:color-mix(in srgb,var(--ink) 34%,transparent);--hl:light-dark(#ffe98a,#5e5317);--cork:light-dark(#c9a97c,#4a3c2b);--card:light-dark(#fffdf6,#2b2a27)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--chrome);color:var(--ink);font:14px/1.45 "Inter Tight",system-ui,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
-.bar{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bar .ttl{font-weight:600;margin:0 8px}
 .grow{flex:1}
-.ib{font:inherit;font-size:13px;min-height:32px;min-width:32px;padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.ib:hover{background:var(--sel)}
-.ib.on{background:var(--sel);border-color:var(--line)}
+.ib{font-size:13px;min-height:32px;min-width:32px;padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.ib:hover{background:var(--sel)}.ib.on{background:var(--sel);border-color:var(--line)}
+.ib:disabled{opacity:.4;cursor:default}
 .ib svg{display:block}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0}
-.body.nobinder{grid-template-columns:minmax(0,1fr)}
-.body.nobinder .binder{display:none}
-.binder{background:var(--side);border-right:1px solid var(--line);overflow-y:auto;padding:8px 6px;font-size:13px}
-.binder ul{list-style:none;margin:0;padding:0 0 0 14px}
-.binder>ul{padding-left:0}
-.binder li>span,.binder li>button{display:flex;align-items:center;gap:7px;width:100%;padding:5px 8px;border-radius:6px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;min-height:30px}
-.binder li>button{cursor:pointer}
-.binder li>button:hover{background:color-mix(in srgb,var(--sel) 60%,transparent)}
-.binder li>button.on{background:var(--sel);font-weight:600}
-.binder .doc::before{content:"";width:10px;height:13px;border:1.5px solid var(--mut);border-radius:2px;flex:none}
-.binder .fold::before{content:"";width:13px;height:10px;background:var(--mut);border-radius:2px;flex:none;opacity:.7}
-.binder .sm{color:var(--mut);font-size:12px;padding:12px 8px;line-height:1.4}
+.body{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:0;position:relative}
+.body.nobinder{grid-template-columns:minmax(0,1fr)}.body.nobinder .binder{display:none}
+/* binder */
+.binder{background:var(--side);border-right:1px solid var(--line);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;font-size:13px}
+.tree{overflow-y:auto;padding:6px 4px 20px}
+.tree ul{list-style:none;margin:0;padding:0}
+.sect{font-size:11px;font-weight:600;color:var(--mut);padding:8px 8px 4px;letter-spacing:.02em}
+.row{display:grid;grid-template-columns:16px 16px minmax(0,1fr) auto;align-items:center;gap:5px;min-height:30px;padding:2px 6px 2px calc(6px + var(--d,0)*14px);border-radius:6px;cursor:default;position:relative;user-select:none}
+.row:hover{background:color-mix(in srgb,var(--sel) 55%,transparent)}
+.row.on{background:var(--sel)}
+.row .tw{border:0;background:none;padding:0;width:16px;height:16px;cursor:pointer;color:var(--mut);display:grid;place-items:center}
+.row .tw svg{transition:transform .15s}.row .tw.shut svg{transform:rotate(-90deg)}
+.row .ic{width:12px;height:14px;border:1.5px solid var(--mut);border-radius:2px;justify-self:center}
+.row .ic.f{width:14px;height:11px;border:0;background:var(--mut);opacity:.75;border-radius:2px}
+.row .ic.st{box-shadow:2px -2px 0 -0.5px var(--side),2px -2px 0 1px var(--mut)}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm[contenteditable]{background:var(--paper);outline:1px solid var(--acc);border-radius:3px;padding:0 3px;text-overflow:clip}
+.row .lb{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:4px;vertical-align:middle}
+.row .tools{display:flex;gap:2px;opacity:0}.row:hover .tools,.row.on .tools{opacity:1}
+.row .tools button{border:0;background:none;color:var(--mut);cursor:pointer;width:22px;height:22px;border-radius:4px;padding:0;font-size:13px;line-height:1}
+.row .tools button:hover{background:var(--line);color:var(--ink)}
+.row .tools button.pinned{color:var(--acc);opacity:1}
+.row.d-before::before,.row.d-after::after{content:"";position:absolute;left:calc(6px + var(--d,0)*14px);right:6px;height:2px;background:var(--acc);border-radius:2px}
+.row.d-before::before{top:-1px}.row.d-after::after{bottom:-1px}
+.row.d-in{box-shadow:inset 0 0 0 2px var(--acc)}
+.bfoot{display:flex;gap:4px;align-items:center;padding:6px;border-top:1px solid var(--line);flex-wrap:wrap}
+.bfoot .hint{font-size:11px;color:var(--mut);width:100%;padding:2px 4px 0}
+.menu{position:fixed;z-index:50;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:4px;min-width:200px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:5px;cursor:pointer;font-size:13px}
+.menu button:hover{background:var(--sel)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+/* panes */
 .panes{display:flex;min-height:0;background:var(--line);gap:1px}
-.pane{flex:1 1 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--paper);min-height:0}
-.ph{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--chrome);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:40px}
+.pane{flex:1 1 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--paper);min-height:0;position:relative}
+.ph{display:flex;align-items:center;gap:4px;padding:4px 6px;background:var(--chrome);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:40px}
+.pane.foc .ph{background:var(--foc)}
 .pane.wr .ph{box-shadow:inset 0 -2px 0 var(--acc)}
-.ph select,.pf select{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-height:30px;max-width:13em}
-.badge{font-size:12px;color:#fff;background:var(--ox,#6b1d2a);border-radius:999px;padding:2px 9px;white-space:nowrap}
-.lockb{font-size:12px}
-.scroller{overflow-y:auto;overflow-x:hidden;min-height:0}
-.page{--z:1;font:calc(17px*var(--z))/1.6 Newsreader,Georgia,"Times New Roman",serif;max-width:38em;margin:0 auto;padding:1.3em 1.6em 4em 2.2em}
-.para{position:relative;margin:0 0 .85em}
-.tx{margin:0;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.6em;border-radius:3px}
-.tx::after{content:attr(data-ghost);color:var(--ghost);pointer-events:none}
-.para.act .tx::after{color:var(--ghost2)}
-.para.h .tx{font-size:1.55em;font-weight:600;line-height:1.2}
-.para.act .tx{background:color-mix(in srgb,var(--acc) 4%,transparent)}
-.lk .tx{cursor:pointer}
-.lk .para:hover .tx{background:color-mix(in srgb,var(--acc) 8%,transparent)}
-.para.used .tx{text-decoration:underline dotted color-mix(in srgb,var(--acc) 50%,transparent);text-underline-offset:.25em}
-.hd{position:absolute;left:-1.5em;top:.15em;width:1.1em;height:1.3em;border:0;background:none;color:var(--mut);cursor:grab;opacity:0;font:calc(14px*var(--z)) "Inter Tight",sans-serif;padding:0}
-.para:hover .hd,.hd:focus-visible{opacity:1}
-.para.drop::after{content:"";position:absolute;left:0;right:0;bottom:-.5em;height:3px;background:var(--acc);border-radius:2px}
-.pf{display:flex;align-items:center;gap:6px;padding:4px 8px;border-top:1px solid var(--line);background:var(--chrome);font-size:12px;color:var(--mut);flex-wrap:wrap;min-height:36px}
+.ph select{font-size:13px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:3px 4px;min-height:30px;max-width:11em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--paper);padding:4px 8px;font-size:12px;cursor:pointer;min-height:28px}
+.seg button.on{background:var(--sel);font-weight:600}
+.badge{font-size:12px;color:#fff;background:#6b1d2a;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pbody{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+.pbody.withol{grid-template-columns:190px minmax(0,1fr)}
+.ol{border-right:1px solid var(--line);overflow-y:auto;padding:10px 6px;font-size:13px;background:var(--side)}
+.ol h4{margin:0 6px 8px;font-size:11px;color:var(--mut);font-weight:600}
+.ol button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 6px;border-radius:5px;cursor:pointer;line-height:1.3}
+.ol button:hover{background:var(--sel)}
+.ol .o2{padding-left:18px}.ol .o3{padding-left:30px;font-size:12px}
+.ol .fd{color:var(--mut);font-style:italic}
+.ol p{color:var(--mut);font-size:12px;margin:4px 6px}
+.sc{overflow-y:auto;overflow-x:hidden;min-height:0;position:relative}
+.page{--z:1;font:calc(17px*var(--z))/1.6 Newsreader,Georgia,"Times New Roman",serif;max-width:38em;margin:0 auto;padding:1.3em 1.6em 5em 2.4em;position:relative}
+.ed{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;min-height:60vh}
+.ed p{margin:0 0 .85em;min-height:1.6em}
+.ed p::after{content:attr(data-ghost);color:var(--ghost);pointer-events:none}
+.ed p.l1{font-size:1.55em;font-weight:600;line-height:1.2}
+.ed p.l2{font-size:1.25em;font-weight:600;line-height:1.25}
+.ed p.l3{font-size:1.08em;font-weight:600}
+.ed p.flash{animation:fl 1.4s ease-out}
+@keyframes fl{from{background:var(--hl)}to{background:transparent}}
+.gut{position:absolute;display:none;gap:2px;flex-direction:column;z-index:3;font:13px "Inter Tight",sans-serif}
+.gut button{width:24px;height:24px;border:1px solid var(--line);background:var(--paper);border-radius:5px;cursor:pointer;color:var(--mut);padding:0;display:grid;place-items:center}
+.gut button:hover{color:var(--ink);border-color:var(--mut)}
+.gut .hd{cursor:grab}
+.dropline{position:absolute;width:2px;background:var(--acc);display:none;z-index:4;pointer-events:none;border-radius:1px}
+.selchip{position:fixed;z-index:40;display:none;background:var(--ink);color:var(--paper);border:0;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.over{position:absolute;inset:40px 0 36px 0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 10%,transparent);border:2px dashed var(--acc);z-index:6;pointer-events:none;font-weight:600;color:var(--acc)}
+.pane.dz .over{display:grid}
+/* corkboard */
+.cork{background:var(--cork);min-height:100%;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(190px*var(--z,1)),1fr));gap:16px;align-content:start;font-size:calc(14px*var(--z,1))}
+.card{background:var(--card);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 8px 18px -10px rgba(0,0,0,.45);padding:10px 12px 8px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:4px;aspect-ratio:5/3.3;position:relative;cursor:grab}
+.card .pin{position:absolute;top:-6px;left:50%;width:14px;height:14px;border-radius:50%;border:0;transform:translateX(-50%);cursor:pointer;box-shadow:0 2px 3px rgba(0,0,0,.35);background:#b9b4ab}
+.card input{border:0;border-bottom:1px solid #d9cfc0;background:transparent;font-weight:600;font-size:1em;padding:2px 0;outline:none}
+.card textarea{border:0;background:transparent;resize:none;font:1em/1.4 Newsreader,serif;outline:none;min-height:3em}
+.card .cf{display:flex;justify-content:space-between;align-items:center;font-size:.85em;color:var(--mut)}
+.card .cf button{border:0;background:none;color:var(--acc);cursor:pointer;font-size:1em;padding:2px 4px}
+.card.d-l{box-shadow:-4px 0 0 var(--acc)}.card.d-r{box-shadow:4px 0 0 var(--acc)}
+.card.add{display:grid;place-items:center;background:transparent;border:2px dashed color-mix(in srgb,var(--card) 70%,transparent);color:var(--card);font-weight:600;cursor:pointer;box-shadow:none}
+.empty{color:var(--card);padding:10px}
+.pf{display:flex;align-items:center;gap:4px;padding:3px 8px;border-top:1px solid var(--line);background:var(--chrome);font-size:12px;color:var(--mut);flex-wrap:wrap;min-height:36px}
+.pf select{font-size:12px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:2px 4px;min-height:28px}
 .pf b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.status{display:flex;gap:14px;align-items:center;padding:6px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);flex-wrap:wrap}
+.status{display:flex;gap:12px;align-items:center;padding:6px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);flex-wrap:wrap}
 .status kbd{font:600 11px "Inter Tight",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink);background:var(--paper)}
 .status .msg{color:var(--acc);font-weight:600;margin-left:auto}
-@keyframes fl{from{background:var(--hl)}to{background:transparent}}
-@media(prefers-reduced-motion:no-preference){.para.flash .tx{animation:fl 1.4s ease-out}}
-@media(max-width:820px){.body{grid-template-columns:minmax(0,1fr)}.binder{display:none}.body.showbinder .binder{display:block;position:absolute;z-index:5;top:48px;bottom:30px;left:0;width:240px;box-shadow:8px 0 24px rgba(0,0,0,.25)}}
-@media(max-width:700px){body{overflow:auto}.app{height:auto;min-height:100%}.panes{flex-direction:column}.pane{min-height:70vh}.status .keys{display:none}}
+@media(prefers-reduced-motion:reduce){.ed p.flash{animation:none}.row .tw svg{transition:none}}
+@media(max-width:860px){.body{grid-template-columns:minmax(0,1fr)}.binder{display:none}.body.showbinder .binder{display:grid;position:absolute;z-index:20;top:0;bottom:0;left:0;width:260px;box-shadow:8px 0 24px rgba(0,0,0,.25)}.pbody.withol{grid-template-columns:minmax(0,1fr)}.pbody.withol .ol{max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:700px){body{overflow:auto}.app{height:auto;min-height:100%}.panes{flex-direction:column}.pane{min-height:75vh}.status .keys{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
-<div class="bar" role="toolbar" aria-label="Project toolbar">
+<div class="bar" role="toolbar" aria-label="Toolbar">
 <button class="ib" id="tbinder" title="Show or hide the binder" aria-label="Binder"><svg width="18" height="14" viewBox="0 0 18 14"><rect x=".75" y=".75" width="16.5" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="2" width="4.5" height="10" fill="currentColor" opacity=".5"/></svg></button>
 <span class="ttl">reviews</span>
+<button class="ib" id="undo" title="Undo (⌘Z)" aria-label="Undo"><svg width="16" height="14" viewBox="0 0 16 14"><path d="M5 2 1.5 5.5 5 9M2 5.5h7.5a4.5 4.5 0 0 1 0 9H7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+<button class="ib" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo"><svg width="16" height="14" viewBox="0 0 16 14"><path d="M11 2l3.5 3.5L11 9M14 5.5H6.5a4.5 4.5 0 0 0 0 9H9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
 <span class="grow"></span>
 <button class="ib" data-n="1" title="One pane" aria-label="One pane"><svg width="20" height="14" viewBox="0 0 20 14"><rect x=".75" y=".75" width="18.5" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
 <button class="ib" data-n="2" title="Two panes" aria-label="Two panes"><svg width="20" height="14" viewBox="0 0 20 14"><rect x=".75" y=".75" width="18.5" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v12" stroke="currentColor" stroke-width="1.5"/></svg></button>
 <button class="ib" data-n="3" title="Three panes" aria-label="Three panes"><svg width="20" height="14" viewBox="0 0 20 14"><rect x=".75" y=".75" width="18.5" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1v12M13 1v12" stroke="currentColor" stroke-width="1.5"/></svg></button>
+<button class="ib" id="swap" title="Swap the documents in the panes">Swap panes</button>
 <span class="grow"></span>
-<button class="ib" id="dropall" title="Remove every faded paragraph and phrase left in the writing pane">Clear faded text</button>
-<button class="ib" id="copy" title="Copy what you have written in the writing pane">Copy draft</button>
+<button class="ib" id="dropall" title="Remove all faded text left in the pane that receives fades">Clear faded text</button>
+<button class="ib" id="copy" title="Copy what you have written in the pane that receives fades">Copy draft</button>
 </div>
 <div class="body" id="body">
-<nav class="binder" aria-label="Binder"><ul>
-<li><span class="fold">reviews</span><ul>
-<li><span class="fold">yesteryear</span><ul>
-<li><button class="doc" data-doc="d1">1</button></li>
-<li><button class="doc" data-doc="d2">2</button></li>
-<li><button class="doc" data-doc="d21">2-1</button></li>
-<li><button class="doc" data-doc="out">Output</button></li>
-<li><button class="doc" data-doc="un">Untitled Document</button></li>
-</ul></li></ul></li>
-<li><span class="fold">Research</span></li>
-<li><span class="fold">Trash</span></li>
-</ul>
-<p class="sm">Click a document to open it in the pane you last clicked. Draft 2 is the text from your screenshot; 1 and 2-1 are sample older and newer versions.</p>
-</nav>
+<nav class="binder" aria-label="Binder"><div class="tree" id="tree"></div>
+<div class="bfoot"><button class="ib" id="newdoc" title="New document after the selected item, or inside a selected folder">+ Document</button><button class="ib" id="newfold" title="New folder">+ Folder</button><div class="hint" id="opensin"></div></div></nav>
 <div class="panes" id="panes"></div>
 </div>
-<div class="status"><span class="keys"><kbd>Tab</kbd> word · <kbd>Tab</kbd><kbd>Tab</kbd> sentence · <kbd>Tab</kbd><kbd>Tab</kbd><kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded text · <kbd>⌥ →</kbd> skip a faded word · <kbd>Enter</kbd> next paragraph · <kbd>⇧ Enter</kbd> blank paragraph</span><span class="msg" id="msg" aria-live="polite"></span></div>
+<div class="status"><span class="keys"><kbd>Tab</kbd> word · <kbd>Tab</kbd><kbd>Tab</kbd> sentence · <kbd>Tab</kbd><kbd>Tab</kbd><kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading</span><span class="msg" id="msg" aria-live="polite"></span></div>
 </div>
+<button class="selchip" id="selchip">Fade into writing pane →</button>
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- sample text ---------- */
 const P2=["The Distance a Story Travels Backwards",
 "There is something interesting about the relationship between a story and the manner in which we come to understand it. A novelist gives us characters, events and relationships, but considerable artistry goes into determining how these things are arranged and when we encounter them. The same sequence of events might produce an entirely different novel if narrated in a different order. And somewhere within this arrangement, the novelist also gives us, sometimes explicitly and sometimes through considerable interpretive work on our part, a perspective from which to understand what has happened.",
 "Consider Gabriel García Márquez's Chronicle of a Death Foretold. We know from the title that somebody is going to die, and very early in the novel we know who is going to kill him. García Márquez is interested in a rather different mystery: how almost everybody in a town could have known about an impending murder and still allowed it to happen. The events might have constituted a murder mystery; their arrangement makes the novel an inquiry into collective responsibility. When I read an adventure novel, much of my pleasure might come from the experiences of its characters, and when I read a thriller, from the ingenuity with which those experiences are arranged. In Kazuo Ishiguro's The Remains of the Day, I derive considerable pleasure from listening to a man recount his life and gradually discovering things about him that he has spent much of that life avoiding. The distinction between these pleasures interests me far more than the distinction between the genres in which we conventionally locate them.",
 "In an earlier review of Frank Kermode's The Sense of an Ending, I had written about the different pleasures we derive from the fulfilment and the falsification of our narrative expectations. Kermode suggests that a story proceeding very simply towards its predestined end would be nearer to myth than to the novel or drama. He describes narrative reversal as a “disconfirmation followed by a consonance.” We enjoy having our expectations overturned partly because of what we subsequently discover through their disruption. One of the examples Kermode uses is the death of Cordelia in King Lear. Interestingly, in 1681, Nahum Tate rewrote the play so that Cordelia survived, married Edgar, and Lear lived to see a happier resolution to his troubles. This was the version audiences predominantly watched for more than 150 years. Evidently, there was quite an appetite for the ending Shakespeare had denied them. Kermode's argument, however, is that the falsification of an expectation can be a means of “finding something out that we should, on our more conventional way to the end, have closed our eyes to.” Shakespeare's ending makes us confront something rather uncomfortable about the relationship between goodness, suffering and justice. Tate's ending allows us to leave the theatre with much of our faith in that relationship intact.",
 "Looking at my notes from Sense of an Ending, I find myself particularly interested in the second of the two movements Kermode identifies. The disconfirmation unsettles our existing understanding of the narrative; the consonance allows us to acquire a new one. And the extent of one need bear very little relationship to the extent of the other. I have read novels with extraordinarily surprising endings about which I have scarcely thought again. In Ian McEwan's Atonement, a few concluding pages alter the emotional and moral significance of events we encountered hundreds of pages earlier. What is remarkable about McEwan's ending is how much of the novel it seems to have been quietly working upon all along. Even if someone had told me how the book ended, I would still have had much to discover about what that ending meant for the rest of the novel. The measure of a twist, I think, is ultimately the distance it travels backwards.",
 "This becomes particularly interesting when a novelist tells us two stories at once. In Margaret Atwood's The Blind Assassin, the recollections of an elderly woman are interspersed with the story of two unnamed lovers. As readers, we develop an interest in each of these narratives, but we also begin to anticipate an understanding of their relationship. When Atwood eventually gives us that understanding, encounters between the lovers that we have already read acquire an entirely different emotional history. There is considerable economy in this kind of storytelling. Atwood has effectively given us another narrative without having to narrate it. Much of it emerges in our recollection of scenes she has already written."];
-const P1=["Endings that work backwards",
-"Some stories are less about what happens than about the order in which we find it out. The same events, told in another sequence, would make a different book, and the arrangement quietly tells us how to feel about them.",
-"Chronicle of a Death Foretold gives its murder away in the title. What is left to discover is how a whole town let it happen, which turns a murder mystery into a study of shared guilt.",
-"Kermode calls a good reversal a disconfirmation followed by a consonance. Tate's happy King Lear held the stage for 150 years, which says something about how badly audiences wanted the ending Shakespeare refused them.",
-"The best twists are not the most surprising ones. Atonement changes a few pages at the end and the whole novel shifts under you. A twist should be measured by how far back it reaches."];
-const P21=P2.slice();P21[4]=P2[4].replace("The measure of a twist, I think, is ultimately the distance it travels backwards.","A twist is not measured by how much it surprises us, but by how far back into the novel it reaches.");
-P21.push("Perhaps this is why I find myself rereading the first chapters of such novels more often than the last. The ending is where the surprise lives, but the beginning is where it does its work.");
-const src=a=>a.map((t,i)=>({t,g:'',h:i===0}));
-const docs={d1:{title:'1',paras:src(P1)},d2:{title:'2',paras:src(P2)},d21:{title:'2-1',paras:src(P21)},out:{title:'Output',paras:[{t:'',g:''}]},
- un:{title:'Untitled Document',paras:P2.map((g,i)=>({t:'',g,h:i===0}))}};
-// open mid-use: title kept, first paragraph partly rewritten over the faded draft
-docs.un.paras[0]={t:'The Distance a Story Travels Backwards',g:'',h:true};
-docs.un.paras[1].t="There is something interesting about the relationship between a story and the way we come to understand it. ";
-docs.un.paras[1].g=P2[1].slice(P2[1].indexOf('A novelist'));
-const panes=[{doc:'d2',lock:true,z:1,act:0},{doc:'un',lock:false,z:1,act:1},{doc:'d1',lock:true,z:1,act:0}];
-const ZS=[.75,1,1.25,1.5,1.75,2];
-let n=2,focusP=1,writeP=1;const used=new Set();
-const panesEl=document.getElementById('panes'),msg=document.getElementById('msg');
-let mt;function say(t){msg.textContent=t;clearTimeout(mt);mt=setTimeout(()=>msg.textContent='',2600)}
-const vis=()=>n===1?[writeP]:n===2?[0,1]:[2,0,1];
+const P1=["Endings that work backwards","Some stories are less about what happens than about the order in which we find it out. The same events, told in another sequence, would make a different book, and the arrangement quietly tells us how to feel about them.","Chronicle of a Death Foretold gives its murder away in the title. What is left to discover is how a whole town let it happen, which turns a murder mystery into a study of shared guilt.","Kermode calls a good reversal a disconfirmation followed by a consonance. Tate's happy King Lear held the stage for 150 years, which says something about how badly audiences wanted the ending Shakespeare refused them.","The best twists are not the most surprising ones. Atonement changes a few pages at the end and the whole novel shifts under you. A twist should be measured by how far back it reaches."];
+const P21=P2.slice();P21[4]=P2[4].replace("The measure of a twist, I think, is ultimately the distance it travels backwards.","A twist is not measured by how much it surprises us, but by how far back into the novel it reaches.");P21.push("Perhaps this is why I reread the first chapters of such novels more often than the last. The ending is where the surprise lives, but the beginning is where it does its work.");
+const txt=a=>a.map((t,i)=>({t,g:'',l:i===0?1:0}));
+/* ---------- binder tree ---------- */
+let NID=0;
+const N=(title,type,paras,kids=[],x={})=>({id:'n'+(++NID),title,type,paras:paras||[{t:'',g:'',l:0}],kids,open:true,pin:false,label:'',syn:'',...x});
+const d1=N('1','doc',txt(P1),[],{syn:'Earliest take. Short, blunt, close to notes.'}),d2=N('2','doc',txt(P2),[],{syn:'The long version from March.',label:'#2f6fb0'}),d21=N('2-1','doc',(()=>{const x=txt(P21);x.splice(5,0,{t:'Two stories at once',g:'',l:2});x.splice(3,0,{t:'Reversal',g:'',l:2});x.splice(1,0,{t:'Arrangement',g:'',l:2});return x})(),[],{syn:'Variant: new ending sentence and an extra closing paragraph.'}),
+ out=N('Output','doc',null),un=N('Untitled Document','doc',P2.map((g,i)=>({t:'',g,l:i===0?1:0})),[],{syn:'New draft, written over 2.',label:'#b23b3b'});
+const notes=N('Kermode notes','doc',txt(['Notes on The Sense of an Ending','Disconfirmation followed by consonance: the reversal only matters if it produces a new understanding.','Tate’s Lear ran ~150 years. Appetite for the denied ending.']));
+const yest=N('yesteryear','folder',[{t:'',g:'',l:0}],[d1,d2,d21,out,un]);
+const root=[N('reviews','folder',null,[yest,N('The Sense of an Ending','folder',null,[N('draft','doc',null)])],{pin:true}),N('Research','folder',null,[notes]),N('Trash','folder',null,[],{trash:true})];
+let IDX={};function reindex(){IDX={};const walk=(arr,par,d)=>arr.forEach(nd=>{IDX[nd.id]={nd,par,d};walk(nd.kids,nd,d+1)});walk(root,null,0)}reindex();
+const node=id=>IDX[id]?.nd;
+const sibs=nd=>IDX[nd.id].par?IDX[nd.id].par.kids:root;
+const isAnc=(a,b)=>{let p=IDX[b]?.par;while(p){if(p.id===a)return true;p=IDX[p.id].par}return false};
+let selId=un.id;
+/* ---------- panes ---------- */
+let panes=[{id:d2.id,z:1,mode:'doc',ol:false},{id:un.id,z:1,mode:'doc',ol:false}];
+let writeP=1,focusP=1;const ZS=[.75,1,1.25,1.5,1.75,2];
+const panesEl=document.getElementById('panes'),treeEl=document.getElementById('tree'),msgEl=document.getElementById('msg'),chip=document.getElementById('selchip');
+let mt;function say(t){msgEl.textContent=t;clearTimeout(mt);mt=setTimeout(()=>msgEl.textContent='',2800)}
 const words=s=>(s.trim().match(/\S+/g)||[]).length;
+const PN=i=>panes.length===1?'the pane':['left','middle','right'][panes.length===2?(i?2:0):i]+' pane';
 
-/* ---------- faded text logic ---------- */
-function ghostShown(pa){if(!pa.g)return '';const part=pa.t.match(/(\S*)$/)[1];if(!part)return pa.g;
- const gw=pa.g.match(/^\S*/)[0];if(gw.toLowerCase().startsWith(part.toLowerCase()))return pa.g.slice(part.length);return ' '+pa.g}
+/* ---------- faded text ---------- */
+function ghostShown(pa){if(!pa.g)return '';const part=pa.t.match(/(\S*)$/)[1];if(!part)return (pa.t&&!/\s$/.test(pa.t)?' ':'')+pa.g;const gw=pa.g.match(/^\S*/)[0];return gw.toLowerCase().startsWith(part.toLowerCase())?pa.g.slice(part.length):' '+pa.g}
 const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-function reconcile(pa){if(!pa.g)return;const w=norm(pa.t.trim().split(/\s+/).pop()||'');if(!w)return;
- const re=/\s*\S+\s*/g;let m,k=0,limit=w.length<=3?2:5;while((m=re.exec(pa.g))&&k<limit){if(norm(m[0])===w){pa.g=pa.g.slice(m.index+m[0].length);return}k++}}
-function accept(pa,kind){const g=pa.g;if(!g)return '';let chunk;
- if(kind==='w')chunk=g.match(/^\s*\S+\s*/)[0];
- else if(kind==='s'){const m=g.match(/^[\s\S]*?[.!?…]+["”’)\]]*(\s+|$)/);chunk=m?m[0]:g}else chunk=g;
+function reconcile(pa){if(!pa.g)return;const w=norm(pa.t.trim().split(/\s+/).pop()||'');if(!w)return;const re=/\s*\S+\s*/g;let m,k=0,lim=w.length<=3?2:5;
+ while((m=re.exec(pa.g))&&k<lim){if(norm(m[0])===w){pa.g=pa.g.slice(m.index+m[0].length);return}k++}}
+function accept(pa,kind){const g=pa.g;if(!g)return;let ch;
+ if(kind==='w')ch=g.match(/^\s*\S+\s*/)[0];else if(kind==='s'){const m=g.match(/^[\s\S]*?[.!?…]+["”’)\]]*(\s+|$)/);ch=m?m[0]:g}else ch=g;
  const part=pa.t.match(/(\S*)$/)[1],gw=g.match(/^\S*/)[0];
- const add=part&&gw.toLowerCase().startsWith(part.toLowerCase())?chunk.slice(part.length):((pa.t&&!/\s$/.test(pa.t)?' ':'')+chunk.replace(/^\s+/,''));
- pa.t+=add;pa.g=g.slice(chunk.length);return kind}
+ pa.t+=part&&gw.toLowerCase().startsWith(part.toLowerCase())?ch.slice(part.length):((pa.t&&!/\s$/.test(pa.t)?' ':'')+ch.replace(/^\s+/,''));pa.g=g.slice(ch.length)}
 
-/* ---------- caret ---------- */
-function caretOff(el){const s=getSelection();if(!s.rangeCount)return 0;const r=s.getRangeAt(0);if(!el.contains(r.endContainer))return 0;const pre=document.createRange();pre.selectNodeContents(el);pre.setEnd(r.endContainer,r.endOffset);return pre.toString().length}
-function setCaret(el,off){el.focus({preventScroll:true});const s=getSelection(),r=document.createRange();const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let node,left=off,placed=false;
- while(node=w.nextNode()){if(left<=node.length){r.setStart(node,left);placed=true;break}left-=node.length}
- if(!placed){r.selectNodeContents(el);r.collapse(false)}else r.collapse(true);s.removeAllRanges();s.addRange(r);
- const box=el.closest('.para');box&&box.scrollIntoView({block:'nearest'})}
+/* ---------- undo ---------- */
+const H={};const hist=id=>H[id]||(H[id]={u:[],r:[],key:'',at:0});
+const snap=nd=>JSON.stringify(nd.paras);
+function pushUndo(id,key){const h=hist(id),now=Date.now();if(key&&h.key===key&&now-h.at<1200){h.at=now;return}h.u.push(snap(node(id)));if(h.u.length>200)h.u.shift();h.r=[];h.key=key||'';h.at=now}
+function undo(redo){const p=focusP,id=panes[p]?.id;if(!id)return;syncAll();const h=hist(id),from=redo?h.r:h.u,to=redo?h.u:h.r;if(!from.length){say(redo?'Nothing to redo':'Nothing to undo');return}
+ const c=caretPos(p);to.push(snap(node(id)));node(id).paras=JSON.parse(from.pop());h.key='';renderDocPanes(id);const n=node(id).paras.length;if(c)setCaret(p,Math.min(c.i,n-1),c.off);say(redo?'Redone':'Undone')}
+
+/* ---------- DOM <-> model ---------- */
+const edOf=p=>panesEl.querySelector(`.pane[data-p="${p}"] .ed`);
+const paneOfEl=el=>{const s=el?.closest?.('.pane');return s?+s.dataset.p:-1};
+function pHTML(x){return `<p class="l${x.l}" data-l="${x.l}" data-g="${esc(x.g)}" data-ghost="${esc(ghostShown(x))}">${x.t?esc(x.t):'<br>'}</p>`}
+function normalize(ed){[...ed.childNodes].forEach(n=>{if(n.nodeType===3){if(!n.textContent.trim()){n.remove();return}const p=document.createElement('p');n.replaceWith(p);p.appendChild(n)}else if(n.nodeName!=='P'){const p=document.createElement('p');p.textContent=n.textContent;n.replaceWith(p)}});if(!ed.firstChild)ed.innerHTML='<p data-l="0" data-g=""><br></p>'}
+function sync(p){const ed=edOf(p);if(!ed)return;normalize(ed);const nd=node(panes[p].id);
+ nd.paras=[...ed.children].map(el=>({t:el.textContent,g:el.dataset.g||'',l:+el.dataset.l||0}));
+ [...ed.children].forEach((el,i)=>{const gs=ghostShown(nd.paras[i]);if(el.dataset.ghost!==gs)el.dataset.ghost=gs;const c='l'+nd.paras[i].l;if(el.className!==c&&!el.classList.contains('flash'))el.className=c})}
+function syncAll(){panes.forEach((pn,p)=>{if(pn.mode==='doc')sync(p)})}
+function caretPos(p){const ed=edOf(p),s=getSelection();if(!ed||!s.rangeCount||!ed.contains(s.focusNode))return null;return posOf(ed,s.focusNode,s.focusOffset)}
+function posOf(ed,nodeX,off){let el=nodeX.nodeType===1?nodeX:nodeX.parentNode;if(el===ed){const ch=ed.children[Math.min(off,ed.children.length-1)];return {i:Math.max(0,[...ed.children].indexOf(ch)),off:off>=ed.children.length?ch.textContent.length:0}}
+ el=el.closest('p');const i=[...ed.children].indexOf(el);const r=document.createRange();r.selectNodeContents(el);r.setEnd(nodeX,off);return {i,off:r.toString().length}}
+function domAt(ed,i,off){const el=ed.children[i];if(!el)return [ed,0];const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n,left=off;while(n=w.nextNode()){if(left<=n.length)return [n,left];left-=n.length}return [el,el.childNodes.length&&el.lastChild.nodeName==='BR'?0:el.childNodes.length]}
+function setCaret(p,i,off,endI,endOff){const ed=edOf(p);if(!ed)return;ed.focus({preventScroll:true});const s=getSelection(),r=document.createRange();const [a,ao]=domAt(ed,i,off);r.setStart(a,ao);
+ if(endI!==undefined){const [b,bo]=domAt(ed,endI,endOff);r.setEnd(b,bo)}else r.collapse(true);s.removeAllRanges();s.addRange(r);ed.children[endI??i]?.scrollIntoView({block:'nearest'})}
+function selRange(p){const ed=edOf(p),s=getSelection();if(!ed||!s.rangeCount||s.isCollapsed)return null;const r=s.getRangeAt(0);if(!ed.contains(r.startContainer)||!ed.contains(r.endContainer))return null;return {a:posOf(ed,r.startContainer,r.startOffset),b:posOf(ed,r.endContainer,r.endOffset)}}
+function sliceText(paras,a,b){const out=[];for(let i=a.i;i<=b.i;i++){const t=paras[i].t;out.push(t.slice(i===a.i?a.off:0,i===b.i?b.off:t.length))}return out}
+function delRange(paras,a,b){if(a.i===b.i){const x=paras[a.i];x.t=x.t.slice(0,a.off)+x.t.slice(b.off);return}const f=paras[a.i],l=paras[b.i];f.t=f.t.slice(0,a.off)+l.t.slice(b.off);f.g=l.g;paras.splice(a.i+1,b.i-a.i)}
+function insText(paras,pos,pieces){const x=paras[pos.i],L=x.t.slice(0,pos.off),R=x.t.slice(pos.off);if(pieces.length===1){x.t=L+pieces[0]+R;return {i:pos.i,off:pos.off+pieces[0].length}}
+ const g=x.g;x.t=L+pieces[0];x.g='';const mid=pieces.slice(1,-1).map(t=>({t,g:'',l:0})),last=pieces[pieces.length-1];paras.splice(pos.i+1,0,...mid,{t:last+R,g,l:0});return {i:pos.i+pieces.length-1,off:last.length}}
 
 /* ---------- render ---------- */
-function zlabel(z){return z==='fit'?'Fit':Math.round(z*100)+'%'}
-function paneHTML(p){const pn=panes[p],d=docs[pn.doc];const wr=p===writeP&&!pn.lock;
- const gw=d.paras.reduce((a,x)=>a+words(x.g),0),tw=d.paras.reduce((a,x)=>a+words(x.t),0);
- return `<section class="pane ${wr?'wr':''} ${pn.lock?'lk':''}" data-p="${p}" aria-label="Pane: ${esc(d.title)}">
- <div class="ph"><select data-act="doc" aria-label="Document in this pane">${Object.entries(docs).map(([k,v])=>`<option value="${k}" ${k===pn.doc?'selected':''}>${esc(v.title)}</option>`).join('')}</select>
- <button class="ib lockb" data-act="lock" title="${pn.lock?'Locked: click a paragraph to fade it into the writing pane':'Editable: you can write here'}">${pn.lock?'Locked':'Editable'}</button>
- ${pn.lock?`<button class="ib" data-act="fadeall" title="Fade the whole document into the writing pane">Fade all in</button>`:''}
- <span class="grow"></span>${wr?'<span class="badge">Writing here</span>':''}</div>
- <div class="scroller"><div class="page" style="--z:${pn.z==='fit'?1:pn.z}">${d.paras.map((x,i)=>`<div class="para ${x.h?'h':''} ${i===pn.act&&wr?'act':''} ${used.has(pn.doc+':'+i)?'used':''}" data-i="${i}"><button class="hd" draggable="true" tabindex="-1" title="Drag this paragraph to another pane" aria-label="Drag paragraph">⠿</button><p class="tx" ${pn.lock?'':'contenteditable="true"'} spellcheck="${!pn.lock}" data-ghost="${esc(ghostShown(x))}">${esc(x.t)}</p></div>`).join('')}</div></div>
- <div class="pf"><button class="ib" data-act="zout" aria-label="Zoom out">−</button><select data-act="zoom" aria-label="Zoom">${['fit',...ZS].map(z=>`<option value="${z}" ${String(z)===String(pn.z)?'selected':''}>${zlabel(z)}</option>`).join('')}</select><button class="ib" data-act="zin" aria-label="Zoom in">+</button><span class="grow"></span><span id="ft${p}"><b>${tw}</b> words${!pn.lock&&gw?` · <b>${gw}</b> faded words ahead`:''}</span></div></section>`}
-function render(focus){panesEl.innerHTML=vis().map(paneHTML).join('');fit();binderMark();
- document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
- if(focus){const el=txEl(focus[0],focus[1]);if(el){setCaret(el,focus[2]==='end'?el.textContent.length:focus[2]);if(focus[3])el.closest('.para').classList.add('flash')}}}
-const txEl=(p,i)=>panesEl.querySelector(`.pane[data-p="${p}"] .para[data-i="${i}"] .tx`);
-function binderMark(){const cur=panes[focusP]?.doc;document.querySelectorAll('.binder [data-doc]').forEach(b=>b.classList.toggle('on',b.dataset.doc===cur))}
-function footer(p){const pn=panes[p],d=docs[pn.doc],f=document.getElementById('ft'+p);if(!f)return;const gw=d.paras.reduce((a,x)=>a+words(x.g),0),tw=d.paras.reduce((a,x)=>a+words(x.t),0);
- f.innerHTML=`<b>${tw}</b> words${!pn.lock&&gw?` · <b>${gw}</b> faded words ahead`:''}`}
-function sync(p,i){const pn=panes[p],pa=docs[pn.doc].paras[i];
- vis().forEach(q=>{if(panes[q].doc!==pn.doc)return;const el=txEl(q,i);if(!el)return;if(q!==p&&el.textContent!==pa.t)el.textContent=pa.t;el.dataset.ghost=ghostShown(pa);footer(q)})}
-function markActive(){panesEl.querySelectorAll('.pane').forEach(s=>{const p=+s.dataset.p,pn=panes[p];const wr=p===writeP&&!pn.lock;s.classList.toggle('wr',wr);
- const ph=s.querySelector('.ph');let b=ph.querySelector('.badge');if(wr&&!b)ph.insertAdjacentHTML('beforeend','<span class="badge">Writing here</span>');if(!wr&&b)b.remove();
- s.querySelectorAll('.para').forEach(x=>x.classList.toggle('act',wr&&+x.dataset.i===pn.act))});binderMark()}
-function fit(){vis().forEach(p=>{const pn=panes[p];if(pn.z!=='fit')return;const sc=panesEl.querySelector(`.pane[data-p="${p}"] .scroller`);if(!sc)return;
- const z=Math.max(.7,Math.min(2.2,sc.clientWidth/(17*38.5)));sc.firstElementChild.style.setProperty('--z',z.toFixed(3))})}
+const flat=()=>{const out=[];const w=(arr,d)=>arr.forEach(nd=>{out.push([nd,d]);w(nd.kids,d+1)});w(root,0);return out};
+function paneHTML(p){const pn=panes[p],nd=node(pn.id);const wr=p===writeP&&panes.length>1;
+ const tw=nd.paras.reduce((a,x)=>a+words(x.t),0),gw=nd.paras.reduce((a,x)=>a+words(x.g),0);
+ const z=pn.z==='fit'?1:pn.z;
+ const opts=flat().filter(([x])=>!x.trash).map(([x,d])=>`<option value="${x.id}" ${x.id===pn.id?'selected':''}>${' '.repeat(d)+esc(x.title)}</option>`).join('');
+ let body;
+ if(pn.mode==='cork'){body=`<div class="sc"><div class="cork" style="--z:${z}" data-cork="${nd.id}">${nd.kids.map(k=>`<div class="card" draggable="true" data-card="${k.id}"><button class="pin" data-lab="${k.id}" title="Change label colour" style="${k.label?'background:'+k.label:''}"></button><input value="${esc(k.title)}" data-ct="${k.id}" aria-label="Card title"><textarea data-cs="${k.id}" placeholder="${esc((k.paras.map(x=>x.t||x.g).join(' ')).split(/\s+/).slice(0,22).join(' '))}" aria-label="Synopsis">${esc(k.syn)}</textarea><div class="cf"><span>${k.kids.length?k.kids.length+' inside · ':''}${k.paras.reduce((a,x)=>a+words(x.t),0)} words</span><button data-openc="${k.id}">Open</button></div></div>`).join('')}<button class="card add" data-addcard="${nd.id}">+ New card</button>${nd.kids.length?'':`<div class="empty">No sub-documents yet. Each card is a document in the binder.</div>`}</div></div>`}
+ else{const heads=nd.paras.map((x,i)=>[x,i]).filter(([x])=>x.l>0);
+  body=`${pn.ol?`<div class="ol"><h4>Outline</h4>${heads.length?heads.map(([x,i])=>`<button class="o${x.l} ${x.t?'':'fd'}" data-oi="${i}">${esc((x.t||x.g).slice(0,70)||'Untitled heading')}</button>`).join(''):'<p>Headings appear here. Type # at the start of a line, or use the style menu.</p>'}</div>`:''}
+  <div class="sc"><div class="page" style="--z:${z}"><div class="ed" contenteditable="true" spellcheck="true" aria-label="${esc(nd.title)}">${nd.paras.map(pHTML).join('')}</div><div class="gut"><button class="hd" draggable="true" title="Drag this paragraph" aria-label="Drag paragraph">⠿</button><button class="fa" title="Fade this paragraph into the writing pane" aria-label="Fade into writing pane">→</button></div><div class="dropline"></div></div></div>`}
+ return `<section class="pane ${wr?'wr':''} ${p===focusP?'foc':''}" data-p="${p}" aria-label="${esc(nd.title)}">
+ <div class="ph"><select data-act="doc" aria-label="Document in this pane" title="Choose what this pane shows">${opts}</select>
+ <span class="seg"><button data-mode="doc" class="${pn.mode==='doc'?'on':''}" title="Text">Text</button><button data-mode="cork" class="${pn.mode==='cork'?'on':''}" title="Corkboard of sub-documents">Cards</button></span>
+ ${pn.mode==='doc'?`<button class="ib ${pn.ol?'on':''}" data-act="ol" title="Headings outline">Outline</button><select data-act="style" aria-label="Paragraph style" title="Paragraph style (⌘⌥1–3, ⌘⌥0)"><option value="0">Body</option><option value="1">Heading 1</option><option value="2">Heading 2</option><option value="3">Heading 3</option></select>`:''}
+ <span class="grow"></span>${panes.length>1?(wr?'<span class="badge" title="Faded text you send or drop arrives here">Fades land here</span>':`<button class="ib" data-act="wr" title="Make this the pane that receives faded text">Send fades here</button>`):''}</div>
+ <div class="pbody ${pn.ol&&pn.mode==='doc'?'withol':''}">${body}</div>
+ <div class="pf"><button class="ib" data-act="zout" aria-label="Zoom out">−</button><select data-act="zoom" aria-label="Zoom">${['fit',...ZS].map(v=>`<option value="${v}" ${String(v)===String(pn.z)?'selected':''}>${v==='fit'?'Fit':Math.round(v*100)+'%'}</option>`).join('')}</select><button class="ib" data-act="zin" aria-label="Zoom in">+</button><span class="grow"></span><span class="wc"><b>${tw}</b> words${gw?` · <b>${gw}</b> faded`:''}</span></div>
+ <div class="over">Open here</div></section>`}
+function render(){panesEl.innerHTML=panes.map((_,p)=>paneHTML(p)).join('');fit();document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===panes.length));
+ document.getElementById('opensin').textContent='Clicking an item opens it in the '+PN(focusP)+'. Drag an item onto any pane to open it there.';renderTree()}
+function renderPane(p){const old=panesEl.querySelector(`.pane[data-p="${p}"]`);if(!old)return render();const t=document.createElement('div');t.innerHTML=paneHTML(p);const nw=t.firstElementChild;const sc=old.querySelector('.sc')?.scrollTop||0;old.replaceWith(nw);const s2=nw.querySelector('.sc');if(s2)s2.scrollTop=sc;fit()}
+function renderDocPanes(id){panes.forEach((pn,p)=>{if(pn.id===id)renderPane(p)})}
+function stats(p){const pn=panes[p],nd=node(pn.id),el=panesEl.querySelector(`.pane[data-p="${p}"] .wc`);if(!el)return;const tw=nd.paras.reduce((a,x)=>a+words(x.t),0),gw=nd.paras.reduce((a,x)=>a+words(x.g),0);el.innerHTML=`<b>${tw}</b> words${gw?` · <b>${gw}</b> faded`:''}`}
+let olT;function refreshOutline(p){clearTimeout(olT);olT=setTimeout(()=>{const pn=panes[p];if(!pn||!pn.ol||pn.mode!=='doc')return;const ol=panesEl.querySelector(`.pane[data-p="${p}"] .ol`);if(!ol)return;const nd=node(pn.id);const heads=nd.paras.map((x,i)=>[x,i]).filter(([x])=>x.l>0);
+ ol.innerHTML='<h4>Outline</h4>'+(heads.length?heads.map(([x,i])=>`<button class="o${x.l} ${x.t?'':'fd'}" data-oi="${i}">${esc((x.t||x.g).slice(0,70)||'Untitled heading')}</button>`).join(''):'<p>Headings appear here. Type # at the start of a line, or use the style menu.</p>')},250)}
+function mirror(p){const id=panes[p].id;panes.forEach((pn,q)=>{if(q!==p&&pn.id===id)renderPane(q)})}
+function markFocus(){panesEl.querySelectorAll('.pane').forEach(s=>s.classList.toggle('foc',+s.dataset.p===focusP));document.getElementById('opensin').textContent='Clicking an item opens it in the '+PN(focusP)+'. Drag an item onto any pane to open it there.'}
+function fit(){panes.forEach((pn,p)=>{if(pn.z!=='fit')return;const sec=panesEl.querySelector(`.pane[data-p="${p}"]`);const sc=sec?.querySelector('.sc');if(!sc)return;const z=Math.max(.7,Math.min(2.2,sc.clientWidth/(17*38.5)));(sc.querySelector('.page')||sc.querySelector('.cork')).style.setProperty('--z',z.toFixed(3))})}
 const ro=new ResizeObserver(()=>fit());ro.observe(panesEl);
 
-/* ---------- moving text between panes ---------- */
-function targetPane(except){if(vis().includes(writeP)&&!panes[writeP].lock&&writeP!==except)return writeP;return vis().find(p=>!panes[p].lock&&p!==except)}
-function fadeInto(p,after,text,tag){const pn=panes[p],d=docs[pn.doc];text=text.replace(/\s+/g,' ').trim();if(!text)return;
- let at;const cur=d.paras[after];if(cur&&!cur.t&&!cur.g){cur.g=text;at=after}else{d.paras.splice(after+1,0,{t:'',g:text});at=after+1}
- if(tag)used.add(tag);pn.act=at;writeP=p;focusP=p;render([p,at,0,true]);say('Faded in. Type over it, or press Tab to accept')}
-function insertPara(p,at,obj,off){docs[panes[p].doc].paras.splice(at,0,obj);panes[p].act=at;render([p,at,off])}
+/* ---------- binder ---------- */
+function rowHTML(nd,d,pinned){const kids=nd.kids.length;const ic=nd.type==='folder'?'f':kids?'st':'';
+ return `<li><div class="row ${nd.id===selId?'on':''}" style="--d:${d}" draggable="true" data-id="${nd.id}" ${pinned?'data-pinrow="1"':''} tabindex="0" role="treeitem" aria-expanded="${kids?nd.open:''}">
+ ${kids&&!pinned?`<button class="tw ${nd.open?'':'shut'}" data-tw="${nd.id}" aria-label="${nd.open?'Collapse':'Expand'}"><svg width="9" height="9" viewBox="0 0 9 9"><path d="M1 2.5 4.5 6 8 2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>`:'<span></span>'}
+ <span class="ic ${ic}"></span><span class="nm">${esc(nd.title)}${nd.label?`<i class="lb" style="background:${nd.label}"></i>`:''}</span>
+ <span class="tools"><button class="${nd.pin?'pinned':''}" data-pin="${nd.id}" title="${nd.pin?'Unpin':'Pin to top'}" aria-label="Pin">${nd.pin?'★':'☆'}</button><button data-more="${nd.id}" title="More" aria-label="More actions">⋯</button></span></div>
+ ${kids&&nd.open&&!pinned?`<ul>${nd.kids.map(k=>rowHTML(k,d+1)).join('')}</ul>`:''}</li>`}
+function renderTree(){reindex();const pins=flat().map(([x])=>x).filter(x=>x.pin);
+ treeEl.innerHTML=(pins.length?`<div class="sect">Pinned</div><ul>${pins.map(x=>rowHTML(x,0,true)).join('')}</ul><div class="sect">Project</div>`:'')+`<ul role="tree">${root.map(x=>rowHTML(x,0)).join('')}</ul>`}
+function openIn(p,id){const nd=node(id);if(!nd)return;syncAll();panes[p].id=id;panes[p].mode=nd.type==='folder'?'cork':'doc';selId=id;focusP=p;renderPane(p);renderTree();markFocus()}
+function moveNode(id,tid,where){if(id===tid||isAnc(id,tid))return say('Can’t move an item inside itself');const nd=node(id),t=node(tid);const from=sibs(nd);from.splice(from.indexOf(nd),1);reindex();
+ if(where==='in'){t.kids.push(nd);t.open=true}else{const arr=sibs(t);arr.splice(arr.indexOf(t)+(where==='after'?1:0),0,nd)}renderTree();renderCorks();
+ if(t.trash||(where!=='in'&&IDX[t.id].par?.trash))say('Moved to Trash')}
+function renderCorks(){panes.forEach((pn,p)=>{if(pn.mode==='cork')renderPane(p)})}
+function newNode(type,parent){const nd=N(type==='folder'?'New folder':'Untitled','doc'===type?'doc':'folder',null);const sel=node(parent||selId);
+ if(parent||sel&&sel.type==='folder'&&!sel.trash){(parent?node(parent):sel).kids.push(nd);(parent?node(parent):sel).open=true}else if(sel){const a=sibs(sel);a.splice(a.indexOf(sel)+1,0,nd)}else root[0].kids.push(nd);
+ selId=nd.id;renderTree();renderCorks();setTimeout(()=>rename(nd.id),0);return nd}
+function rename(id){const el=treeEl.querySelector(`.row[data-id="${id}"]:not([data-pinrow]) .nm`)||treeEl.querySelector(`.row[data-id="${id}"] .nm`);if(!el)return;const nd=node(id);el.textContent=nd.title;el.contentEditable='true';el.focus();document.getSelection().selectAllChildren(el);
+ const done=ok=>{el.removeEventListener('keydown',kd);el.removeEventListener('blur',bl);if(ok){const v=el.textContent.trim();if(v)nd.title=v}renderTree();panes.forEach((pn,p)=>renderPane(p))};
+ const kd=e=>{if(e.key==='Enter'){e.preventDefault();done(true)}if(e.key==='Escape'){e.preventDefault();done(false)}};const bl=()=>done(true);el.addEventListener('keydown',kd);el.addEventListener('blur',bl)}
+const trash=()=>root.find(x=>x.trash);
+function menu(x,y,id){closeMenu();const nd=node(id);const m=document.createElement('div');m.className='menu';m.id='menu';
+ const items=[...panes.map((_,p)=>[`Open in ${PN(p)}`,()=>openIn(p,id)]),'-',['New document inside',()=>newNode('doc',id)],['New folder inside',()=>newNode('folder',id)],'-',[nd.pin?'Unpin':'Pin to top',()=>{nd.pin=!nd.pin;renderTree()}],['Rename',()=>rename(id)],...(nd.trash?[]:[['Move to Trash',()=>moveNode(id,trash().id,'in')]])];
+ m.innerHTML=items.map((it,i)=>it==='-'?'<hr>':`<button data-mi="${i}">${esc(it[0])}</button>`).join('');document.body.appendChild(m);
+ m.style.left=Math.min(x,innerWidth-m.offsetWidth-8)+'px';m.style.top=Math.min(y,innerHeight-m.offsetHeight-8)+'px';
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(!b)return;closeMenu();items[+b.dataset.mi][1]()});m.querySelector('button')?.focus()}
+function closeMenu(){document.getElementById('menu')?.remove()}
+addEventListener('mousedown',e=>{if(!e.target.closest('#menu'))closeMenu()});addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 
-/* ---------- events ---------- */
-let tabN=0,tabT=0;
-panesEl.addEventListener('focusin',e=>{const tx=e.target.closest('.tx');if(!tx)return;const p=+tx.closest('.pane').dataset.p,i=+tx.closest('.para').dataset.i;focusP=p;panes[p].act=i;if(!panes[p].lock)writeP=p;markActive()});
-panesEl.addEventListener('input',e=>{const tx=e.target.closest('.tx');if(!tx)return;const p=+tx.closest('.pane').dataset.p,i=+tx.closest('.para').dataset.i;const pa=docs[panes[p].doc].paras[i];
- tabN=0;tabT=0;pa.t=tx.textContent;if(/\s$/.test(pa.t))reconcile(pa);sync(p,i)});
-panesEl.addEventListener('paste',e=>{if(!e.target.closest('.tx'))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
-panesEl.addEventListener('keydown',e=>{const tx=e.target.closest('.tx');if(!tx||tx.contentEditable!=='true')return;
- const p=+tx.closest('.pane').dataset.p,i=+tx.closest('.para').dataset.i,d=docs[panes[p].doc],pa=d.paras[i];
- if(e.key==='Tab'){e.preventDefault();if(e.shiftKey)return;if(!pa.g){say('Nothing faded here. Click a paragraph in a locked pane, or drag text in');return}
-  const now=performance.now();tabN=now-tabT<450?tabN+1:1;tabT=now;const kind=tabN===1?'w':tabN===2?'s':'p';
-  accept(pa,kind);tx.textContent=pa.t;setCaret(tx,pa.t.length);sync(p,i);say({w:'Word accepted',s:'Sentence accepted',p:'Paragraph accepted'}[kind]);return}
- if(e.key==='Escape'){if(pa.g){pa.g='';sync(p,i);say('Faded text dropped for this paragraph')}return}
- const off=caretOff(tx),atEnd=off>=pa.t.length;
- if(e.key==='ArrowRight'&&e.altKey&&atEnd&&pa.g){e.preventDefault();pa.g=pa.g.replace(/^\s*\S+\s*/,'');sync(p,i);say('Skipped a faded word');return}
- if(e.key==='Enter'){e.preventDefault();
-  if(e.shiftKey){if(!atEnd){const rest=pa.t.slice(off);pa.t=pa.t.slice(0,off);tx.textContent=pa.t;insertPara(p,i+1,{t:rest,g:pa.g},0);pa.g='';sync(p,i)}else insertPara(p,i+1,{t:'',g:''},0);return}
-  if(!atEnd){const rest=pa.t.slice(off);const g=pa.g;pa.t=pa.t.slice(0,off);pa.g='';insertPara(p,i+1,{t:rest,g},0);return}
-  if(pa.g){const g=pa.g.replace(/^\s+/,'');pa.g='';insertPara(p,i+1,{t:'',g},0);say('Paragraph break; the rest of the faded text moved down');return}
-  if(d.paras[i+1]&&!d.paras[i+1].t){setCaret(txEl(p,i+1),0);return}
-  insertPara(p,i+1,{t:'',g:''},0);return}
- if(e.key==='Backspace'&&getSelection().isCollapsed&&off===0){
-  if(!pa.t&&pa.g){e.preventDefault();pa.g='';sync(p,i);say('Faded paragraph cleared. Backspace again removes it');return}
-  if(i>0){e.preventDefault();const prev=d.paras[i-1],L=prev.t.length;prev.t+=pa.t;prev.g=[prev.g,pa.g].filter(Boolean).join(' ');d.paras.splice(i,1);panes[p].act=i-1;render([p,i-1,L])}return}
- if(e.key==='ArrowUp'&&!e.shiftKey&&off===0&&i>0){e.preventDefault();const el=txEl(p,i-1);setCaret(el,el.textContent.length)}
- if(e.key==='ArrowDown'&&!e.shiftKey&&atEnd&&i<d.paras.length-1){e.preventDefault();setCaret(txEl(p,i+1),0)}});
-panesEl.addEventListener('click',e=>{const t=e.target;const sec=t.closest('.pane');if(!sec)return;const p=+sec.dataset.p,pn=panes[p];
+treeEl.addEventListener('click',e=>{const t=e.target;let b;
+ if(b=t.closest('[data-tw]')){const nd=node(b.dataset.tw);nd.open=!nd.open;renderTree();return}
+ if(b=t.closest('[data-pin]')){const nd=node(b.dataset.pin);nd.pin=!nd.pin;renderTree();say(nd.pin?'Pinned to the top of the binder':'Unpinned');return}
+ if(b=t.closest('[data-more]')){const r=b.getBoundingClientRect();menu(r.left,r.bottom+4,b.dataset.more);return}
+ const row=t.closest('.row');if(!row||t.closest('[contenteditable]'))return;selId=row.dataset.id;openIn(focusP,row.dataset.id)});
+treeEl.addEventListener('dblclick',e=>{const row=e.target.closest('.row');if(row&&!e.target.closest('button'))rename(row.dataset.id)});
+treeEl.addEventListener('contextmenu',e=>{const row=e.target.closest('.row');if(!row)return;e.preventDefault();selId=row.dataset.id;menu(e.clientX,e.clientY,row.dataset.id)});
+treeEl.addEventListener('keydown',e=>{const row=e.target.closest('.row');if(!row||e.target.closest('[contenteditable]'))return;const id=row.dataset.id,nd=node(id);
+ if(e.key==='Enter'){openIn(focusP,id)}else if(e.key==='F2'){rename(id)}else if((e.key==='Delete'||e.key==='Backspace')&&!nd.trash){moveNode(id,trash().id,'in')}
+ else if(e.key==='ArrowRight'&&nd.kids.length){nd.open=true;renderTree();treeEl.querySelector(`.row[data-id="${id}"]`)?.focus()}else if(e.key==='ArrowLeft'&&nd.kids.length){nd.open=false;renderTree();treeEl.querySelector(`.row[data-id="${id}"]`)?.focus()}
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const rows=[...treeEl.querySelectorAll('.row')];const k=rows.indexOf(row)+(e.key==='ArrowDown'?1:-1);rows[k]?.focus()}else return;e.preventDefault()});
+
+/* ---------- drag and drop (binder, cards, text) ---------- */
+let drag=null,dropT=null;
+function clearMarks(){document.querySelectorAll('.d-before,.d-after,.d-in,.d-l,.d-r').forEach(x=>x.classList.remove('d-before','d-after','d-in','d-l','d-r'));panesEl.querySelectorAll('.dz').forEach(x=>x.classList.remove('dz'));panesEl.querySelectorAll('.dropline').forEach(x=>x.style.display='none')}
+document.addEventListener('dragstart',e=>{const t=e.target;let el;
+ if(t.nodeType===1&&(el=t.closest('.row'))){drag={kind:'node',id:el.dataset.id};e.dataTransfer.setData('text/plain',node(el.dataset.id).title);e.dataTransfer.effectAllowed='copyMove';return}
+ if(t.nodeType===1&&(el=t.closest('[data-card]'))&&!t.closest('input,textarea')){drag={kind:'node',id:el.dataset.card,card:true};e.dataTransfer.setData('text/plain',node(el.dataset.card).title);return}
+ if(t.nodeType===1&&t.closest('.gut .hd')){const p=paneOfEl(t);sync(p);const i=gutI[p];if(i==null)return;const x=node(panes[p].id).paras[i];drag={kind:'para',p,i,id:panes[p].id};e.dataTransfer.setData('text/plain',(x.t+' '+x.g).trim());e.dataTransfer.effectAllowed='copyMove';return}
+ const p=paneOfEl(t.nodeType===3?t.parentNode:t);if(p>=0){sync(p);const r=selRange(p);if(r){drag={kind:'sel',p,id:panes[p].id,...r};e.dataTransfer.effectAllowed='copyMove'}}});
+document.addEventListener('dragend',()=>{drag=null;clearMarks()});
+function dropPos(ed,x,y){let r=null;if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);else if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(x,y);if(c){r=document.createRange();r.setStart(c.offsetNode,c.offset)}}
+ if(r&&ed.contains(r.startContainer))return {pos:posOf(ed,r.startContainer,r.startOffset),r};const last=ed.children.length-1;return {pos:{i:last,off:ed.children[last].textContent.length},r:null}}
+document.addEventListener('dragover',e=>{const t=e.target.nodeType===1?e.target:e.target.parentNode;
+ const row=t.closest?.('.row');if(row&&drag){if(drag.kind==='node'&&(drag.id===row.dataset.id||isAnc(drag.id,row.dataset.id)))return;e.preventDefault();clearMarks();const rc=row.getBoundingClientRect(),f=(e.clientY-rc.top)/rc.height;
+  row.classList.add(drag.kind!=='node'?'d-after':f<.28?'d-before':f>.72?'d-after':'d-in');dropT={row:row.dataset.id,where:drag.kind!=='node'?'after':f<.28?'before':f>.72?'after':'in'};return}
+ const card=t.closest?.('[data-card]');if(card&&drag?.card){e.preventDefault();clearMarks();const rc=card.getBoundingClientRect();const right=e.clientX>rc.left+rc.width/2;card.classList.add(right?'d-r':'d-l');dropT={card:card.dataset.card,where:right?'after':'before'};return}
+ const sec=t.closest?.('.pane');if(!sec)return;e.preventDefault();const p=+sec.dataset.p;
+ if(drag?.kind==='node'){clearMarks();sec.classList.add('dz');sec.querySelector('.over').textContent='Open “'+node(drag.id).title+'” here';e.dataTransfer.dropEffect='copy';dropT={pane:p};return}
+ const ed=sec.querySelector('.ed');if(!ed)return;const same=drag&&drag.id===panes[p].id;e.dataTransfer.dropEffect=same?'move':'copy';
+ const {r}=dropPos(ed,e.clientX,e.clientY);const ln=sec.querySelector('.dropline');if(r){const rc=r.getClientRects()[0]||r.startContainer.parentElement?.getBoundingClientRect();const pg=sec.querySelector('.page').getBoundingClientRect();if(rc){ln.style.display='block';ln.style.left=(rc.left-pg.left)+'px';ln.style.top=(rc.top-pg.top)+'px';ln.style.height=Math.max(14,rc.height)+'px'}}});
+document.addEventListener('drop',e=>{const t=e.target.nodeType===1?e.target:e.target.parentNode;const d=drag,dt=dropT;clearMarks();drag=null;dropT=null;
+ if(t.closest?.('.row')&&dt?.row){e.preventDefault();if(d?.kind==='node')return moveNode(d.id,dt.row,dt.where);
+  if(d?.kind==='sel'||d?.kind==='para'){const src=node(d.id);const pieces=d.kind==='sel'?sliceText(src.paras,d.a,d.b):[(src.paras[d.i].t+' '+src.paras[d.i].g).trim()];const nd=N(pieces[0].split(/\s+/).slice(0,5).join(' ')||'Untitled','doc',pieces.map(x=>({t:x,g:'',l:0})));const tg=node(dt.row);const a=sibs(tg);a.splice(a.indexOf(tg)+1,0,nd);renderTree();say('New document made from the dragged text');}return}
+ if(t.closest?.('[data-card]')&&dt?.card&&d?.card){e.preventDefault();return moveNode(d.id,dt.card,dt.where)}
+ const sec=t.closest?.('.pane');if(!sec)return;e.preventDefault();const p=+sec.dataset.p;
+ if(d?.kind==='node'){openIn(p,d.id);say('Opened in the '+PN(p));return}
+ const ed=sec.querySelector('.ed');if(!ed)return;sync(p);const tid=panes[p].id,tn=node(tid);let {pos}=dropPos(ed,e.clientX,e.clientY);
+ if(d&&d.id===tid){// move inside the same document: written stays written, faded stays faded
+  pushUndo(tid);const P=tn.paras;
+  if(d.kind==='para'){const item=P[d.i];let to=pos.i;const half=pos.off>(P[pos.i].t.length/2);P.splice(d.i,1);if(to>d.i)to--;to+=half?1:0;P.splice(to,0,item);renderDocPanes(tid);setCaret(p,to,0);say('Paragraph moved');return}
+  const {a,b}=d;const inside=(pos.i>a.i||pos.i===a.i&&pos.off>=a.off)&&(pos.i<b.i||pos.i===b.i&&pos.off<=b.off);if(inside)return;
+  const pieces=sliceText(P,a,b);if(pos.i>b.i||pos.i===b.i&&pos.off>=b.off){pos=pos.i===b.i?{i:a.i,off:a.off+(pos.off-b.off)}:{i:pos.i-(b.i-a.i),off:pos.off}}
+  delRange(P,a,b);const end=insText(P,pos,pieces);renderDocPanes(tid);setCaret(p,pos.i,pos.off,end.i,end.off);say('Moved');return}
+ // from another pane or app: arrives faded, ready to write over
+ let pieces;if(d?.kind==='para'){const x=node(d.id).paras[d.i];pieces=[{g:(x.t+' '+x.g).trim(),l:x.l}]}else if(d?.kind==='sel'){pieces=sliceText(node(d.id).paras,d.a,d.b).filter(s=>s.trim()).map(g=>({g,l:0}))}else{pieces=(e.dataTransfer.getData('text/plain')||'').split(/\n\s*\n|\r?\n/).filter(s=>s.trim()).map(g=>({g,l:0}))}
+ if(!pieces.length)return;fadeInto(p,pos.i,pieces)});
+
+function fadeInto(p,after,pieces){const tid=panes[p].id,P=node(tid).paras;pushUndo(tid);let at=after;const cur=P[after];const items=pieces.map(x=>({t:'',g:x.g.replace(/\s+/g,' ').trim(),l:x.l||0}));
+ if(cur&&!cur.t&&!cur.g){P.splice(after,1,...items);at=after}else{P.splice(after+1,0,...items);at=after+1}
+ renderDocPanes(tid);setCaret(p,at,0);const ed=edOf(p);for(let k=0;k<items.length;k++)ed.children[at+k]?.classList.add('flash');setTimeout(()=>ed&&[...ed.children].forEach(c=>c.classList.remove('flash')),1500);
+ writeP=p;markWriter();say('Faded in. Type over it, or press Tab to accept')}
+function markWriter(){panesEl.querySelectorAll('.pane').forEach(s=>{const p=+s.dataset.p;s.classList.toggle('wr',p===writeP&&panes.length>1)})}
+function sendToWriter(p,pieces){if(panes.length<2){say('Open a second pane to fade text into it');return}let w=writeP;if(w===p){w=panes.findIndex((_,q)=>q!==p);writeP=w}
+ const c=lastPos[w]??{i:node(panes[w].id).paras.length-1};renderPane(w);fadeInto(w,c.i,pieces)}
+
+/* ---------- editor events ---------- */
+const lastPos={};let tabN=0,tabT=0;const gutI={};
+panesEl.addEventListener('pointerdown',e=>{const p=paneOfEl(e.target);if(p>=0&&p!==focusP){focusP=p;markFocus()}});
+document.addEventListener('selectionchange',()=>{const s=getSelection();const p=s.rangeCount?paneOfEl(s.focusNode?.nodeType===3?s.focusNode.parentNode:s.focusNode):-1;if(p<0||!edOf(p)?.contains(s.focusNode)){chip.style.display='none';return}
+ const c=caretPos(p);if(c)lastPos[p]=c;const r=selRange(p);if(r&&panes.length>1&&p!==writeP){const rc=s.getRangeAt(0).getBoundingClientRect();chip.style.display='block';chip.style.left=Math.max(8,Math.min(rc.right-chip.offsetWidth,innerWidth-chip.offsetWidth-8))+'px';chip.style.top=Math.max(8,rc.top-40)+'px';chip.dataset.p=p}else chip.style.display='none'});
+chip.addEventListener('mousedown',e=>e.preventDefault());
+chip.addEventListener('click',()=>{const p=+chip.dataset.p;sync(p);const r=selRange(p);if(!r)return;const pieces=sliceText(node(panes[p].id).paras,r.a,r.b).filter(s=>s.trim()).map(g=>({g,l:0}));chip.style.display='none';sendToWriter(p,pieces)});
+panesEl.addEventListener('beforeinput',e=>{const ed=e.target.closest?.('.ed');if(!ed)return;const p=paneOfEl(ed);
+ if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();undo(e.inputType==='historyRedo');return}
+ if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();enter(p,e.inputType==='insertLineBreak');return}
+ sync(p);const key=e.inputType.startsWith('delete')?'del':e.inputType==='insertText'&&!/\s/.test(e.data||'')?'type':'';pushUndo(panes[p].id,key)});
+panesEl.addEventListener('input',e=>{const ed=e.target.closest?.('.ed');if(!ed)return;const p=paneOfEl(ed);tabN=0;sync(p);const nd=node(panes[p].id),c=caretPos(p);
+ if(c){const pa=nd.paras[c.i];const m=pa.t.match(/^(#{1,3}) /);if(m&&c.off>=m[0].length){pa.l=m[1].length;pa.t=pa.t.slice(m[0].length);const el=ed.children[c.i];el.dataset.l=pa.l;el.className='l'+pa.l;el.textContent=pa.t||'';if(!pa.t)el.innerHTML='<br>';setCaret(p,c.i,c.off-m[0].length)}
+  if(/\s$/.test(pa.t.slice(0,c.off))&&c.off===pa.t.length){reconcile(pa);const el=ed.children[c.i];el.dataset.g=pa.g;el.dataset.ghost=ghostShown(pa)}}
+ stats(p);refreshOutline(p);clearTimeout(mirT);mirT=setTimeout(()=>mirror(p),400)});
+let mirT;
+function enter(p,soft){sync(p);const tid=panes[p].id,P=node(tid).paras;pushUndo(tid);const r=selRange(p);if(r){delRange(P,r.a,r.b)}const c=r?r.a:caretPos(p);if(!c)return;const pa=P[c.i];
+ if(soft||c.off<pa.t.length){const rest=pa.t.slice(c.off);pa.t=pa.t.slice(0,c.off);P.splice(c.i+1,0,{t:rest,g:pa.g,l:0});pa.g='';renderDocPanes(tid);return setCaret(p,c.i+1,0)}
+ if(pa.g){P.splice(c.i+1,0,{t:'',g:pa.g.replace(/^\s+/,''),l:0});pa.g='';renderDocPanes(tid);say('Paragraph break; the rest of the faded text moved down');return setCaret(p,c.i+1,0)}
+ if(P[c.i+1]&&!P[c.i+1].t&&P[c.i+1].g){return setCaret(p,c.i+1,0)}
+ P.splice(c.i+1,0,{t:'',g:'',l:0});renderDocPanes(tid);setCaret(p,c.i+1,0)}
+panesEl.addEventListener('keydown',e=>{const ed=e.target.closest?.('.ed');if(!ed)return;const p=paneOfEl(ed),tid=panes[p].id;const mod=e.metaKey||e.ctrlKey;
+ if(mod&&(e.key==='z'||e.key==='Z')){e.preventDefault();undo(e.shiftKey);return}
+ if(mod&&e.key==='y'){e.preventDefault();undo(true);return}
+ if(mod&&e.altKey&&/^Digit[0-3]$/.test(e.code)){e.preventDefault();setStyle(p,+e.code.slice(5));return}
+ sync(p);const c=caretPos(p);if(!c)return;const P=node(tid).paras,pa=P[c.i];
+ if(e.key==='Tab'){e.preventDefault();if(e.shiftKey)return;if(!pa.g){say('Nothing faded here. ⌥-click a paragraph in another pane, select text there, or drag it in');return}
+  const now=performance.now();tabN=now-tabT<450?tabN+1:1;tabT=now;const kind=tabN===1?'w':tabN===2?'s':'p';pushUndo(tid);accept(pa,kind);
+  const el=ed.children[c.i];el.textContent=pa.t;el.dataset.g=pa.g;el.dataset.ghost=ghostShown(pa);setCaret(p,c.i,pa.t.length);stats(p);refreshOutline(p);clearTimeout(mirT);mirT=setTimeout(()=>mirror(p),400);say({w:'Word accepted',s:'Sentence accepted',p:'Paragraph accepted'}[kind]);return}
+ if(e.key==='Escape'){if(pa.g){pushUndo(tid);pa.g='';const el=ed.children[c.i];el.dataset.g='';el.dataset.ghost='';stats(p);say('Faded text dropped for this paragraph')}return}
+ if(e.key==='ArrowRight'&&e.altKey&&c.off>=pa.t.length&&pa.g){e.preventDefault();pushUndo(tid);pa.g=pa.g.replace(/^\s*\S+\s*/,'');const el=ed.children[c.i];el.dataset.g=pa.g;el.dataset.ghost=ghostShown(pa);return}
+ if(e.key==='Enter'){e.preventDefault();enter(p,e.shiftKey);return}
+ if(e.key==='Backspace'&&getSelection().isCollapsed&&c.off===0){
+  if(!pa.t&&pa.g){e.preventDefault();pushUndo(tid);pa.g='';renderDocPanes(tid);setCaret(p,c.i,0);say('Faded paragraph cleared. Backspace again removes the line');return}
+  if(c.i>0){e.preventDefault();pushUndo(tid);const prev=P[c.i-1],L=prev.t.length;prev.t+=pa.t;prev.g=[prev.g,pa.g].filter(Boolean).join(' ');P.splice(c.i,1);renderDocPanes(tid);setCaret(p,c.i-1,L)}}});
+panesEl.addEventListener('paste',e=>{const ed=e.target.closest?.('.ed');if(!ed)return;e.preventDefault();const p=paneOfEl(ed);sync(p);const tid=panes[p].id,P=node(tid).paras;pushUndo(tid);
+ const r=selRange(p);if(r)delRange(P,r.a,r.b);const c=r?r.a:caretPos(p);const pieces=(e.clipboardData.getData('text/plain')||'').replace(/\r/g,'').split(/\n\s*\n|\n/);const end=insText(P,c,pieces);renderDocPanes(tid);setCaret(p,end.i,end.off)});
+panesEl.addEventListener('click',e=>{const t=e.target,sec=t.closest('.pane');if(!sec)return;const p=+sec.dataset.p,pn=panes[p];let b;
+ if(b=t.closest('[data-mode]')){syncAll();pn.mode=b.dataset.mode;renderPane(p);return}
  const act=t.closest('[data-act]')?.dataset.act;
- if(act==='lock'){pn.lock=!pn.lock;if(!pn.lock){writeP=p}render();say(pn.lock?'Locked. Click a paragraph to fade it into the writing pane':'Editable. You can write here');return}
- if(act==='fadeall'){const w=targetPane(p);if(w===undefined){say('Make another pane editable first');return}const d=docs[pn.doc],wd=docs[panes[w].doc];let at=panes[w].act;
-  d.paras.forEach((x,i)=>{const txt=(x.t+' '+x.g).trim();if(!txt)return;wd.paras.splice(++at,0,{t:'',g:txt,h:x.h});used.add(pn.doc+':'+i)});writeP=w;render([w,panes[w].act+1,0,true]);say('Whole document faded in');return}
- if(act==='zin'||act==='zout'){const cur=pn.z==='fit'?1:pn.z;let k=ZS.indexOf(cur);k=Math.max(0,Math.min(ZS.length-1,k+(act==='zin'?1:-1)));pn.z=ZS[k];render();return}
- const tx=t.closest('.tx');
- if(tx&&pn.lock){if(!getSelection().isCollapsed)return;const i=+tx.closest('.para').dataset.i;const x=docs[pn.doc].paras[i];const w=targetPane(p);
-  if(w===undefined){say('Make another pane editable to fade text into it');return}fadeInto(w,panes[w].act,(x.t+' '+x.g),pn.doc+':'+i)}});
+ if(act==='ol'){syncAll();pn.ol=!pn.ol;renderPane(p);return}
+ if(act==='wr'){writeP=p;render();say('Faded text you send or drop now lands in the '+PN(p));return}
+ if(act==='zin'||act==='zout'){syncAll();const cur=pn.z==='fit'?1:pn.z;let k=ZS.indexOf(cur);k=Math.max(0,Math.min(ZS.length-1,k+(act==='zin'?1:-1)));pn.z=ZS[k];renderPane(p);return}
+ if(b=t.closest('[data-oi]')){const i=+b.dataset.oi;setCaret(p,i,0);edOf(p).children[i]?.scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(t.closest('.gut .fa')){sync(p);const i=gutI[p];const x=node(pn.id).paras[i];sendToWriter(p,[{g:(x.t+' '+x.g).trim(),l:x.l}]);return}
+ if(b=t.closest('[data-openc]')){openIn(p,b.dataset.openc);return}
+ if(b=t.closest('[data-addcard]')){const nd=newNode('doc',b.dataset.addcard);renderPane(p);return}
+ if(b=t.closest('[data-lab]')){const L=['','#b23b3b','#d17a22','#3d8b4f','#2f6fb0','#7a4fa0'];const nd=node(b.dataset.lab);nd.label=L[(L.indexOf(nd.label)+1)%L.length];b.style.background=nd.label||'';renderTree();return}
+ const para=t.closest('.ed p');if(para&&e.altKey){e.preventDefault();sync(p);const i=[...para.parentNode.children].indexOf(para);const x=node(pn.id).paras[i];sendToWriter(p,[{g:(x.t+' '+x.g).trim(),l:x.l}])}});
+panesEl.addEventListener('dblclick',e=>{const c=e.target.closest('[data-card]');if(c&&!e.target.closest('input,textarea,button'))openIn(+c.closest('.pane').dataset.p,c.dataset.card)});
+panesEl.addEventListener('input',e=>{let el;if(el=e.target.closest('[data-ct]')){node(el.dataset.ct).title=el.value;clearTimeout(rtT);rtT=setTimeout(renderTree,300)}if(el=e.target.closest('[data-cs]'))node(el.dataset.cs).syn=el.value});
+let rtT;
 panesEl.addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;const p=+s.closest('.pane').dataset.p,pn=panes[p];
- if(s.dataset.act==='zoom'){pn.z=s.value==='fit'?'fit':+s.value;render()}
- if(s.dataset.act==='doc'){pn.doc=s.value;pn.act=0;pn.lock=s.value!=='un'&&s.value!=='out';focusP=p;if(!pn.lock)writeP=p;render()}});
-panesEl.addEventListener('dragstart',e=>{const h=e.target.closest?.('.hd');if(!h)return;const p=+h.closest('.pane').dataset.p,i=+h.closest('.para').dataset.i,x=docs[panes[p].doc].paras[i];
- e.dataTransfer.setData('text/plain',(x.t+' '+x.g).trim());e.dataTransfer.setData('text/x-tag',panes[p].doc+':'+i);e.dataTransfer.effectAllowed='copy'});
-let dropEl=null;
-panesEl.addEventListener('dragover',e=>{const pg=e.target.closest?.('.page');if(!pg)return;e.preventDefault();e.dataTransfer.dropEffect='copy';
- const pr=e.target.closest('.para')||pg.lastElementChild;if(dropEl!==pr){dropEl?.classList.remove('drop');dropEl=pr;pr?.classList.add('drop')}});
-panesEl.addEventListener('dragleave',e=>{if(!e.relatedTarget||!panesEl.contains(e.relatedTarget)){dropEl?.classList.remove('drop');dropEl=null}});
-panesEl.addEventListener('drop',e=>{const pg=e.target.closest?.('.page');if(!pg)return;e.preventDefault();dropEl?.classList.remove('drop');const pr=dropEl;dropEl=null;
- const text=e.dataTransfer.getData('text/plain');if(!text.trim())return;const p=+pg.closest('.pane').dataset.p;
- if(panes[p].lock){panes[p].lock=false;say('Pane unlocked so you can write over the dropped text')}
- const after=pr?+pr.dataset.i:docs[panes[p].doc].paras.length-1;fadeInto(p,after,text,e.dataTransfer.getData('text/x-tag'))});
-document.querySelector('.binder').addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(!b)return;const pn=panes[focusP];pn.doc=b.dataset.doc;pn.act=0;pn.lock=!['un','out'].includes(pn.doc);if(!pn.lock)writeP=focusP;render();
- if(innerWidth<=820)document.getElementById('body').classList.remove('showbinder')});
-document.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>{n=+b.dataset.n;if(!vis().includes(focusP))focusP=writeP;render()}));
-document.getElementById('tbinder').onclick=()=>{const bd=document.getElementById('body');if(innerWidth<=820)bd.classList.toggle('showbinder');else bd.classList.toggle('nobinder');fit()};
-document.getElementById('dropall').onclick=()=>{const d=docs[panes[writeP].doc];d.paras.forEach(x=>x.g='');d.paras=d.paras.filter((x,i)=>x.t||i===0);panes[writeP].act=0;render();say('All faded text cleared from the writing pane')};
-document.getElementById('copy').onclick=()=>{const d=docs[panes[writeP].doc];const t=d.paras.map(x=>x.t.trim()).filter(Boolean).join('\n\n');
- navigator.clipboard?.writeText(t).then(()=>say('Draft copied'),()=>say('Copy was blocked in this viewer'))};
-render([1,1,'end']);
+ if(s.dataset.act==='zoom'){syncAll();pn.z=s.value==='fit'?'fit':+s.value;renderPane(p)}
+ if(s.dataset.act==='doc'){openIn(p,s.value)}
+ if(s.dataset.act==='style'){setStyle(p,+s.value)}});
+function setStyle(p,l){sync(p);const tid=panes[p].id,P=node(tid).paras;const r=selRange(p),c=r?r.a:(lastPos[p]||caretPos(p));if(!c)return;pushUndo(tid);const to=r?r.b.i:c.i;for(let i=c.i;i<=to;i++)P[i].l=l;renderDocPanes(tid);setCaret(p,c.i,c.off);refreshOutline(p)}
+panesEl.addEventListener('mousemove',e=>{const sec=e.target.closest('.pane');if(!sec)return;const g=sec.querySelector('.gut');if(!g)return;if(e.target.closest('.gut'))return;const para=e.target.closest('.ed p');const p=+sec.dataset.p;
+ if(!para){g.style.display='none';return}const pg=sec.querySelector('.page');const rc=para.getBoundingClientRect(),pr=pg.getBoundingClientRect();gutI[p]=[...para.parentNode.children].indexOf(para);
+ g.style.display='flex';g.style.top=(rc.top-pr.top)+'px';g.style.left='2px';g.querySelector('.fa').style.display=(panes.length>1&&p!==writeP)?'grid':'none'});
+panesEl.addEventListener('mouseleave',()=>panesEl.querySelectorAll('.gut').forEach(g=>g.style.display='none'));
+
+/* ---------- toolbar ---------- */
+document.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>{syncAll();const n=+b.dataset.n;
+ while(panes.length<n){panes.unshift({id:panes.length===1?d2.id:d1.id,z:1,mode:'doc',ol:false});writeP++;focusP++}
+ while(panes.length>n){const k=panes.findIndex((_,q)=>q!==writeP);panes.splice(k,1);if(k<writeP)writeP--}
+ writeP=Math.min(writeP,panes.length-1);focusP=Math.min(focusP,panes.length-1);render()}));
+document.getElementById('swap').onclick=()=>{syncAll();panes.reverse();writeP=panes.length-1-writeP;focusP=panes.length-1-focusP;render();say('Panes swapped')};
+document.getElementById('undo').onclick=()=>undo(false);document.getElementById('redo').onclick=()=>undo(true);
+document.getElementById('tbinder').onclick=()=>{const bd=document.getElementById('body');if(innerWidth<=860)bd.classList.toggle('showbinder');else bd.classList.toggle('nobinder');fit()};
+document.getElementById('newdoc').onclick=()=>newNode('doc');document.getElementById('newfold').onclick=()=>newNode('folder');
+document.getElementById('dropall').onclick=()=>{syncAll();const id=panes[writeP].id,nd=node(id);pushUndo(id);nd.paras.forEach(x=>x.g='');nd.paras=nd.paras.filter((x,i)=>x.t||i===0);renderDocPanes(id);say('Faded text cleared. ⌘Z brings it back')};
+document.getElementById('copy').onclick=()=>{syncAll();const t=node(panes[writeP].id).paras.map(x=>x.t.trim()).filter(Boolean).join('\n\n');navigator.clipboard?.writeText(t).then(()=>say('Draft copied'),()=>say('Copy was blocked in this viewer'))};
+render();setCaret(1,0,0);
 }
 </script>
 </body>
