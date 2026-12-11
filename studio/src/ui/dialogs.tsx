@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-export type DialogReq = { kind: 'export'; nodeId?: string } | { kind: 'drive'; nodeId?: string } | { kind: 'sync' };
+export type DialogReq =
+  | { kind: 'export'; nodeId?: string }
+  | { kind: 'drive'; nodeId?: string }
+  | { kind: 'sync' }
+  | { kind: 'library'; tab?: 'projects' | 'new' | 'ledger' };
 
 let current: DialogReq | null = null;
 const subs = new Set<() => void>();

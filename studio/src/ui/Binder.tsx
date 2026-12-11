@@ -37,6 +37,12 @@ export function Binder() {
 
   function onKey(e: React.KeyboardEvent, n: BinderNode) {
     if (renaming) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) store.redoTree();
+      else store.undoTree();
+      return;
+    }
     const ids = visibleIds();
     const i = ids.indexOf(n.id);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -227,6 +233,10 @@ export function Binder() {
         </button>
         <button className="ib" onClick={() => store.addNode('folder', store.ui.selId)} title="New folder">
           + Folder
+        </button>
+        <span className="grow" />
+        <button className="ib" onClick={() => store.undoTree()} disabled={!store.canUndoTree()} title={store.canUndoTree() ? `Undo ${store.canUndoTree()} (⌘Z in the binder)` : 'Nothing to undo in the binder'} aria-label="Undo binder change">
+          ↶
         </button>
         <div className="hint">Click opens in the focused pane. Drag an item onto any pane to open it there.</div>
       </div>

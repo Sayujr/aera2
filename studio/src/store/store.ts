@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { get, set } from 'idb-keyval';
-import type { BinderNode, NodeKind, Para, Project } from '../model/types';
-import { cloneFresh, findNode, makeNode, nowIso, plainPara, walk } from '../model/util';
+import { del, get, set } from 'idb-keyval';
+import type { BinderNode, BookInfo, NodeKind, Para, Project, ProjectKind, ProjectMeta } from '../model/types';
+import { cloneFresh, findNode, makeNode, nowIso, paraText, plainPara, walk, wordCount } from '../model/util';
 import { sampleOpenIds, sampleProject } from '../model/sample';
+import { newProject } from '../model/kinds';
 
 export type Zoom = number | 'fit';
 export interface PaneState {
@@ -21,11 +22,46 @@ export interface UIState {
 }
 
 /** Change channels, so a keystroke doesn't re-render the binder. */
-export type Channel = 'tree' | 'ui' | 'text';
+export type Channel = 'tree' | 'ui' | 'text' | 'lib';
 
 export const ZOOMS = [0.75, 1, 1.25, 1.5, 1.75, 2];
-const PROJECT_KEY = 'review-studio:project';
-const UI_KEY = 'review-studio:ui';
+/** Before projects: the one project and its layout. Read once to move them into the library; never deleted. */
+const OLD_PROJECT_KEY = 'review-studio:project';
+const OLD_UI_KEY = 'review-studio:ui';
+const LIB_KEY = 'escritoire:library';
+const ACTIVE_KEY = 'escritoire:active';
+const SYNC_KEY = 'escritoire:sync-project';
+const pKey = (id: string) => 'escritoire:project:' + id;
+const uKey = (id: string) => 'escritoire:ui:' + id;
+
+export function projectWords(p: Project): number {
+  let w = 0;
+  walk(p.root, n => {
+    if (n.special === 'trash' || n.special === 'research') return false;
+    for (const x of n.paras) w += wordCount(paraText(x));
+  });
+  return w;
+}
+
+export function metaOf(p: Project, created?: string): ProjectMeta {
+  return {
+    id: p.id,
+    name: p.name,
+    kind: p.kind ?? 'general',
+    modified: p.modified,
+    created: created ?? p.modified,
+    ...(p.book ? { book: { title: p.book.title, author: p.book.author } } : {}),
+    words: projectWords(p),
+  };
+}
+
+interface TreeSnap {
+  root: BinderNode[];
+  labels: string;
+  what: string;
+  key: string;
+  t: number;
+}
 
 let paneSeq = 0;
 const newPaneKey = () => 'p' + ++paneSeq + '-' + Math.random().toString(36).slice(2, 6);
@@ -37,7 +73,15 @@ class Store {
   msg = '';
   /** Per-node edit revision and which pane made it, for keeping two panes on one document in step. */
   rev = new Map<string, { n: number; by: string }>();
-  private counters: Record<Channel, number> = { tree: 0, ui: 0, text: 0 };
+  /** Every project, without loading them. */
+  library: ProjectMeta[] = [];
+  /** The project the synced folder follows; kept in memory while another project is open. */
+  syncId = '';
+  private bound: Project | null = null;
+  msgAction: { label: string; run: () => void } | null = null;
+  private undoStack: TreeSnap[] = [];
+  private redoStack: TreeSnap[] = [];
+  private counters: Record<Channel, number> = { tree: 0, ui: 0, text: 0, lib: 0 };
   private listeners = new Set<() => void>();
   private saveT: ReturnType<typeof setTimeout> | undefined;
   private msgT: ReturnType<typeof setTimeout> | undefined;
@@ -45,20 +89,164 @@ class Store {
 
   async load(): Promise<void> {
     try {
-      const p = (await get(PROJECT_KEY)) as Project | undefined;
-      const u = (await get(UI_KEY)) as UIState | undefined;
-      if (p && Array.isArray(p.root)) this.project = p;
-      if (u && Array.isArray(u.panes) && u.panes.length && u.panes.every(x => findNode(this.project, x.id))) {
-        this.ui = u;
-        for (const pn of this.ui.panes) pn.key = newPaneKey();
-        this.ui.writeKey = this.ui.panes[Math.min(this.ui.panes.length - 1, 1)].key;
-        this.ui.focusKey = this.ui.writeKey;
-      } else this.resetLayout();
-    } catch {
+      let lib = (await get(LIB_KEY)) as ProjectMeta[] | undefined;
+      if (!Array.isArray(lib) || !lib.length) {
+        // First run of the multi-project app: the old single project becomes the first one.
+        const old = (await get(OLD_PROJECT_KEY)) as Project | undefined;
+        const p = old && Array.isArray(old.root) ? old : sampleProject();
+        if (!p.kind) p.kind = 'general';
+        await set(pKey(p.id), p);
+        const oldUi = (await get(OLD_UI_KEY)) as UIState | undefined;
+        if (oldUi) await set(uKey(p.id), oldUi);
+        lib = [metaOf(p)];
+        await set(LIB_KEY, lib);
+        await set(ACTIVE_KEY, p.id);
+        await set(SYNC_KEY, p.id);
+      }
+      this.library = lib;
+      this.syncId = ((await get(SYNC_KEY)) as string | undefined) ?? lib[0].id;
+      const active = ((await get(ACTIVE_KEY)) as string | undefined) ?? lib[0].id;
+      const ok = await this.open(lib.some(m => m.id === active) ? active : lib[0].id);
+      if (!ok) await this.open(lib[0].id);
+    } catch (e) {
+      console.error('Could not open the library', e);
+      this.project = sampleProject();
       this.resetLayout();
     }
     this.ready = true;
-    this.emit('tree', 'ui', 'text');
+    this.emit('tree', 'ui', 'text', 'lib');
+  }
+
+  /** Load a project and its layout into the editor. */
+  private async open(id: string): Promise<boolean> {
+    const p = (id === this.bound?.id ? this.bound : ((await get(pKey(id))) as Project | undefined)) ?? null;
+    if (!p || !Array.isArray(p.root)) return false;
+    if (this.project && this.project.id === this.syncId && id !== this.syncId) this.bound = this.project;
+    if (id === this.syncId) this.bound = null;
+    this.project = p;
+    this.rev.clear();
+    this.undoStack = [];
+    this.redoStack = [];
+    const u = (await get(uKey(id))) as UIState | undefined;
+    if (u && Array.isArray(u.panes) && u.panes.length && u.panes.every(x => findNode(this.project, x.id))) {
+      this.ui = u;
+      for (const pn of this.ui.panes) pn.key = newPaneKey();
+      this.ui.writeKey = this.ui.panes[Math.min(this.ui.panes.length - 1, 1)].key;
+      this.ui.focusKey = this.ui.writeKey;
+    } else this.resetLayout();
+    void set(ACTIVE_KEY, id).catch(() => {});
+    return true;
+  }
+
+  /* ---------- library ---------- */
+  async switchProject(id: string): Promise<void> {
+    if (id === this.project.id) return;
+    await this.saveNow();
+    if (!(await this.open(id))) {
+      this.say('That project could not be opened');
+      return;
+    }
+    for (const f of this.onProjectReplaced) f();
+    this.emit('tree', 'ui', 'text', 'lib');
+  }
+
+  async createProject(kind: ProjectKind, name: string, book?: BookInfo): Promise<Project> {
+    const p = newProject(kind, name.trim() || 'Untitled project', book);
+    await set(pKey(p.id), p);
+    this.library.unshift(metaOf(p, nowIso()));
+    await set(LIB_KEY, this.library);
+    await this.switchProject(p.id);
+    return p;
+  }
+
+  /** Save a whole project made elsewhere (an import) without opening it. */
+  async addProject(p: Project): Promise<void> {
+    await set(pKey(p.id), p);
+    this.library.unshift(metaOf(p, nowIso()));
+    await set(LIB_KEY, this.library);
+    this.emit('lib');
+  }
+
+  /** Many at once (an import): one library write. */
+  async addProjects(ps: Project[], onProgress?: (n: number) => void): Promise<void> {
+    let n = 0;
+    for (const p of ps) {
+      await set(pKey(p.id), p);
+      this.library.push(metaOf(p, p.modified));
+      if (++n % 50 === 0) onProgress?.(n);
+    }
+    await set(LIB_KEY, this.library);
+    this.emit('lib');
+  }
+
+  async renameProject(id: string, name: string): Promise<void> {
+    if (id === this.project.id) {
+      this.project.name = name;
+      this.emit('tree');
+      await this.saveNow();
+    } else {
+      const p = (await get(pKey(id))) as Project | undefined;
+      if (!p) return;
+      p.name = name;
+      await set(pKey(id), p);
+      const m = this.library.find(x => x.id === id);
+      if (m) m.name = name;
+      await set(LIB_KEY, this.library);
+    }
+    this.emit('lib');
+  }
+
+  async deleteProject(id: string): Promise<void> {
+    if (this.library.length < 2) {
+      this.say('Keep at least one project');
+      return;
+    }
+    if (id === this.syncId) {
+      this.say('This project is kept in the synced folder. Choose another project for syncing first');
+      return;
+    }
+    if (id === this.project.id) await this.switchProject(this.library.find(m => m.id !== id)!.id);
+    this.library = this.library.filter(m => m.id !== id);
+    await set(LIB_KEY, this.library);
+    await del(pKey(id));
+    await del(uKey(id));
+    this.emit('lib');
+  }
+
+  async loadProject(id: string): Promise<Project | null> {
+    if (id === this.project.id) return this.project;
+    if (id === this.bound?.id) return this.bound;
+    return ((await get(pKey(id))) as Project | undefined) ?? null;
+  }
+
+  async saveProject(p: Project): Promise<void> {
+    if (p.id === this.project.id) {
+      this.emit('tree', 'text');
+      return this.saveNow();
+    }
+    p.modified = nowIso();
+    await set(pKey(p.id), p);
+    const i = this.library.findIndex(m => m.id === p.id);
+    if (i >= 0) this.library[i] = metaOf(p, this.library[i].created);
+    await set(LIB_KEY, this.library);
+    this.emit('lib');
+  }
+
+  /** The project the synced folder follows (open or not). */
+  syncedProject(): Project {
+    return this.project.id === this.syncId || !this.bound ? this.project : this.bound;
+  }
+  async setSyncProject(id: string): Promise<void> {
+    this.syncId = id;
+    this.bound = id === this.project.id ? null : ((await get(pKey(id))) as Project | undefined) ?? null;
+    await set(SYNC_KEY, id);
+    this.emit('lib');
+  }
+  /** A project that came back from the synced folder. */
+  adoptSynced(p: Project): void {
+    if (this.project.id === this.syncId) return this.adoptProject(p);
+    this.bound = p;
+    void set(pKey(p.id), p).catch(() => {});
   }
 
   resetLayout(): void {
@@ -100,16 +288,21 @@ class Store {
     for (const c of chs) this.counters[c]++;
     for (const l of [...this.listeners]) l();
     if (chs.includes('tree') || chs.includes('text')) this.scheduleSave();
-    if (chs.includes('ui')) void set(UI_KEY, this.ui).catch(() => {});
+    if (chs.includes('ui')) void set(uKey(this.project.id), this.ui).catch(() => {});
   }
 
-  say(msg: string): void {
+  say(msg: string, action: { label: string; run: () => void } | null = null): void {
     this.msg = msg;
+    this.msgAction = action;
     clearTimeout(this.msgT);
-    this.msgT = setTimeout(() => {
-      this.msg = '';
-      this.emit('ui');
-    }, 2800);
+    this.msgT = setTimeout(
+      () => {
+        this.msg = '';
+        this.msgAction = null;
+        this.emit('ui');
+      },
+      action ? 6000 : 2800,
+    );
     this.emit('ui');
   }
 
@@ -121,14 +314,26 @@ class Store {
     clearTimeout(this.saveT);
     this.project.modified = nowIso();
     try {
-      await set(PROJECT_KEY, this.project);
+      const p = this.project;
+      await set(pKey(p.id), p);
+      const i = this.library.findIndex(m => m.id === p.id);
+      const meta = metaOf(p, i >= 0 ? this.library[i].created : undefined);
+      if (i >= 0) this.library[i] = meta;
+      else this.library.unshift(meta);
+      await set(LIB_KEY, this.library);
     } catch (e) {
       console.error('Could not save', e);
     }
   }
 
+  /** Put new content (a restored backup) in place of the open project. */
   replaceProject(p: Project): void {
+    p.id = this.project.id;
+    p.kind = p.kind ?? this.project.kind;
+    p.book = p.book ?? this.project.book;
     this.project = p;
+    this.undoStack = [];
+    this.redoStack = [];
     this.rev.clear();
     this.resetLayout();
     for (const f of this.onProjectReplaced) f();
@@ -202,8 +407,64 @@ class Store {
     this.emit('text');
   }
 
+  /* ---------- binder undo ---------- */
+  /**
+   * Remember the binder before a change. Text typed since is kept on undo: only the
+   * shape of the binder, titles, pins, labels and what is in the Trash go back.
+   */
+  snap(what: string, key = ''): void {
+    const now = Date.now();
+    const top = this.undoStack[this.undoStack.length - 1];
+    if (key && top && top.key === key && now - top.t < 1500) {
+      top.t = now; // a run of keystrokes in one title is one step
+      return;
+    }
+    this.undoStack.push({ root: structuredClone(this.project.root), labels: JSON.stringify(this.project.labels), what, key, t: now });
+    if (this.undoStack.length > 60) this.undoStack.shift();
+    this.redoStack = [];
+  }
+  canUndoTree(): string {
+    return this.undoStack[this.undoStack.length - 1]?.what ?? '';
+  }
+  canRedoTree(): string {
+    return this.redoStack[this.redoStack.length - 1]?.what ?? '';
+  }
+  private restoreSnap(s: TreeSnap): TreeSnap {
+    const cur: TreeSnap = { root: structuredClone(this.project.root), labels: JSON.stringify(this.project.labels), what: s.what, key: '', t: 0 };
+    const paras = new Map<string, BinderNode>();
+    walk(this.project.root, n => void paras.set(n.id, n));
+    walk(s.root, n => {
+      const now = paras.get(n.id);
+      if (now) {
+        n.paras = now.paras;
+        n.notes = now.notes;
+        n.synopsis = now.synopsis;
+        n.file = now.file;
+      }
+    });
+    this.project.root = s.root;
+    this.project.labels = JSON.parse(s.labels);
+    for (const pn of this.ui.panes) if (!this.node(pn.id)) pn.id = this.firstOpenIds().left;
+    if (!this.node(this.ui.selId)) this.ui.selId = this.ui.panes[0].id;
+    return cur;
+  }
+  undoTree(): void {
+    const s = this.undoStack.pop();
+    if (!s) return this.say('Nothing in the binder to undo');
+    this.redoStack.push(this.restoreSnap(s));
+    this.emit('tree', 'ui');
+    this.say('Undone: ' + s.what, { label: 'Redo', run: () => this.redoTree() });
+  }
+  redoTree(): void {
+    const s = this.redoStack.pop();
+    if (!s) return;
+    this.undoStack.push(this.restoreSnap(s));
+    this.emit('tree', 'ui');
+    this.say('Redone: ' + s.what);
+  }
+
   /* ---------- binder ---------- */
-  moveNode(id: string, targetId: string, where: 'before' | 'after' | 'in'): boolean {
+  moveNode(id: string, targetId: string, where: 'before' | 'after' | 'in', record = true): boolean {
     if (id === targetId || this.isAncestor(id, targetId)) {
       this.say('Can’t move an item inside itself');
       return false;
@@ -211,6 +472,7 @@ class Store {
     const n = this.node(id);
     const t = this.node(targetId);
     if (!n || !t || n.special) return false;
+    if (record) this.snap(`move “${n.title}”`);
     const from = this.siblings(id);
     from.splice(from.indexOf(n), 1);
     if (where === 'in') {
@@ -226,6 +488,7 @@ class Store {
 
   addNode(kind: NodeKind, refId?: string, opts: { title?: string; paras?: Para[]; inside?: boolean } = {}): BinderNode {
     const n = makeNode(opts.title ?? (kind === 'folder' ? 'New Folder' : 'Untitled Document'), kind, opts.paras ?? [plainPara('')]);
+    this.snap(`add “${n.title}”`);
     const ref = refId ? this.node(refId) : null;
     if (ref && (opts.inside || ref.kind === 'folder' || ref.special)) {
       ref.children.push(n);
@@ -246,6 +509,11 @@ class Store {
   update(id: string, patch: Partial<BinderNode>): void {
     const n = this.node(id);
     if (!n) return;
+    const keys = Object.keys(patch).filter(k => k !== 'open' && k !== 'synopsis' && k !== 'notes' && k !== 'file');
+    if (keys.length) {
+      const what = keys.includes('title') ? `rename “${n.title}”` : keys.includes('pinned') ? (patch.pinned ? 'pin' : 'unpin') + ` “${n.title}”` : keys.includes('labelId') ? `label on “${n.title}”` : `change “${n.title}”`;
+      this.snap(what, keys.join() + ':' + id);
+    }
     Object.assign(n, patch, { modified: nowIso() });
     this.emit('tree');
   }
@@ -253,6 +521,7 @@ class Store {
   duplicate(id: string): void {
     const n = this.node(id);
     if (!n || n.special) return;
+    this.snap(`duplicate “${n.title}”`);
     const c = cloneFresh(n);
     c.title = n.title + ' copy';
     const s = this.siblings(id);
@@ -263,10 +532,11 @@ class Store {
   toTrash(id: string): void {
     const n = this.node(id);
     if (!n || n.special) return;
-    this.moveNode(id, this.trash().id, 'in');
+    this.snap(`move “${n.title}” to Trash`);
+    this.moveNode(id, this.trash().id, 'in', false);
     this.trash().open = false;
     // Panes showing a trashed item stay open on it; that's what Scrivener does too.
-    this.say(`“${n.title}” moved to Trash`);
+    this.say(`“${n.title}” moved to Trash`, { label: 'Undo', run: () => this.undoTree() });
   }
 
   emptyTrash(): void {
@@ -278,8 +548,10 @@ class Store {
       this.say('Close trashed items in the panes first');
       return;
     }
+    this.snap('empty the Trash');
     t.children = [];
     this.emit('tree');
+    this.say('Trash emptied', { label: 'Undo', run: () => this.undoTree() });
   }
 
   /* ---------- panes ---------- */

@@ -19,13 +19,14 @@ export const plainPara = (text: string, level: Level = 0, ghost = ''): Para => (
 });
 
 /** Merge adjacent runs with identical formatting and drop empty ones. */
-export function normalizeRuns(runs: Run[]): Run[] {
+export function normalizeRuns(runs: Run[], keepSource = false): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
     if (!r.text) continue;
     const last = out[out.length - 1];
-    if (last && !!last.i === !!r.i && !!last.b === !!r.b) last.text += r.text;
-    else out.push({ text: r.text, ...(r.i ? { i: true } : {}), ...(r.b ? { b: true } : {}) });
+    const k = keepSource ? (r.k ?? '') : '';
+    if (last && !!last.i === !!r.i && !!last.b === !!r.b && (last.k ?? '') === k) last.text += r.text;
+    else out.push({ text: r.text, ...(r.i ? { i: true } : {}), ...(r.b ? { b: true } : {}), ...(k ? { k } : {}) });
   }
   return out;
 }

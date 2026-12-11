@@ -83,8 +83,8 @@ export async function initSync(): Promise<void> {
   st.scrivener = scrivener;
   const initialState = ((await get(MIRROR_STATE_KEY)) as SyncState | undefined) ?? null;
   scheduler = createSyncScheduler({
-    getProject: () => store.project,
-    setProject: p => store.adoptProject(p),
+    getProject: () => store.syncedProject(),
+    setProject: p => store.adoptSynced(p),
     mirror: mirror.adapter,
     backup: backup.adapter,
     initialState,
@@ -185,6 +185,7 @@ export async function backups(): Promise<BackupInfo[]> {
 export async function restore(name: string): Promise<void> {
   if (!st.backup.adapter) return;
   await backupNow(); // keep the current state too, so a restore can itself be undone
+  await store.switchProject(store.syncId); // backups are of the synced project
   const p = await restoreBackup(st.backup.adapter, name);
   store.replaceProject(p);
   await store.saveNow();
@@ -210,6 +211,7 @@ async function readTree(a: FolderAdapter, dir: string, out: ExternalFile[]): Pro
 export async function scrivenerRoundTrip(opts: { createNew?: boolean; scrivx?: string } = {}): Promise<ScrivSyncPlan | null> {
   const a = st.scrivener.adapter;
   if (!a) return null;
+  if (store.project.id !== store.syncId) await store.switchProject(store.syncId); // Scrivener's folder belongs to the synced project
   try {
     const files: ExternalFile[] = [];
     for (const d of ['Draft', 'Notes']) {

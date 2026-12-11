@@ -9,6 +9,9 @@ import { editors, clearFaded, writtenText } from './editor/registry';
 import { SyncStatus } from './ui/SyncStatus';
 import { initSync } from './sync/controller';
 import { loadDriveSettings } from './ui/DriveDialog';
+import { kindIcon } from './model/kinds';
+
+const inBinder = () => !!document.activeElement?.closest('.binder');
 
 export default function App() {
   useStore('ui', 'tree');
@@ -16,8 +19,19 @@ export default function App() {
     loadDriveSettings();
     if (!store.ready) void store.load().then(() => initSync());
     const flush = () => void store.saveNow();
+    const keys = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'o') {
+        e.preventDefault();
+        openDialog({ kind: 'library' });
+      }
+    };
     addEventListener('beforeunload', flush);
-    return () => removeEventListener('beforeunload', flush);
+    addEventListener('keydown', keys);
+    return () => {
+      removeEventListener('beforeunload', flush);
+      removeEventListener('keydown', keys);
+    };
   }, []);
   if (!store.ready) return <div className="loading">Opening your project…</div>;
   const ui = store.ui;
@@ -33,13 +47,17 @@ export default function App() {
             <rect x="2" y="2" width="4.5" height="10" fill="currentColor" opacity=".5" />
           </svg>
         </button>
-        <span className="ttl">{store.project.name}</span>
-        <button className="ib" title="Undo (⌘Z)" aria-label="Undo" onMouseDown={e => e.preventDefault()} onClick={() => focused()?.commands.undo()}>
+        <button className="ib proj" onClick={() => openDialog({ kind: 'library' })} title="Projects and reading ledger (⇧⌘O)">
+          <span className="pic">{kindIcon(store.project.kind)}</span>
+          <span className="ttl">{store.project.name}</span>
+          <span className="car">▾</span>
+        </button>
+        <button className="ib" title="Undo (⌘Z)" aria-label="Undo" onMouseDown={e => e.preventDefault()} onClick={() => (inBinder() ? store.undoTree() : focused()?.commands.undo())}>
           <svg width="16" height="14" viewBox="0 0 16 14">
             <path d="M5 2 1.5 5.5 5 9M2 5.5h7.5a4 4 0 0 1 0 8H7" fill="none" stroke="currentColor" strokeWidth="1.6" />
           </svg>
         </button>
-        <button className="ib" title="Redo (⇧⌘Z)" aria-label="Redo" onMouseDown={e => e.preventDefault()} onClick={() => focused()?.commands.redo()}>
+        <button className="ib" title="Redo (⇧⌘Z)" aria-label="Redo" onMouseDown={e => e.preventDefault()} onClick={() => (inBinder() ? store.redoTree() : focused()?.commands.redo())}>
           <svg width="16" height="14" viewBox="0 0 16 14">
             <path d="M11 2l3.5 3.5L11 9M14 5.5H6.5a4 4 0 0 0 0 8H9" fill="none" stroke="currentColor" strokeWidth="1.6" />
           </svg>
@@ -111,6 +129,18 @@ export default function App() {
         </span>
         <span className="msg" aria-live="polite">
           {store.msg}
+          {store.msgAction && (
+            <button
+              className="msgact"
+              onClick={() => {
+                const a = store.msgAction;
+                store.msgAction = null;
+                a?.run();
+              }}
+            >
+              {store.msgAction.label}
+            </button>
+          )}
         </span>
       </div>
       <MenuHost />
