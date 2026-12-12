@@ -1,0 +1,41 @@
+name: Escritoire – web app (GitHub Pages)
+
+# Builds the web app and publishes it to the gh-pages branch, served at
+# https://sayujr.github.io/aera2/ (Chrome on a computer, and Android: ⋮ → Install app).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['studio/**', '.github/workflows/studio-web.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-web
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: npm ci
+      - run: npx vitest run
+      - run: npx tsc -b && npx vite build --base /aera2/
+      - run: cp dist/index.html dist/404.html
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: studio/dist
+          publish_branch: gh-pages
+          force_orphan: true
+          commit_message: 'Escritoire web app'

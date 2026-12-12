@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import guide from '../../docs/GUIDE.md?raw';
-import { closeDialog } from './dialogs';
+import { closeDialog, openDialog } from './dialogs';
 
 /** The guide (docs/GUIDE.md) as a help window with contents and search. */
 
@@ -118,6 +118,9 @@ export function HelpDialog({ topic }: { topic?: string }) {
     <div className="help">
       <nav className="helpnav" aria-label="Guide contents">
         <input type="search" placeholder="Search the guide" value={q} onChange={e => setQ(e.target.value)} aria-label="Search the guide" />
+        <button className="helpsetup" onClick={() => openDialog({ kind: 'welcome' })}>
+          ⚙ Setup
+        </button>
         {shown.map(s => (
           <button key={s.id} className={s.id === cur ? 'on' : ''} onClick={() => go(s.id)}>
             {s.title}

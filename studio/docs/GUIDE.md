@@ -14,10 +14,21 @@ Escritoire is one app in four places. They look and work the same; what differs 
 | --- | --- | --- |
 | **Mac app** | Everyday writing. Saves Scrivener files straight to a folder; works offline. | Ask Claude directly (it copies your text to claude.ai instead) |
 | **Chrome on a computer** | The same, on any computer, nothing to install | Remembering a folder across restarts without one click |
-| **Phone (Chrome on Android)** | Reading, small edits, dictating | Reaching a folder on your computer |
+| **Phone (Chrome on Android)** | Reading, small edits, dictating; sharing a passage from another app into Escritoire | Reaching a folder on your computer |
 | **claude.ai** | Asking Claude in one click; quick edits from anywhere you have Claude | Saving files in a browser tab (installed as a desktop app it can) |
 
-The Mac app is built automatically: download the newest .dmg from the repository's Releases page (aarch64 for Apple Silicon, x64 for Intel). The first time, right-click it in Applications and choose **Open**. The claude.ai version is linked from the **↗ claude.ai** button in the top bar.
+Where to find each: the Mac app's .dmg on the repository's Releases page (see the FAQ); Chrome and the phone at **https://sayujr.github.io/aera2/**; the claude.ai version from the **↗ claude.ai** button in the top bar.
+
+### Your first session
+
+A **Setup** window opens the first time you use each version (and again from **? → ⚙ Setup**). It takes you through these steps:
+
+1. **See write-over work.** The sample project opens with a source on the left and a faded copy on the right. Click in the right-hand pane and press `Tab` a few times, then `Tab` `Tab`, then type over a few words yourself.
+2. **Set up the library folder** (Mac app, Chrome, or the claude.ai desktop app): choose *Google Drive › My Drive › Escritoire Library*. Do the same in each version you use.
+3. **Start a project**: **+ New project**, pick a kind, give it a name. A review asks for the book's details.
+4. **Bring in your material**: paste or drag an old draft, notes or a quotation into the left pane; add PDFs with **+ PDF**; import your Goodreads books from **Projects → Reading ledger**.
+5. **Write**: ⌥-click a paragraph on the left to fade it into the right-hand pane, and take or type over it.
+6. **Get it out**: **Export** to Scrivener, Word or Markdown, or **Copy formatted**.
 
 ### Keeping them in step
 
@@ -309,6 +320,10 @@ The library folder, yes: each project is a single file. Live Scrivener projects,
 
 Projects → Reading ledger → Import from Goodreads, with the CSV from Goodreads' *Import and export* page. Tick the option to make each written review a project.
 
-### Where is the phone version?
+### Where is the phone version, and the Chrome version?
 
-It is the Chrome version, installed from Chrome's menu (*Add to Home screen*, *Install app*), once Escritoire has its web address. Until then, use claude.ai on the phone.
+Both are at **https://sayujr.github.io/aera2/**. On a computer, open it in Chrome; Chrome's address bar offers to install it as an app. On Android, open it in Chrome, then ⋮ → **Install app** (or *Add to Home screen*). Once installed, Escritoire appears in Android's **Share** menu: sharing a passage from a browser or reader puts it in Research in the open project.
+
+### Where do I get the Mac app?
+
+From the repository's Releases page: https://github.com/Sayujr/aera2/releases. Take the newest *Escritoire* release and download *Escritoire_…_aarch64.dmg* for an Apple Silicon Mac (M1 to M4) or *…_x64.dmg* for an Intel Mac. Open the .dmg, drag Escritoire to Applications, then the first time right-click it and choose **Open** (it isn't notarised by Apple yet, so a double-click is refused once).

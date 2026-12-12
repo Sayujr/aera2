@@ -12,7 +12,7 @@ One codebase runs as:
   every push that changes `studio/`. Download the .dmg from the repository's **Releases**
   page (`aarch64` = Apple Silicon, `x64` = Intel). It isn't notarised yet: the first time,
   right-click the app in Applications and choose **Open**.
-- **Phone (Android)**: open the hosted web app in Chrome, then ⋮ → **Install app** (once the web app has its address).
+- **Web and phone**: https://sayujr.github.io/aera2/, published by `.github/workflows/studio-web.yml` on every push. On Android, Chrome ⋮ → **Install app**; Escritoire then appears in the Share menu.
 - **claude.ai**: https://claude.ai/artifact/SuxJvHvF99RaLeah4Qaa5R, with Claude, dictation and storage built in. Rebuild it with `npm run build:claude` and publish `dist-claude/`.
 
 The versions share projects through a **shared library folder** (for example in Google Drive), or by hand with Copy project: see the guide.

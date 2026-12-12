@@ -7,6 +7,7 @@ import { LibraryDialog } from './LibraryDialog';
 import { MergeView } from './MergeView';
 import { ClaudeDialog } from './ClaudeDialog';
 import { HelpDialog } from './HelpDialog';
+import { Welcome } from './Welcome';
 
 export function DialogHost() {
   const d = useDialog();
@@ -22,7 +23,7 @@ export function DialogHost() {
       className="scrim"
       onMouseDown={e => e.target === e.currentTarget && closeDialog()}
     >
-      <div className={`dlg ${d.kind === 'library' || d.kind === 'claude' ? 'wide' : ''} ${d.kind === 'merge' || d.kind === 'help' ? 'full' : ''}`} role="dialog" aria-modal="true">
+      <div className={`dlg ${d.kind === 'library' || d.kind === 'claude' || d.kind === 'welcome' ? 'wide' : ''} ${d.kind === 'merge' || d.kind === 'help' ? 'full' : ''}`} role="dialog" aria-modal="true">
         {d.kind === 'export' && <ExportDialog nodeId={d.nodeId} />}
         {d.kind === 'drive' && <DriveDialog nodeId={d.nodeId} />}
         {d.kind === 'sync' && <SyncDialog />}
@@ -30,6 +31,7 @@ export function DialogHost() {
         {d.kind === 'merge' && <MergeView left={d.left} right={d.right} intoId={d.intoId} />}
         {d.kind === 'claude' && <ClaudeDialog nodeId={d.nodeId} start={d.start} />}
         {d.kind === 'help' && <HelpDialog topic={d.topic} />}
+        {d.kind === 'welcome' && <Welcome />}
       </div>
     </div>
   );

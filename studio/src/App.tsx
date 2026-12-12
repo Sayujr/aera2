@@ -16,8 +16,25 @@ import { onClaudeAi } from './ai/claude';
 import { ClaudeBar } from './ui/ClaudeBar';
 import { LibraryChip } from './ui/LibraryFolder';
 import { initLibrary } from './sync/libraryController';
+import { WELCOMED_KEY } from './ui/Welcome';
+import { get as kvGet } from './store/kv';
+
+/** Text shared to Escritoire from another app on the phone (Android share sheet). */
+function takeShared() {
+  const q = new URLSearchParams(location.search);
+  const title = q.get('share_title') ?? '';
+  const text = q.get('share_text') ?? '';
+  const url = q.get('share_url') ?? '';
+  if (!title && !text && !url) return;
+  history.replaceState(null, '', location.pathname);
+  const research = store.project.root.find(n => n.special === 'research');
+  const lines = [text, url && !text.includes(url) ? url : ''].filter(Boolean).flatMap(t => t.split(/\n+/));
+  const n = store.addNode('doc', research?.id, { title: title || 'Shared ' + new Date().toLocaleDateString(), paras: lines.map(l => plainPara(l)), inside: true });
+  store.openIn(store.ui.focusKey, n.id);
+  store.say(`Added “${n.title}” to Research`);
+}
 import { setVocabulary } from './editor/typos';
-import { paraText, walk } from './model/util';
+import { paraText, plainPara, walk } from './model/util';
 
 const inBinder = () => !!document.activeElement?.closest('.binder');
 
@@ -25,7 +42,13 @@ export default function App() {
   useStore('ui', 'tree');
   useEffect(() => {
     loadDriveSettings();
-    if (!store.ready) void store.load().then(() => (initSync(), void initLibrary()));
+    if (!store.ready)
+      void store.load().then(async () => {
+        initSync();
+        void initLibrary();
+        takeShared();
+        if (!store.loadFailed && !(await kvGet(WELCOMED_KEY))) openDialog({ kind: 'welcome' });
+      });
     const flush = () => void store.saveNow();
     const keys = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
