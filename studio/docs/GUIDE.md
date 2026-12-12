@@ -324,6 +324,14 @@ Projects → Reading ledger → Import from Goodreads, with the CSV from Goodrea
 
 Both are at **https://sayujr.github.io/aera2/**. On a computer, open it in Chrome; Chrome's address bar offers to install it as an app. On Android, open it in Chrome, then ⋮ → **Install app** (or *Add to Home screen*). Once installed, Escritoire appears in Android's **Share** menu: sharing a passage from a browser or reader puts it in Research in the open project.
 
+### Do I have to reinstall to get fixes?
+
+No. Every version updates itself:
+
+- **Mac app**: it checks for a new version when it starts and every few hours, downloads it in the background, and shows **↻ Restart to update** in the top bar. Click it when convenient; your writing is saved first.
+- **Chrome and the phone**: each time you open Escritoire you get the newest version. If a window has been open a long time, **↻ Update ready: reload** appears.
+- **claude.ai**: always the newest version, including when installed as a desktop app.
+
 ### Where do I get the Mac app?
 
 From the repository's Releases page: https://github.com/Sayujr/aera2/releases. Take the newest *Escritoire* release and download *Escritoire_…_aarch64.dmg* for an Apple Silicon Mac (M1 to M4) or *…_x64.dmg* for an Intel Mac. Open the .dmg, drag Escritoire to Applications, then the first time right-click it and choose **Open** (it isn't notarised by Apple yet, so a double-click is refused once).

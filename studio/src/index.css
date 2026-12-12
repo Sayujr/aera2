@@ -306,3 +306,4 @@ a.ib{text-decoration:none;color:inherit}
 .welcome .acts { display: flex; gap: 8px; }
 .welcome .grow { flex: 1; }
 .helpsetup { font-weight: 600; margin-bottom: 6px; }
+.updbtn { color: #fff; background: var(--acc); border-radius: 6px; font-weight: 600; }

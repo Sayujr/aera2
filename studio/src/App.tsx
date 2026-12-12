@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { store, useStore } from './store/store';
 import { Binder } from './ui/Binder';
 import { Pane } from './ui/Pane';
@@ -17,7 +17,18 @@ import { ClaudeBar } from './ui/ClaudeBar';
 import { LibraryChip } from './ui/LibraryFolder';
 import { initLibrary } from './sync/libraryController';
 import { WELCOMED_KEY } from './ui/Welcome';
+import { initUpdates, ready as updateReady, subscribeUpdate } from './update';
 import { get as kvGet } from './store/kv';
+
+function UpdateButton() {
+  const u = useSyncExternalStore(subscribeUpdate, () => updateReady);
+  if (!u) return null;
+  return (
+    <button className="ib updbtn" title={u.title} onClick={() => void u.run()}>
+      ↻ {u.label}
+    </button>
+  );
+}
 
 /** Text shared to Escritoire from another app on the phone (Android share sheet). */
 function takeShared() {
@@ -47,6 +58,7 @@ export default function App() {
         initSync();
         void initLibrary();
         takeShared();
+        initUpdates();
         if (!store.loadFailed && !(await kvGet(WELCOMED_KEY))) openDialog({ kind: 'welcome' });
       });
     const flush = () => void store.saveNow();
@@ -127,6 +139,7 @@ export default function App() {
           Swap panes
         </button>
         <span className="grow" />
+        <UpdateButton />
         <LibraryChip />
         <DictateButton />
         <button className="ib" onClick={() => openDialog({ kind: 'claude' })} title="Send the document or selection to Claude and bring the answer back (⇧⌘T: fix typos)">

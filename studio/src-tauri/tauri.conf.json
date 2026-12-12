@@ -43,6 +43,15 @@
     "shortDescription": "Write-over editor for reviews and essays",
     "macOS": {
       "minimumSystemVersion": "11.0"
+    },
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdEQzlDMTNGRDFBOTdBQzIKUldUQ2VxblJQOEhKZlJjRFpLQ21uVjlJYnpxL1BpZTh5RzhYYUFhaE8vZ1NLS0lVeFhLbXNQeWsK",
+      "endpoints": [
+        "https://github.com/Sayujr/aera2/releases/latest/download/latest.json"
+      ]
     }
   }
 }
