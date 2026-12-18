@@ -16,9 +16,10 @@ export function parasToDoc(paras: Para[]): JSONContent {
           if (r.b) marks.push({ type: 'bold' });
           if (r.i) marks.push({ type: 'italic' });
           if (r.k) marks.push({ type: 'kept', attrs: { src: r.k } });
+          if (r.v) marks.push({ type: 'spoken' });
           return marks.length ? { type: 'text', text: r.text, marks } : { type: 'text', text: r.text };
         });
-      const alts = p.alts?.length ? { galts: p.alts, gi: p.ai ?? 0 } : {};
+      const alts = { ...(p.alts?.length ? { galts: p.alts, gi: p.ai ?? 0 } : {}), ...(p.memos?.length ? { memos: p.memos } : {}) };
       const node: JSONContent =
         p.level > 0
           ? { type: 'heading', attrs: { level: p.level, ghost: p.ghost || '', ...alts } }
@@ -39,6 +40,7 @@ export function blockToPara(b: PMNode): Para {
       if (child.marks.some(m => m.type.name === 'bold')) r.b = true;
       const k = child.marks.find(m => m.type.name === 'kept');
       if (k?.attrs.src) r.k = String(k.attrs.src);
+      if (child.marks.some(m => m.type.name === 'spoken')) r.v = 1;
       runs.push(r);
     } else if (child.type.name === 'hardBreak') {
       runs.push({ text: ' ' });
@@ -51,6 +53,8 @@ export function blockToPara(b: PMNode): Para {
     para.alts = alts;
     para.ai = Number(b.attrs.gi) || 0;
   }
+  const memos = b.attrs.memos as Para['memos'] | null;
+  if (memos?.length) para.memos = memos;
   return para;
 }
 

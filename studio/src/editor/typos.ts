@@ -157,3 +157,6 @@ export function fixWord(word: string): string | null {
   if (second && best[1] < second[1] * 2) return null; // not sure enough
   return matchCase(core, best[0]);
 }
+
+/** An everyday English word (from the built-in list), as opposed to a name or a term. */
+export const isCommonWord = (word: string): boolean => !!dict?.has(word.toLowerCase());

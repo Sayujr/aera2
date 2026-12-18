@@ -9,6 +9,8 @@ export interface Run {
   b?: boolean; // bold
   /** Where the words came from when they were kept from faded text (a binder id, or "claude"); absent for new writing. Never exported. */
   k?: string;
+  /** Spoken rather than typed (dictated in Escritoire). Never exported. */
+  v?: 1;
 }
 
 /** Paragraph style. 0 = body, 1-3 = heading levels. */
@@ -23,6 +25,24 @@ export interface Para {
   alts?: Alt[];
   /** Which of `alts` the faded text is from. */
   ai?: number;
+  /** Memos pinned to this paragraph: spoken notes, Claude's questions and flags. Never exported. */
+  memos?: Memo[];
+}
+
+/** A note pinned to a paragraph, shown as a card under it. */
+export interface Memo {
+  id: string;
+  text: string;
+  by: 'me' | 'claude';
+  /** note: your own memo · q: a question to answer · flag: a revision pass mark · outline: a reverse-outline line · rewrite: text that replaced a selection all at once */
+  kind: 'note' | 'q' | 'flag' | 'outline' | 'rewrite';
+  /** The words it is about (highlighted in the paragraph). */
+  quote?: string;
+  /** For a rewrite: the new text, used only if you choose to. */
+  alt?: string;
+  /** Pass name for flags, e.g. "Clarity". */
+  pass?: string;
+  t: string;
 }
 
 /** One version of a paragraph that can sit under the page. `src` is a binder id or "claude". */
@@ -80,6 +100,8 @@ export interface BinderNode {
   modified: string; // ISO 8601
   children: BinderNode[];
   file?: FileRef;
+  /** Target length in words, shown as a bar in the binder. */
+  target?: number;
 }
 
 export type ProjectKind = 'general' | 'review' | 'paper' | 'dissertation' | 'three-paper' | 'chapter' | 'book' | 'children';
@@ -101,6 +123,67 @@ export interface Project {
   labels: Label[];
   root: BinderNode[]; // normally [Draft-ish folder(s)..., Research, Trash]
   modified: string;
+  targets?: Targets;
+  /** Writing done, day by day (local dates, YYYY-MM-DD). */
+  stats?: { days: Record<string, DayStat> };
+  /** The next session, as planned at the end of the last one. */
+  plan?: SessionPlan;
+}
+
+/** Word counts by where the words came from: [typed, spoken, from your talk or notes, from Claude, from your other drafts]. */
+export type Counts = [number, number, number, number, number];
+
+export interface DayStat {
+  /** Per document: counts when the day's first edit began, and now. */
+  docs: Record<string, { b: Counts; c: Counts }>;
+  /** Words cut or replaced. */
+  rev: number;
+  /** Minutes with writing in them. */
+  min: number;
+  /** Writing sessions (a gap of 30 minutes starts a new one). */
+  sess: number;
+  /** Minute stamp (ms / 60000) of the last edit. */
+  last?: number;
+  /** One line each from the end of a session: what moved. */
+  moved?: string[];
+  /** Share of your own words in the draft at the end of the day, 0–1. */
+  share?: number;
+  /** Words in the draft (counted toward the target) at the end of the day. */
+  total?: number;
+}
+
+export interface Targets {
+  /** 'deadline': a total by a date · 'steady': a fixed amount per day or week. */
+  mode: 'deadline' | 'steady';
+  /** Total to reach (deadline mode), in words. */
+  total: number;
+  /** Words per day or per week (steady mode). */
+  amount: number;
+  unit: 'words' | 'pages';
+  /** Words per page when unit is pages. */
+  wpp: number;
+  /** YYYY-MM-DD */
+  deadline: string;
+  /** Writing days, 0 = Sunday … 6 = Saturday. */
+  days: number[];
+  /** Days off, YYYY-MM-DD. */
+  off: string[];
+  per: 'day' | 'week';
+  /** Count only your own words, or everything in the draft. */
+  count: 'own' | 'all';
+  /** When the target was set, and the draft's size then. */
+  since: string;
+  sinceWords: number;
+}
+
+export interface SessionPlan {
+  /** When the next session is meant to start (local date-time, YYYY-MM-DDTHH:mm), or ''. */
+  when: string;
+  what: string;
+  docId: string;
+  /** A half-sentence left as tomorrow's faded start. */
+  start: string;
+  made: string;
 }
 
 /** What the library lists for each project without loading it. */
@@ -112,6 +195,8 @@ export interface ProjectMeta {
   created: string;
   book?: { title: string; author: string };
   words?: number;
+  /** Own words written per day, for charts across all projects (last 120 days). */
+  daily?: Record<string, number>;
 }
 
 export type ReadStatus = 'want' | 'reading' | 'read' | 'abandoned';

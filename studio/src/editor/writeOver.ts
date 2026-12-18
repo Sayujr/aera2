@@ -40,6 +40,18 @@ export const GhostAttr = Extension.create({
             },
             renderHTML: attrs => (attrs.galts ? { 'data-alts': JSON.stringify(attrs.galts) } : {}),
           },
+          memos: {
+            default: null,
+            keepOnSplit: false,
+            parseHTML: el => {
+              try {
+                return JSON.parse(el.getAttribute('data-memos') || 'null');
+              } catch {
+                return null;
+              }
+            },
+            renderHTML: attrs => (attrs.memos ? { 'data-memos': JSON.stringify(attrs.memos) } : {}),
+          },
           gi: {
             default: 0,
             keepOnSplit: false,
@@ -55,6 +67,7 @@ export const GhostAttr = Extension.create({
 /** A stable colour per source, for tinting kept words. */
 export const srcHue = (src: string): number => {
   if (src === 'claude') return 28;
+  if (src === 'talk' || src === 'start') return 210;
   let h = 0;
   for (const c of src) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (h * 7) % 360;
@@ -81,6 +94,18 @@ export const Kept = Mark.create({
   },
   renderHTML({ HTMLAttributes }) {
     return ['span', HTMLAttributes, 0];
+  },
+});
+
+/** Words spoken in Escritoire rather than typed. Typing next to them is typing (`inclusive: false`). */
+export const Spoken = Mark.create({
+  name: 'spoken',
+  inclusive: false,
+  parseHTML() {
+    return [{ tag: 'span[data-v]' }];
+  },
+  renderHTML() {
+    return ['span', { 'data-v': '1' }, 0];
   },
 });
 
@@ -172,7 +197,7 @@ function buildDecorations(doc: PMNode): DecorationSet {
   return DecorationSet.create(doc, decos);
 }
 
-function acceptTab(editor: Editor, kind: AcceptKind): boolean {
+export function acceptTab(editor: Editor, kind: AcceptKind): boolean {
   const { state, view } = editor;
   const b = currentBlock(state);
   if (!b) return false;
@@ -217,7 +242,7 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
           if (!blk.isTextblock) return null;
           const pos = $from.before();
           const level = match[1].length;
-          state.tr.delete(range.from, range.to).setNodeMarkup(pos, state.schema.nodes.heading, { level, ghost: ghostOf(blk), galts: blk.attrs.galts, gi: blk.attrs.gi });
+          state.tr.delete(range.from, range.to).setNodeMarkup(pos, state.schema.nodes.heading, { level, ghost: ghostOf(blk), galts: blk.attrs.galts, gi: blk.attrs.gi, memos: blk.attrs.memos });
         },
       }),
     ];
@@ -416,7 +441,7 @@ export function setLevel(editor: Editor, level: number): boolean {
   state.doc.nodesBetween(from, to, (n, pos) => {
     if (!n.isTextblock) return true;
     const type = level > 0 ? state.schema.nodes.heading : state.schema.nodes.paragraph;
-    const keep = { ghost: ghostOf(n), galts: n.attrs.galts, gi: n.attrs.gi };
+    const keep = { ghost: ghostOf(n), galts: n.attrs.galts, gi: n.attrs.gi, memos: n.attrs.memos };
     tr.setNodeMarkup(pos, type, level > 0 ? { level, ...keep } : keep);
     return false;
   });

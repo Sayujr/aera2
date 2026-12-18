@@ -25,8 +25,9 @@ export function normalizeRuns(runs: Run[], keepSource = false): Run[] {
     if (!r.text) continue;
     const last = out[out.length - 1];
     const k = keepSource ? (r.k ?? '') : '';
-    if (last && !!last.i === !!r.i && !!last.b === !!r.b && (last.k ?? '') === k) last.text += r.text;
-    else out.push({ text: r.text, ...(r.i ? { i: true } : {}), ...(r.b ? { b: true } : {}), ...(k ? { k } : {}) });
+    const v = keepSource && r.v ? 1 : 0;
+    if (last && !!last.i === !!r.i && !!last.b === !!r.b && (last.k ?? '') === k && (last.v ?? 0) === v) last.text += r.text;
+    else out.push({ text: r.text, ...(r.i ? { i: true } : {}), ...(r.b ? { b: true } : {}), ...(k ? { k } : {}), ...(v ? { v: 1 as const } : {}) });
   }
   return out;
 }

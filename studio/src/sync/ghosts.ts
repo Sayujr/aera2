@@ -68,7 +68,10 @@ export function mergeGhosts(oldParas: Para[], incoming: Para[]): Para[] {
     const oGap = old.slice(oi, oEnd), nGap = next.slice(ni, nEnd);
     const k = Math.min(oGap.length, nGap.length);
     for (let x = 0; x < nGap.length; x++) {
-      if (x < k) nGap[x].ghost = oGap[x].p.ghost;
+      if (x < k) {
+        nGap[x].ghost = oGap[x].p.ghost;
+        if (oGap[x].p.memos) nGap[x].memos = oGap[x].p.memos;
+      }
       out.push(nGap[x]);
       if (x < k) out.push(...oGap[x].trailing);
     }
@@ -80,6 +83,7 @@ export function mergeGhosts(oldParas: Para[], incoming: Para[]): Para[] {
   for (const [a, b] of pairs) {
     flushGap(a, b);
     next[b].ghost = old[a].p.ghost;
+    if (old[a].p.memos) next[b].memos = old[a].p.memos;
     out.push(next[b], ...old[a].trailing);
     oi = a + 1;
     ni = b + 1;

@@ -1,59 +1,53 @@
-import { useEffect, useRef, useState } from 'react';
-import { canDictate, dictationTip, prepareDictation, startDictation, type Dictation } from '../ai/voice';
-import { editors } from '../editor/registry';
-import { store } from '../store/store';
+import { useEffect, useSyncExternalStore } from 'react';
+import { prepareDictation } from '../ai/voice';
+import { startVoice, stopVoice, subscribeVoice, voiceState, type VoiceMode } from '../ai/voiceControl';
+import { store, useStore } from '../store/store';
+import { openMenu } from './Menu';
+import { openDialog } from './dialogs';
 
-/** 🎤: speak into the pane being written in. Each settled phrase goes in at the caret. */
+const NAMES: Record<VoiceMode, string> = { dictate: 'Dictating', talk: 'Talking it through', listen: 'Listen and answer' };
+
+/** 🎤 and its menu: dictate with spoken commands, talk it through first, or listen and answer. */
 export function DictateButton() {
-  const [on, setOn] = useState(false);
-  const [partial, setPartial] = useState('');
-  const d = useRef<Dictation | null>(null);
+  useStore('ui');
+  const v = useSyncExternalStore(subscribeVoice, voiceState);
   useEffect(() => prepareDictation(), []);
+  const ui = store.ui;
 
-  function insert(text: string) {
-    const ed = editors.get(store.ui.focusKey) ?? editors.get(store.ui.writeKey);
-    if (!ed || !text.trim()) return;
-    const { state } = ed;
-    const before = state.doc.textBetween(Math.max(0, state.selection.from - 1), state.selection.from);
-    const t = (before && !/\s/.test(before) ? ' ' : '') + text.trim() + ' ';
-    ed.chain().focus().insertContent(t).run();
-  }
-
-  function click() {
-    if (on) {
-      void d.current?.stop();
-      return;
-    }
-    if (!canDictate()) {
-      store.say(dictationTip());
-      return;
-    }
-    const s = startDictation({
-      onPartial: setPartial,
-      onFinal: t => {
-        setPartial('');
-        insert(t);
-      },
-      onEnd: reason => {
-        setOn(false);
-        setPartial('');
-        d.current = null;
-        if (reason === 'not_granted' || reason === 'not-allowed') store.say('The microphone wasn’t allowed. ' + dictationTip());
-      },
-    });
-    if (s) {
-      d.current = s;
-      setOn(true);
-      store.say('Listening. Speak; your words go in at the caret. Click 🎤 again to stop');
-    }
+  function menu(e: React.MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    openMenu(r.left, r.bottom + 4, [
+      { label: '🎤 Dictate (with spoken commands)', run: () => startVoice('dictate') },
+      { label: 'Talk it through first: your talk becomes faded text', run: () => startVoice('talk') },
+      { label: 'Listen and answer: hear each faded sentence, reply', run: () => startVoice('listen') },
+      '-',
+      { label: `${ui.voiceCommands !== false ? '✓ ' : ''}Spoken commands (“take”, “note: …”)`, run: () => store.setUI({ voiceCommands: ui.voiceCommands === false }) },
+      { label: `${ui.holdRewrites !== false ? '✓ ' : ''}Hold rewrites of a selection as a card`, run: () => store.setUI({ holdRewrites: ui.holdRewrites === false }) },
+      '-',
+      { label: 'Names for your dictation dictionary…', run: () => openDialog({ kind: 'names' }) },
+      { label: 'How voice works', run: () => openDialog({ kind: 'help', topic: 'voice' }) },
+    ]);
   }
 
   return (
-    <>
-      <button className={`ib ${on ? 'on rec' : ''}`} onMouseDown={e => e.preventDefault()} onClick={click} title={on ? 'Stop dictating' : 'Dictate: speak instead of typing'} aria-label="Dictate">
+    <span className="voice">
+      <button
+        className={`ib ${v.on ? 'on rec' : ''}`}
+        onMouseDown={e => e.preventDefault()}
+        onClick={() => (v.on ? void stopVoice() : startVoice('dictate'))}
+        title={v.on ? `Stop (${NAMES[v.on].toLowerCase()})` : 'Dictate: speak instead of typing. Say “take” to accept faded text, “note: …” for a memo'}
+        aria-label="Dictate"
+      >
         🎤
       </button>
-      {on && partial && <span className="partial">{partial}</span>}
-    </>
+      <button className="ib car" onMouseDown={e => e.preventDefault()} onClick={menu} title="Voice: talk it through, listen and answer, commands" aria-label="Voice options">
+        ▾
+      </button>
+      {v.on && (
+        <span className="partial" aria-live="polite">
+          <b>{NAMES[v.on]}</b> {v.partial || (v.on === 'listen' && v.heard ? `“${v.heard}”` : '')}
+        </span>
+      )}
+    </span>
   );
 }

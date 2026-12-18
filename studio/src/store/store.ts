@@ -4,6 +4,7 @@ import type { BinderNode, BookInfo, NodeKind, Para, Project, ProjectKind, Projec
 import { cloneFresh, findNode, makeNode, nowIso, paraText, plainPara, walk, wordCount } from '../model/util';
 import { sampleOpenIds, sampleProject } from '../model/sample';
 import { newProject } from '../model/kinds';
+import { stamp } from '../progress/progress';
 
 export type Zoom = number | 'fit';
 export interface PaneState {
@@ -23,6 +24,10 @@ export interface UIState {
   tint?: boolean;
   /** Fix typos as you type (on unless turned off). */
   typos?: boolean;
+  /** Hold text that replaces a selection all at once as a card (on unless turned off). */
+  holdRewrites?: boolean;
+  /** Spoken commands while dictating (on unless turned off). */
+  voiceCommands?: boolean;
 }
 
 /** Change channels, so a keystroke doesn't re-render the binder. */
@@ -56,6 +61,7 @@ export function metaOf(p: Project, created?: string): ProjectMeta {
     created: created ?? p.modified,
     ...(p.book ? { book: { title: p.book.title, author: p.book.author } } : {}),
     words: projectWords(p),
+    daily: stamp(p),
   };
 }
 
@@ -379,6 +385,12 @@ class Store {
     for (const pn of this.ui.panes) if (!this.node(pn.id)) pn.id = this.firstOpenIds().left;
     if (!this.node(this.ui.selId)) this.ui.selId = this.ui.panes[0].id;
     this.emit('tree', 'ui', 'text');
+  }
+
+  /** Change project-level settings (targets, plan) and save. */
+  patchProject(patch: Partial<Project>): void {
+    Object.assign(this.project, patch);
+    this.emit('text', 'lib');
   }
 
   /* ---------- queries ---------- */

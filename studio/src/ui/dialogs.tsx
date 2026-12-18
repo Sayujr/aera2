@@ -9,7 +9,14 @@ export type DialogReq =
   | { kind: 'help'; topic?: string }
   | { kind: 'welcome' }
   | { kind: 'merge'; left?: MergeSide; right?: MergeSide; intoId?: string }
-  | { kind: 'claude'; nodeId?: string; start?: 'typos' | 'tighten' | 'unclear' | 'custom' };
+  | { kind: 'claude'; nodeId?: string; start?: 'typos' | 'tighten' | 'unclear' | 'tidy' | 'custom' }
+  | { kind: 'progress' }
+  | { kind: 'targets' }
+  | { kind: 'doctarget'; nodeId: string }
+  | { kind: 'session' }
+  | { kind: 'today' }
+  | { kind: 'names' }
+  | { kind: 'helpers'; tab?: 'style' | 'interview' | 'passes' | 'sources' };
 
 let current: DialogReq | null = null;
 const subs = new Set<() => void>();

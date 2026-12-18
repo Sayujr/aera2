@@ -9,7 +9,7 @@ import { sendToWriter } from '../editor/registry';
 import { CLEAN_STEPS, cleanText } from './clean';
 
 let pdfjsP: Promise<typeof import('pdfjs-dist')> | null = null;
-function pdfjs() {
+export function pdfjs() {
   pdfjsP ??= Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]).then(([m, w]) => {
     m.GlobalWorkerOptions.workerSrc = w.default;
     return m;

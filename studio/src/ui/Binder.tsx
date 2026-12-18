@@ -1,7 +1,7 @@
 import { ask } from './ask';
 import { useEffect, useRef, useState } from 'react';
 import type { BinderNode } from '../model/types';
-import { walk } from '../model/util';
+import { paraText, walk, wordCount } from '../model/util';
 import { labelColor, store, useStore } from '../store/store';
 import { BINDER_MIME, CARD_MIME } from '../editor/registry';
 import { markdownToParas } from '../export/markdown';
@@ -110,6 +110,7 @@ export function Binder() {
       items.push({ label: 'Duplicate', run: () => store.duplicate(n.id) });
     }
     items.push({ label: n.pinned ? 'Unpin' : 'Pin to top', run: () => store.update(n.id, { pinned: !n.pinned }) });
+    if (n.kind === 'doc' && !n.file) items.push({ label: n.target ? `Target length (${n.target.toLocaleString()} words)…` : 'Target length…', run: () => openDialog({ kind: 'doctarget', nodeId: n.id }) });
     items.push('-');
     items.push({ label: 'Label: none', run: () => store.update(n.id, { labelId: -1 }) });
     for (const l of p.labels) items.push({ label: `Label: ${l.name}`, swatch: l.color, run: () => store.update(n.id, { labelId: l.id }) });
@@ -190,6 +191,7 @@ export function Binder() {
             <span className="nm">
               {n.title}
               {n.labelId >= 0 && labelColor(n.labelId) && <i className="lb" style={{ background: labelColor(n.labelId) }} />}
+              {n.target ? <TargetBar node={n} /> : null}
             </span>
           )}
           <span className="tools">
@@ -281,5 +283,17 @@ function RenameBox({ value, done }: { value: string; done: (v: string | null) =>
       }}
       onBlur={e => finish(e.currentTarget.value)}
     />
+  );
+}
+
+/** A thin bar under a document with a target length. */
+function TargetBar({ node }: { node: BinderNode }) {
+  useStore('text');
+  const w = node.paras.reduce((a, p) => a + wordCount(paraText(p)), 0);
+  const f = Math.min(1, w / (node.target || 1));
+  return (
+    <span className={`tbar ${f >= 1 ? 'done' : ''}`} title={`${w.toLocaleString()} of ${node.target!.toLocaleString()} words`} aria-hidden>
+      <i style={{ width: `${f * 100}%` }} />
+    </span>
   );
 }

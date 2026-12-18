@@ -8,6 +8,9 @@ import { MergeView } from './MergeView';
 import { ClaudeDialog } from './ClaudeDialog';
 import { HelpDialog } from './HelpDialog';
 import { Welcome } from './Welcome';
+import { DocTargetDialog, ProgressDialog, SessionDialog, TargetsDialog, TodayDialog } from './Progress';
+import { NamesDialog } from './NamesDialog';
+import { WriteWithClaude } from './WriteWithClaude';
 
 export function DialogHost() {
   const d = useDialog();
@@ -23,7 +26,7 @@ export function DialogHost() {
       className="scrim"
       onMouseDown={e => e.target === e.currentTarget && closeDialog()}
     >
-      <div className={`dlg ${d.kind === 'library' || d.kind === 'claude' || d.kind === 'welcome' ? 'wide' : ''} ${d.kind === 'merge' || d.kind === 'help' ? 'full' : ''}`} role="dialog" aria-modal="true">
+      <div className={`dlg ${['library', 'claude', 'welcome', 'helpers', 'names'].includes(d.kind) ? 'wide' : ''} ${d.kind === 'merge' || d.kind === 'help' || d.kind === 'progress' ? 'full' : ''}`} role="dialog" aria-modal="true">
         {d.kind === 'export' && <ExportDialog nodeId={d.nodeId} />}
         {d.kind === 'drive' && <DriveDialog nodeId={d.nodeId} />}
         {d.kind === 'sync' && <SyncDialog />}
@@ -32,6 +35,13 @@ export function DialogHost() {
         {d.kind === 'claude' && <ClaudeDialog nodeId={d.nodeId} start={d.start} />}
         {d.kind === 'help' && <HelpDialog topic={d.topic} />}
         {d.kind === 'welcome' && <Welcome />}
+        {d.kind === 'progress' && <ProgressDialog />}
+        {d.kind === 'targets' && <TargetsDialog />}
+        {d.kind === 'doctarget' && <DocTargetDialog nodeId={d.nodeId} />}
+        {d.kind === 'session' && <SessionDialog />}
+        {d.kind === 'today' && <TodayDialog />}
+        {d.kind === 'names' && <NamesDialog />}
+        {d.kind === 'helpers' && <WriteWithClaude tab={d.tab} />}
       </div>
     </div>
   );

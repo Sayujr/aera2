@@ -7,7 +7,10 @@ import type { EditorView } from '@tiptap/pm/view';
 import { store, useStore } from '../store/store';
 import { docToParas, parasToDoc } from './convert';
 import { TypoFix } from './typoFix';
-import { GhostAttr, Kept, WriteOver, blockAt, blockIndexAt } from './writeOver';
+import { GhostAttr, Kept, Spoken, WriteOver, blockAt, blockIndexAt } from './writeOver';
+import { Memos } from './memos';
+import { record, removedWords } from '../progress/progress';
+import { ReplaceStep } from '@tiptap/pm/transform';
 import { BINDER_MIME, dragState, editors, fadeInto, fullText, piecesFromSelection, piecesFromSlice, rivalsFor, sendToWriter } from './registry';
 
 /** Saved editor states per pane and document, so each document keeps its own undo history. */
@@ -55,6 +58,8 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
       }),
       GhostAttr,
       Kept,
+      Spoken,
+      Memos.configure({ say: m => store.say(m), holdRewrites: () => store.ui.holdRewrites !== false }),
       WriteOver.configure({ say: m => store.say(m) }),
       TypoFix.configure({ enabled: () => store.ui.typos !== false, say: m => store.say(m) }),
     ],
@@ -107,7 +112,19 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
     },
     onUpdate: ({ editor: ed, transaction }) => {
       if (!transaction.docChanged) return;
-      store.setParas(idRef.current, docToParas(ed.state.doc), paneKey);
+      const before = store.node(idRef.current)?.paras ?? [];
+      const after = docToParas(ed.state.doc);
+      if (!transaction.getMeta('history$')) {
+        const cut: string[] = [];
+        transaction.steps.forEach((st, i) => {
+          if (st instanceof ReplaceStep) {
+            const { from, to } = st as unknown as { from: number; to: number };
+            if (to > from) cut.push(transaction.docs[i].textBetween(from, to, ' '));
+          }
+        });
+        record(store.project, idRef.current, before, after, removedWords(cut));
+      }
+      store.setParas(idRef.current, after, paneKey);
       loaded.current = { id: idRef.current, rev: store.rev.get(idRef.current)?.n ?? 0 };
     },
     onSelectionUpdate: ({ editor: ed }) => updateChip(ed),

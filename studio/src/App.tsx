@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { store, useStore } from './store/store';
 import { Binder } from './ui/Binder';
 import { Pane } from './ui/Pane';
-import { MenuHost } from './ui/Menu';
+import { MenuHost, openMenu } from './ui/Menu';
 import { DialogHost } from './ui/DialogHost';
 import { openDialog } from './ui/dialogs';
 import { editors, clearFaded, writtenText } from './editor/registry';
@@ -19,6 +19,8 @@ import { initLibrary } from './sync/libraryController';
 import { WELCOMED_KEY } from './ui/Welcome';
 import { initUpdates, ready as updateReady, subscribeUpdate } from './update';
 import { get as kvGet } from './store/kv';
+import { TodayRing, maybeShowToday } from './ui/Progress';
+import { loadStyle } from './ai/style';
 
 function UpdateButton() {
   const u = useSyncExternalStore(subscribeUpdate, () => updateReady);
@@ -59,7 +61,9 @@ export default function App() {
         void initLibrary();
         takeShared();
         initUpdates();
+        void loadStyle();
         if (!store.loadFailed && !(await kvGet(WELCOMED_KEY))) openDialog({ kind: 'welcome' });
+        else if (!store.loadFailed) void maybeShowToday();
       });
     const flush = () => void store.saveNow();
     const keys = (e: KeyboardEvent) => {
@@ -139,11 +143,27 @@ export default function App() {
           Swap panes
         </button>
         <span className="grow" />
+        <TodayRing />
         <UpdateButton />
         <LibraryChip />
         <DictateButton />
-        <button className="ib" onClick={() => openDialog({ kind: 'claude' })} title="Send the document or selection to Claude and bring the answer back (⇧⌘T: fix typos)">
-          ✦ Claude
+        <button
+          className="ib"
+          onMouseDown={e => e.preventDefault()}
+          onClick={e => {
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            openMenu(r.left, r.bottom + 4, [
+              { label: 'Revise or check: typos, tighten, tidy what I said… (⇧⌘T)', run: () => openDialog({ kind: 'claude' }) },
+              '-',
+              { label: 'Interview me: questions under my paragraphs', run: () => openDialog({ kind: 'helpers', tab: 'interview' }) },
+              { label: 'Revision passes: clarity, claims, habits, outline', run: () => openDialog({ kind: 'helpers', tab: 'passes' }) },
+              { label: 'A paragraph from my sources, faded', run: () => openDialog({ kind: 'helpers', tab: 'sources' }) },
+              { label: 'My style note…', run: () => openDialog({ kind: 'helpers', tab: 'style' }) },
+            ]);
+          }}
+          title="Claude: revise or check, interview me, revision passes, suggestions from sources, style note"
+        >
+          ✦ Claude ▾
         </button>
         <button className="ib" onClick={() => openDialog({ kind: 'merge' })} title="Merge two versions paragraph by paragraph">
           Merge…
@@ -220,7 +240,7 @@ export default function App() {
           <kbd>Tab</kbd> word · <kbd>Tab</kbd>
           <kbd>Tab</kbd> sentence · <kbd>Tab</kbd>
           <kbd>Tab</kbd>
-          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading · <kbd>F1</kbd> guide
+          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading · <kbd>F1</kbd> guide · say “take” or “note: …” while dictating
         </span>
         <span className="msg" aria-live="polite">
           {store.msg}

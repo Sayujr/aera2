@@ -72,7 +72,7 @@ When the same paragraph exists in more than one document (two drafts, or your dr
 
 ### What I kept
 
-The meter in the writing pane's footer shows how much of the page came from faded text you took and how much is new. **Tint** colours the words you took by the document they came from. It is there to show you how far you have made a text your own.
+The meter in the writing pane's footer shows how much of the page is **yours** (typed, spoken, or taken from your own talk or your own start), how much you took from **Claude**, and how much from **other drafts**. Spoken words show as a lighter part of the bar. **Tint** colours the words you took by where they came from, and underlines spoken words with dots. It is there to show you how far you have made a text your own.
 
 ### Clear faded and Copy draft
 
@@ -127,17 +127,47 @@ Add a PDF with **+ PDF** in the binder, or drop it on the binder. It opens in a 
 
 With **Typos** on, a misspelt word is corrected as you type the space or punctuation after it, and flashes briefly. **Backspace** straight after puts your word back, and the fixer remembers to leave it alone. It knows common slips (*teh*, *adn*, *taht*) and learns yours: from words you keep, and from typos Claude corrects for you. Your project's own names and terms are left alone.
 
-## Dictation {#dictation}
+## Voice {#voice}
 
-Click 🎤 and speak; your words appear at the cursor, and the button shows what it has heard so far. Click again to stop. On claude.ai this uses Claude's own dictation; in Chrome, Chrome's speech recognition. It works with write-over: dictated words that match the faded text count as taken.
+Click **🎤** and speak; your words go in at the cursor, marked as spoken. Click again to stop. On claude.ai this uses Claude's own dictation; in Chrome, Chrome's speech recognition. The **▾** beside it has the other ways to use your voice.
+
+**Spoken commands** (while dictating). Say the whole phrase on its own:
+
+| Say | Does |
+| --- | --- |
+| “take” | take a faded word (Tab) |
+| “take sentence” | take the faded sentence |
+| “take paragraph” | take the rest of the faded paragraph |
+| “other version” | next version of the paragraph (⇧Tab) |
+| “skip” | skip a faded word |
+| “drop the faded text” | drop the paragraph's faded text (Esc) |
+| “new paragraph” | start a new paragraph |
+| “scratch that” or “undo” | undo |
+| “note: …” | pin what follows as a memo under the paragraph, not in the text |
+| “stop” | stop listening |
+
+Anything else you say is written. Turn commands off in the ▾ menu if they get in the way.
+
+**Talk it through first.** Choose it from ▾ and talk about what you want to say. Your talk becomes the paragraph's faded text, as a version called *my talk*. Then write over your own thinking, keeping the good phrases with Tab. Words you keep from your talk count as yours.
+
+**Listen and answer.** Escritoire reads the next faded sentence aloud. Answer in your own words and your version replaces it; or say “take”, “skip” or “again”. Useful on a walk, or to hear a sentence before deciding whether it is yours.
+
+**Other voice typing** (the Mac's Dictation, Claude's Quick Write, a phone keyboard's microphone) also works: it types at the cursor and the faded text moves along under it. Escritoire can't tell those words were spoken, so they count as typed.
+
+**Rewrites are held, not put in.** If a whole phrase replaces selected text in one go (as a rewrite shortcut in another app does), Escritoire keeps your words and holds the new text in a card under the paragraph: **Use as Claude's**, **These are my words** (if it was your own dictation), or **Dismiss**. Turn this off in the ▾ menu.
+
+**Names for your dictation dictionary** (▾ menu) lists the authors, titles, characters and terms in your reading ledger and project that dictation tends to mishear, with a Copy button, for a dictation app's custom dictionary.
+
+**Tidy what I said** (✦ Claude ▾ → Revise or check) asks Claude to remove false starts and fillers from dictated text. The result opens in the merge view, so you choose.
 
 ## Working with Claude {#claude}
 
-**✦ Claude** (or `⇧⌘T` for typos) sends the document, or your selection, with a request:
+**✦ Claude ▾ → Revise or check** (or `⇧⌘T` for typos) sends the document, or your selection, with a request:
 
 - **Fix typos only**: spelling and typing slips, nothing else;
 - **Tighten**: cut padding and repetition, keep your voice;
 - **What's unclear?**: a list of unclear places, without rewriting;
+- **Tidy what I said**: false starts and fillers out of dictated text;
 - **My own request**.
 
 Claude's answer never replaces your words. It comes back as:
@@ -147,6 +177,38 @@ Claude's answer never replaces your words. It comes back as:
 - **Add to notes**: for *What's unclear?*.
 
 **On claude.ai** the answer arrives directly and counts against your Claude plan. **Elsewhere** Escritoire copies the request, opens claude.ai, and you paste Claude's answer back with **Paste Claude's answer**.
+
+### Claude asks, you write
+
+The rest of the **✦ Claude ▾** menu helps without writing for you:
+
+- **Interview me**: 3 to 5 questions about the paragraph or document, pinned as cards under the paragraphs they are about. Answer in your own words; **Answered** clears a card.
+- **Revision passes**: one pass at a time, Claude marks places and says what is wrong, without rewriting. **Clarity** (reader expectations, after Gopen and Swan), **Claims** (where a citation, page or excerpt is needed), **Habits** (words you overuse; uses your style note), **Outline** (a reverse outline, one line per paragraph). Running a pass again replaces its marks.
+- **A paragraph from my sources**: tick PDFs and Research notes; Claude drafts one paragraph from them alone, with citations and pages, and it goes in faded after your paragraph. Write over it, or take what is right.
+- **My style note**: give samples of your writing (files, a whole folder, pasted text, links, or this project's documents) and Claude writes a short note on how you write. Edit it. With **Use it when Claude suggests words** on, it goes with *Tighten*, *My own request* and *From my sources*, so suggestions sound more like you. They still arrive faded and still count as Claude's. Links: most sites can't be read from inside the app; Escritoire then sends them to a claude.ai chat, where Claude can read them, or you paste their text.
+
+Cards under paragraphs are never exported, copied or counted.
+
+## Targets and progress {#progress}
+
+The ring in the toolbar shows today: words written, or words against today's target. Click it for **Progress and charts**, **Targets**, **End this session** and **Today**.
+
+**Targets** (per project). Either *a total by a date* (say 20,000 words by 29 January) or *a steady amount* (500 words a day, or 2,500 a week). Measure in words or pages (you choose words per page). Choose the writing days and add days off. Escritoire works out today's number from what is left and the writing days left, and recalculates each morning: a good day lowers tomorrow's number, a missed one spreads across the rest.
+
+**What counts.** By default only your own words: typed, spoken, or kept from your talk or your own start. Words taken from Claude or from other drafts are shown but not counted (choose *All words* to count them). A day's figure is the draft's net growth; words you cut or replace show as **revised**, so a day of revision is not a zero. Research and the Trash are not counted. Minutes are minutes in which you wrote.
+
+**Where it shows.** The ring; **+N this session · M min** in the pane footer; a thin bar on binder documents with a **Target length** (binder ⋯ menu); and the **Progress** view:
+
+- **Am I on pace?** the draft against a steady line to the deadline, with how far ahead or behind, in words and writing days;
+- **Words per day**, split into typed, spoken, from Claude, and revised;
+- **Words per week**, **When I write** (a calendar), and **Is it more my own?** (your share of the draft, week by week);
+- **Writing days**: a missed writing day is *repaired* by writing extra the next writing day, once a week; a break shows as a gap, never a reset;
+- **What moved**, from your end-of-session lines, and **This week, to share**, with **Copy** and **Copy for X** (280 characters).
+- **All writing** shows every project together.
+
+**End this session.** One line on what moved, when and what you will write next, and, if you like, a half-sentence to start from. That half-sentence waits faded at the end of the document you chose; tomorrow you start with Tab. After 20 quiet minutes in a session with some writing, Escritoire offers to wrap up.
+
+**Today.** Once a day, for a project with a target or a plan, Escritoire opens with today's number, your plan, and your run of writing days. On a Monday or the first of a month it offers a fresh start: a moment to reset the target.
 
 ## Merge view {#merge}
 
@@ -257,6 +319,7 @@ It is private to you until you share it from claude.ai.
 | `⇧⌘T` | ask Claude to fix typos |
 | `F2` | rename in the binder |
 | `F1` or `⌘/` | this guide |
+| “take”, “take sentence”, “note: …” | spoken commands while dictating |
 
 ## Privacy and where your writing lives {#privacy}
 
@@ -331,6 +394,14 @@ No. Every version updates itself:
 - **Mac app**: it checks for a new version when it starts and every few hours, downloads it in the background, and shows **↻ Restart to update** in the top bar. Click it when convenient; your writing is saved first.
 - **Chrome and the phone**: each time you open Escritoire you get the newest version. If a window has been open a long time, **↻ Update ready: reload** appears.
 - **claude.ai**: always the newest version, including when installed as a desktop app.
+
+### What counts toward my target?
+
+Your own words: typed, spoken, and words kept from your own talk or your own start. Words you take from Claude or from other drafts are shown separately and count only if you choose *All words* in Targets. See [Targets and progress](#progress).
+
+### Does Claude's Quick Write (or the Mac's Dictation) work with Escritoire?
+
+Yes. It types at the cursor and the faded text moves along. Its rewrite shortcut, used on a selection, is held in a card so your words stay until you choose. Escritoire's own 🎤 adds spoken commands, talk-it-through and listen-and-answer, and counts the words as spoken.
 
 ### Where do I get the Mac app?
 

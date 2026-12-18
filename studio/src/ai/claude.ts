@@ -1,6 +1,7 @@
 import type { Para } from '../model/types';
 import { plainPara } from '../model/util';
 import { diffWords } from '../editor/diff';
+import { withStyle } from './style';
 
 /**
  * Asking Claude. Inside claude.ai (Escritoire as an artifact) the page asks Claude directly,
@@ -35,7 +36,7 @@ export function claudeHere(): Promise<SampleFn | null> {
 }
 
 export interface Ask {
-  id: 'typos' | 'tighten' | 'unclear' | 'custom';
+  id: 'typos' | 'tighten' | 'unclear' | 'tidy' | 'custom';
   label: string;
   /** Does the answer replace the text (merge it) or comment on it (notes)? */
   kind: 'revise' | 'notes';
@@ -62,6 +63,13 @@ export const ASKS: Ask[] = [
     kind: 'notes',
     instruction: 'Do not rewrite anything. List the places a careful reader would find unclear, quoting a few words of each, and say briefly why.',
   },
+  {
+    id: 'tidy',
+    label: 'Tidy what I said',
+    kind: 'revise',
+    instruction:
+      'This was dictated. Remove false starts, repeated words and fillers (um, uh, like, I mean, you know) and fix punctuation and capitals. Keep my words, my word order and my meaning; do not add, polish or improve anything else.',
+  },
   { id: 'custom', label: 'My own request', kind: 'revise', instruction: '' },
 ];
 
@@ -71,7 +79,8 @@ export function buildPrompt(ask: Ask, custom: string, text: string): string {
     ask.kind === 'revise'
       ? 'Reply with the full revised text only: the same paragraphs in the same order, separated by blank lines, headings starting with #. No preamble, no commentary.'
       : 'Reply with a short list, one point per line, each starting with the quoted words.';
-  return `${inst}\n\n${format}\n\n---\n\n${text}`;
+  const body = `${inst}\n\n${format}\n\n---\n\n${text}`;
+  return ask.id === 'tighten' || ask.id === 'custom' ? withStyle(body) : body;
 }
 
 /** Paragraphs → text for Claude (blank-line separated, # headings). */
