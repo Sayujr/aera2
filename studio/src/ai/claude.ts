@@ -2,6 +2,7 @@ import type { Para } from '../model/types';
 import { plainPara } from '../model/util';
 import { diffWords } from '../editor/diff';
 import { withStyle } from './style';
+import { askWithKey, loadKey } from './apiKey';
 
 /**
  * Asking Claude. Inside claude.ai (Escritoire as an artifact) the page asks Claude directly,
@@ -25,9 +26,16 @@ const host = (): ClaudeHost | null => {
 export const onClaudeAi = (): boolean => !!host();
 
 let sampleP: Promise<SampleFn | null> | null = null;
+/** How Claude answers inside this version: on the Claude plan (claude.ai), by API key, or not at all. */
+export let claudeVia: 'plan' | 'key' | null = null;
 export function claudeHere(): Promise<SampleFn | null> {
   const h = host();
-  if (!h) return Promise.resolve(null);
+  if (!h)
+    return loadKey().then(k => {
+      claudeVia = k ? 'key' : null;
+      return k ? ((input, opts) => askWithKey(input, opts)) : null;
+    });
+  claudeVia = 'plan';
   sampleP ??= h.use('sample').then(
     s => (typeof s === 'function' ? (s as SampleFn) : null),
     () => null,

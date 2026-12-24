@@ -115,6 +115,8 @@ Escritoire's own records (projects, the project list) are never written by the a
 
 The Mac app keeps its own copy on the Mac, so it follows along through the shared library folder. Both it and the installed claude.ai app check the folder every 10 seconds and a few seconds after each save. With **both open on the Mac**, what you write on the phone reaches the Mac app in about 15 to 30 seconds, and the other way round; Claude Duet's revisions arrive the same way. If the installed claude.ai app is closed, the Mac app waits until it is opened.
 
+To have that happen without keeping a window open: in the installed claude.ai Escritoire, **Projects → Sync between versions → Keep syncing in the background**. It then stays in the Mac's menu bar (✎), and closing its window only hides it. To start it with the Mac, add it in System Settings → General → Login Items.
+
 ### Two devices at once
 
 Before every save Escritoire looks at whether another open copy (your phone, a Mac browser tab) has saved the same project. If so it brings those changes in first: a document changed only there is taken, one changed only here is kept, and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. On claude.ai this happens as you write; elsewhere when you come back to the app. The project list is put together the same way.
@@ -184,6 +186,8 @@ Anything else you say is written. Turn commands off in the ▾ menu if they get 
 
 **Listen and answer.** Escritoire reads the next faded sentence aloud. Answer in your own words and your version replaces it; or say “take”, “skip” or “again”. Useful on a walk, or to hear a sentence before deciding whether it is yours.
 
+**In the Mac app** Escritoire's own microphone is not available (its engine has no speech recognition), so the 🎤 modes say so; use the Mac's Dictation or Quick Write there, and the voice modes on claude.ai.
+
 **Other voice typing** (the Mac's Dictation, Claude's Quick Write, a phone keyboard's microphone) also works: it types at the cursor and the faded text moves along under it. Escritoire can't tell those words were spoken, so they count as typed.
 
 **Rewrites are held, not put in.** If a whole phrase replaces a selected phrase in one go (typed in by another app, or pasted without you pressing ⌘V), Escritoire keeps your words and holds the new text in a card under the paragraph: **Use as Claude's**, **These are my words** (if it was your own dictation), or **Dismiss**. Turn this off in the ▾ menu.
@@ -209,6 +213,8 @@ Claude's answer never replaces your words. It comes back as:
 - **Add to notes**: for *What's unclear?*.
 
 **On claude.ai** the answer arrives directly and counts against your Claude plan. **Elsewhere** Escritoire copies the request, opens claude.ai, and you paste Claude's answer back with **Paste Claude's answer**.
+
+**Claude inside the Mac app or Chrome, with an API key.** **✦ Claude ▾ → Claude API key** takes a key from the Claude Console (platform.claude.com → API keys). Claude then answers inside that version, in every Claude feature. Anthropic bills the key per use, separately from a Claude plan. The key stays on that computer only: it is never put in a project, the library folder or a backup. Remove it in the same place.
 
 ### Claude asks, you write
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Alt, Para } from '../model/types';
 import { paraText } from '../model/util';
-import { ASKS, buildPrompt, claudeHere, onClaudeAi, parasToPlain, plainToParas, sendToClaudeAi, spellingOnly, type Ask } from '../ai/claude';
+import { ASKS, buildPrompt, claudeHere, claudeVia, parasToPlain, plainToParas, sendToClaudeAi, spellingOnly, type Ask } from '../ai/claude';
 import { ESCRITOIRE_ON_CLAUDE } from '../ai/links';
 import { alignParas, wordSwaps } from '../editor/diff';
 import { cleanGhost } from '../editor/ghost';
@@ -24,11 +24,11 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
   const [custom, setCustom] = useState('');
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState('');
-  const [here, setHere] = useState<boolean | null>(onClaudeAi() ? null : false);
+  const [here, setHere] = useState<boolean | null>(null);
   const abort = useRef<AbortController | null>(null);
   const ask = ASKS.find(a => a.id === askId)!;
   useEffect(() => {
-    if (onClaudeAi()) void claudeHere().then(s => setHere(!!s));
+    void claudeHere().then(s => setHere(!!s));
   }, []);
   if (!node) return <p>Open a document first.</p>;
 
@@ -50,7 +50,7 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
       setBusy(r.truncated ? 'Claude’s answer was cut short; only part of the text came back.' : '');
     } catch (e) {
       const err = e as { code?: string; message?: string };
-      setBusy(err.code === 'not_granted' ? 'Claude wasn’t allowed for this page.' : err.code === 'rate_limited' ? 'Claude is busy for now (plan limit). Try again later.' : 'Claude didn’t answer: ' + (err.message ?? String(e)));
+      setBusy(err.code === 'not_granted' ? 'Claude wasn’t allowed for this page.' : err.code === 'rate_limited' ? 'Claude is busy for now (a usage limit). Try again later.' : err.code && err.code !== 'unavailable' && err.message ? err.message + '.' : 'Claude didn’t answer: ' + (err.message ?? String(e)));
     }
   }
 
@@ -126,7 +126,7 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
     <div className="cdlg">
       <h2>Ask Claude</h2>
       <p className="sub">
-        {here ? 'Claude answers here, on your Claude plan. ' : 'Your text is copied and claude.ai opens; paste Claude’s answer back below. '}
+        {here ? (claudeVia === 'key' ? 'Claude answers here, through your API key (Anthropic bills it per use). ' : 'Claude answers here, on your Claude plan. ') : 'Your text is copied and claude.ai opens; paste Claude’s answer back below. '}
         Claude’s words arrive faded, for you to write over, or as notes. Nothing is sent until you press the button.
       </p>
       <div className="row2">

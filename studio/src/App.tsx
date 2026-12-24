@@ -15,7 +15,8 @@ import { ESCRITOIRE_ON_CLAUDE } from './ai/links';
 import { onClaudeAi } from './ai/claude';
 import { ClaudeBar } from './ui/ClaudeBar';
 import { LibraryChip } from './ui/LibraryFolder';
-import { initLibrary } from './sync/libraryController';
+import { initLibrary, syncLibraryNow } from './sync/libraryController';
+import { initBackground } from './ai/background';
 import { WELCOMED_KEY } from './ui/Welcome';
 import { initUpdates, ready as updateReady, subscribeUpdate } from './update';
 import { get as kvGet } from './store/kv';
@@ -73,6 +74,7 @@ export default function App() {
         initUpdates();
         void loadStyle();
         void initAssistant();
+        void initBackground({ syncNow: () => void syncLibraryNow() });
         if (!store.loadFailed && !(await kvGet(WELCOMED_KEY))) openDialog({ kind: 'welcome' });
         else if (!store.loadFailed) void maybeShowToday();
       });
@@ -181,6 +183,7 @@ export default function App() {
               { label: 'Revision passes: clarity, claims, habits, outline', run: () => openDialog({ kind: 'helpers', tab: 'passes' }) },
               { label: 'A paragraph from my sources, faded', run: () => openDialog({ kind: 'helpers', tab: 'sources' }) },
               { label: 'My style note…', run: () => openDialog({ kind: 'helpers', tab: 'style' }) },
+              ...(onClaudeAi() ? [] : (['-', { label: 'Claude API key: Claude inside this version…', run: () => openDialog({ kind: 'apikey' }) }] as MenuItem[])),
             ]);
           }}
           title="Claude: revise or check, interview me, revision passes, suggestions from sources, style note"

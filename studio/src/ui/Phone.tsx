@@ -92,6 +92,7 @@ export function PhoneBar({ onBinder }: { onBinder: () => void }) {
       { label: 'Export…', run: () => openDialog({ kind: 'export', nodeId: ui.selId }) },
     ];
     if (!onClaudeAi()) items.push({ label: 'Send to Google Drive…', run: () => openDialog({ kind: 'drive', nodeId: ui.selId }) }, { label: 'Synced folder and backups…', run: () => openDialog({ kind: 'sync' }) });
+    if (!onClaudeAi()) items.push({ label: 'Claude API key…', run: () => openDialog({ kind: 'apikey' }) });
     items.push({ label: 'Sync between versions…', run: () => openDialog({ kind: 'library', tab: 'move' }) }, { label: 'Guide and FAQ', run: () => openDialog({ kind: 'help' }) });
     openMenu(r.right - 230, r.bottom + 4, items);
   }

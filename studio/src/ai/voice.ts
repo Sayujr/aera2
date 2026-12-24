@@ -84,5 +84,9 @@ export function startDictation(ev: DictationEvents): Dictation | null {
   return { stop: async () => r.stop() };
 }
 
+/** The Mac app (not a browser): its engine has no speech recognition of its own. */
+const inMacApp = (): boolean => '__TAURI_INTERNALS__' in globalThis || '__TAURI__' in globalThis;
 export const dictationTip = (): string =>
-  /Mac/.test(navigator.platform) ? 'Use the Mac’s Dictation: press Fn (🌐) twice, or Control twice, and speak. It types where the caret is.' : 'Use your keyboard’s microphone key and speak. It types where the caret is.';
+  inMacApp()
+    ? 'Escritoire’s own microphone isn’t available in the Mac app. Use the Mac’s Dictation (press Fn twice) or Claude’s Quick Write: they type where the caret is. Spoken commands, talk-it-through and listen-and-answer work in Escritoire on claude.ai.'
+    : /Mac/.test(navigator.platform) ? 'Use the Mac’s Dictation: press Fn (🌐) twice, or Control twice, and speak. It types where the caret is.' : 'Use your keyboard’s microphone key and speak. It types where the caret is.';

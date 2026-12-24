@@ -12,6 +12,7 @@
     "build:claude": "rm -rf dist-claude && VITE_TARGET=claude vite build --base ./ --outDir dist-claude && node scripts/claude-build.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",

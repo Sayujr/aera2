@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import type { Memo } from '../model/types';
 import { paraText, uuid, walk } from '../model/util';
-import { claudeHere, onClaudeAi, sendToClaudeAi } from '../ai/claude';
+import { claudeHere, sendToClaudeAi } from '../ai/claude';
 import { SAMPLE_TYPES, fileText, htmlText, pdfText } from '../ai/extract';
 import { loadStyle, saveStyle, stylePrompt, styleNow, withStyle, type Sample, type StyleNote } from '../ai/style';
 import { editors, fadeInto } from '../editor/registry';
@@ -25,12 +25,12 @@ export type HelperTab = 'style' | 'interview' | 'passes' | 'sources';
 /* ---------- asking Claude, here or by way of claude.ai ---------- */
 
 function useClaude() {
-  const [here, setHere] = useState<boolean | null>(onClaudeAi() ? null : false);
+  const [here, setHere] = useState<boolean | null>(null);
   const [busy, setBusy] = useState('');
   const [answer, setAnswer] = useState('');
   const abort = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (onClaudeAi()) void claudeHere().then(s => setHere(!!s));
+    void claudeHere().then(s => setHere(!!s));
     return () => abort.current?.abort();
   }, []);
   async function ask(prompt: string, long = false) {
@@ -50,7 +50,7 @@ function useClaude() {
       setBusy('');
     } catch (e) {
       const err = e as { code?: string; message?: string };
-      setBusy(err.code === 'rate_limited' ? 'Claude is busy for now (plan limit). Try again later.' : 'Claude didn’t answer: ' + (err.message ?? String(e)));
+      setBusy(err.code === 'rate_limited' ? 'Claude is busy for now (a usage limit). Try again later.' : err.code && err.code !== 'unavailable' && err.message ? err.message + '.' : 'Claude didn’t answer: ' + (err.message ?? String(e)));
     }
   }
   async function paste() {

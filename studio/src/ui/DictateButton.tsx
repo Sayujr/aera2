@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { prepareDictation } from '../ai/voice';
+import { canDictate, prepareDictation } from '../ai/voice';
 import { startVoice, stopVoice, subscribeVoice, voiceState, type VoiceMode } from '../ai/voiceControl';
 import { store, useStore } from '../store/store';
 import { openMenu } from './Menu';
@@ -16,10 +16,11 @@ export function DictateButton() {
 
   function menu(e: React.MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const no = canDictate() ? '' : ' (not available in this version)';
     openMenu(r.left, r.bottom + 4, [
-      { label: '🎤 Dictate (with spoken commands)', run: () => startVoice('dictate') },
-      { label: 'Talk it through first: your talk becomes faded text', run: () => startVoice('talk') },
-      { label: 'Listen and answer: hear each faded sentence, reply', run: () => startVoice('listen') },
+      { label: '🎤 Dictate (with spoken commands)' + no, run: () => startVoice('dictate') },
+      { label: 'Talk it through first: your talk becomes faded text' + no, run: () => startVoice('talk') },
+      { label: 'Listen and answer: hear each faded sentence, reply' + no, run: () => startVoice('listen') },
       '-',
       { label: `${ui.voiceCommands !== false ? '✓ ' : ''}Spoken commands (“take”, “note: …”)`, run: () => store.setUI({ voiceCommands: ui.voiceCommands === false }) },
       { label: `${ui.holdRewrites !== false ? '✓ ' : ''}Hold rewrites of a selection as a card`, run: () => store.setUI({ holdRewrites: ui.holdRewrites === false }) },

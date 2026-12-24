@@ -1,3 +1,4 @@
+import { disableBackground, enableBackground, useBackground } from '../ai/background';
 import { useEffect, useState } from 'react';
 import { desktop, googleDriveFolders } from '../ai/desktop';
 import { chooseLibraryFolder, leaveLibraryFolder, reconnectLibrary, syncLibraryNow, useLibrary } from '../sync/libraryController';
@@ -12,6 +13,7 @@ const ago = (t?: number) => {
 /** The shared library folder: set up, status, sync now. */
 export function LibraryFolderPanel() {
   const lib = useLibrary();
+  const bg = useBackground();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [path, setPath] = useState('');
@@ -127,6 +129,27 @@ export function LibraryFolderPanel() {
               How it works
             </button>
           </div>
+          {lib.where === 'claude-app' && bg !== 'unavailable' && (
+            <p className="hint">
+              {bg === 'on' ? (
+                <>
+                  <b>✓ Staying in the menu bar (✎).</b> You can close this window: Escritoire keeps carrying changes between your phone, Claude Duet and the Mac app. To have it start with the Mac, add it in System Settings → General → Login Items.{' '}
+                  <button className="linkbtn" onClick={() => void disableBackground()}>
+                    Stop
+                  </button>
+                </>
+              ) : bg === 'denied' ? (
+                'The menu bar item was refused, so syncing stops when this window is closed. Allow “Menu bar” in this app’s Permissions to change that.'
+              ) : (
+                <>
+                  <b>Using the Mac app too?</b> Keep this running in the background so the Mac app gets your phone’s and Claude Duet’s changes without you opening this window.{' '}
+                  <button className="btn" onClick={() => void enableBackground()}>
+                    Keep syncing in the background
+                  </button>
+                </>
+              )}
+            </p>
+          )}
         </>
       )}
       {err && <p className="hint bad">{err}</p>}
