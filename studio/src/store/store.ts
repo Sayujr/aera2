@@ -28,6 +28,9 @@ export interface UIState {
   holdRewrites?: boolean;
   /** Spoken commands while dictating (on unless turned off). */
   voiceCommands?: boolean;
+  /** On a phone: which pane shows, and where the divider sits when both do. */
+  phoneView?: 'source' | 'writing' | 'both';
+  split?: number;
 }
 
 /** Change channels, so a keystroke doesn't re-render the binder. */

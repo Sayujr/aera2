@@ -105,7 +105,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .status .msg{color:var(--acc);font-weight:600;margin-left:auto}
 @media(prefers-reduced-motion:reduce){.ed .flash{animation:none}.row .tw svg{transition:none}}
 @media(max-width:860px){.body{grid-template-columns:minmax(0,1fr)}.binder{display:none}.body.showbinder .binder{display:grid;position:absolute;z-index:20;top:0;bottom:0;left:0;width:260px;box-shadow:8px 0 24px rgba(0,0,0,.25)}.pbody.withol{grid-template-columns:minmax(0,1fr)}.pbody.withol .ol{max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
-@media(max-width:700px){body{overflow:auto}.app{height:auto;min-height:100%}.panes{flex-direction:column}.pane{min-height:75vh}.status .keys{display:none}}
+
 
 #root{height:100%}
 .loading{display:grid;place-items:center;height:100%;color:var(--mut)}
@@ -399,3 +399,38 @@ a.ib{text-decoration:none;color:inherit}
 .samples li:last-child{border:0}.samples li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.samples small{color:var(--mut)}
 .heat{max-width:340px}
 .dlg:focus{outline:none}
+/* phone */
+@media(max-width:700px){
+body{overflow:hidden}
+.app.phone{height:var(--vvh,100dvh);min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto}
+.pbar{flex-wrap:nowrap;gap:2px;padding:4px 6px}
+.pbar .proj{min-width:0;flex:0 1 auto;overflow:hidden}.pbar .proj .ttl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:26vw;margin:0 2px}
+.pbar .ib{min-width:38px;min-height:40px;padding:4px 6px}
+.pbar .ring-chip span:last-child{font-size:12px}
+.pbar .voice .partial{position:fixed;left:8px;right:8px;top:92px;max-width:none;background:var(--ink);color:var(--paper);padding:6px 10px;border-radius:8px;z-index:30;white-space:normal}
+.pbar .voice .partial b{color:var(--paper)}
+.ptabs{display:flex;margin:0 8px 6px;border-radius:8px}
+.ptabs button{flex:1;min-height:36px;font-size:13.5px}
+.ptabs button.on{background:var(--acc);color:var(--paper)}
+.app.phone .panes{flex-direction:column;min-height:0}
+.app.phone .pane{min-height:0}
+.panes.pv-writing .pane:not(.wr),.panes.pv-source .pane.wr{display:none}
+.panes.pv-both .pane:first-child{flex:0 0 calc(var(--split,.4)*100%)}
+.psplit{flex:0 0 22px;display:grid;place-items:center;background:var(--chrome);touch-action:none;cursor:row-resize}
+.psplit i{width:44px;height:5px;border-radius:3px;background:var(--mut);opacity:.6}
+.app.phone .ph,.app.phone .pf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.app.phone .ph>*,.app.phone .pf>*{flex:none}
+.app.phone .page{padding:1em 1em 4em 1.1em}
+.app.phone .sc{touch-action:pan-x pan-y}
+.app.phone .gut{display:none}
+.app.phone .body.showbinder .binder{width:min(86vw,320px);z-index:40}
+.pscrim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:35}
+.abar{position:relative;display:flex;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--chrome);overflow-x:auto;scrollbar-width:none}
+.abar button{flex:1 0 auto;min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-weight:600;font-size:14px}
+.abar button:disabled{opacity:.4}
+.abar button:not(:disabled):active{background:var(--sel)}
+.ptoast{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);background:var(--ink);color:var(--paper);border-radius:9px;padding:8px 12px;font-size:13px;z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.ptoast .msgact{color:var(--paper);border-color:var(--paper)}
+.scrim{padding:8px}.dlg{padding:14px 14px}
+.menu{max-height:80vh;overflow:auto}
+}

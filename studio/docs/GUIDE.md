@@ -87,6 +87,17 @@ The meter in the writing pane's footer shows how much of the page is **yours** (
 - **Style** sets the paragraph style: body or heading 1–3 (`⌘⌥1`–`⌘⌥3`, `⌘⌥0` for body). Typing `#`, `##` or `###` and a space also makes a heading.
 - Undo and redo work per document.
 
+## On a phone {#phone}
+
+On a narrow screen Escritoire rearranges itself:
+
+- **A short toolbar**: binder, project, undo and redo, today's ring, 🎤, and **⋯** for everything else (Claude, voice modes, Clear faded, Copy draft, Swap panes, Merge, progress, export).
+- **Source · Writing · Both**: show the source, the writing, or both stacked. In **Both**, drag the bar between them to give one more room.
+- **Write-over buttons** above the keyboard, since a phone keyboard has no Tab key: **Word**, **Sentence**, **Paragraph**, **Skip**, **Version**, **Drop**. They act on the paragraph the cursor is in.
+- **Two fingers** on a pane zoom its text.
+- **The binder** slides in from the left and closes when you pick a document.
+- Messages appear just above the write-over buttons.
+
 ## The binder {#binder}
 
 - **Click** an item to open it in the focused pane; **drag** it onto any pane to open it there.

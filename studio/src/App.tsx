@@ -21,6 +21,8 @@ import { initUpdates, ready as updateReady, subscribeUpdate } from './update';
 import { get as kvGet } from './store/kv';
 import { TodayRing, maybeShowToday } from './ui/Progress';
 import { loadStyle } from './ai/style';
+import { AcceptBar, PhoneBar, PhoneTabs, SplitHandle, usePhone, useVisibleHeight } from './ui/Phone';
+import { Fragment, useState } from 'react';
 
 function UpdateButton() {
   const u = useSyncExternalStore(subscribeUpdate, () => updateReady);
@@ -53,6 +55,12 @@ const inBinder = () => !!document.activeElement?.closest('.binder');
 
 export default function App() {
   useStore('ui', 'tree');
+  const phone = usePhone();
+  useVisibleHeight(phone);
+  // On a phone the binder is a drawer: closed until asked for, and it closes once you pick something.
+  const [drawer, setDrawer] = useState(false);
+  const paneIds = store.ui.panes.map(p => p.id).join();
+  useEffect(() => setDrawer(false), [paneIds]);
   useEffect(() => {
     loadDriveSettings();
     if (!store.ready)
@@ -102,11 +110,15 @@ export default function App() {
   }, [pid]);
   if (!store.ready) return <div className="loading">Opening your project…</div>;
   const ui = store.ui;
+  const view = ui.phoneView ?? 'writing';
   const focused = () => editors.get(ui.focusKey);
   const writer = () => editors.get(ui.writeKey) ?? focused();
 
   return (
-    <div className="app">
+    <div className={`app ${phone ? 'phone' : ''}`}>
+      {phone ? (
+        <PhoneBar onBinder={() => setDrawer(d => !d)} />
+      ) : (
       <div className="bar" role="toolbar" aria-label="Toolbar">
         <button className="ib" onClick={() => store.setUI({ binderOpen: !ui.binderOpen })} title="Show or hide the binder" aria-label="Binder">
           <svg width="18" height="14" viewBox="0 0 18 14">
@@ -236,14 +248,23 @@ export default function App() {
           ?
         </button>
       </div>
-      <div className={`body ${ui.binderOpen ? 'showbinder' : 'nobinder'}`}>
+      )}
+      {phone && <PhoneTabs view={view} />}
+      <div className={`body ${(phone ? drawer : ui.binderOpen) ? 'showbinder' : 'nobinder'}`}>
         <Binder />
-        <div className="panes">
+        {phone && drawer && <div className="pscrim" onClick={() => setDrawer(false)} />}
+        <div className={`panes ${phone && ui.panes.length > 1 ? 'pv-' + view : ''}`} style={phone ? { ['--split' as string]: ui.split ?? 0.4 } : undefined}>
           {ui.panes.map((pn, i) => (
-            <Pane key={pn.key} pane={pn} index={i} />
+            <Fragment key={pn.key}>
+              <Pane pane={pn} index={i} />
+              {phone && view === 'both' && i === 0 && ui.panes.length > 1 && <SplitHandle />}
+            </Fragment>
           ))}
         </div>
       </div>
+      {phone ? (
+        <AcceptBar />
+      ) : (
       <div className="status">
         <span className="keys">
           <kbd>Tab</kbd> word · <kbd>Tab</kbd>
@@ -267,6 +288,7 @@ export default function App() {
           )}
         </span>
       </div>
+      )}
       <MenuHost />
       <DialogHost />
     </div>

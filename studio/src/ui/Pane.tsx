@@ -7,6 +7,7 @@ import { PdfView } from '../pdf/PdfView';
 import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
 import { setLevel, srcHue } from '../editor/writeOver';
 import { SessionCount } from './Progress';
+import { usePinchZoom } from './Phone';
 
 const PAGE_EM = 38.5; // page width in em at 17px
 
@@ -27,8 +28,9 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
     return () => ro.disconnect();
   }, []);
 
-  if (!node) return <section className="pane" />;
   const z = pane.z === 'fit' ? fitZ : pane.z;
+  usePinchZoom(scRef, z, nz => store.patchPane(pane.key, { z: nz }));
+  if (!node) return <section className="pane" />;
 
   const opts: { id: string; label: string }[] = [];
   walk(store.project.root, (n, _p, d) => {
