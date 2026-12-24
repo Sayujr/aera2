@@ -71,7 +71,7 @@ describe('shared library folder', () => {
     expect(mac.projects.get(p.id)!.root[1].children.at(-1)!.file!.key).toBe('mac:pdf1');
   });
 
-  it('keeps both when the same project changed in two places', async () => {
+  it('combines a project changed in two places: one project, the twice-changed document side by side', async () => {
     const folder = createMemoryAdapter();
     const mac = machine('Mac app');
     const web = machine('Chrome');
@@ -84,14 +84,51 @@ describe('shared library folder', () => {
     await mac.sync(folder);
     const r = await web.sync(folder);
     expect(r.conflicts).toEqual(['Essay']);
-    const names = [...web.projects.values()].map(x => x.name).sort();
-    expect(names[0]).toBe('Essay');
-    expect(names[1]).toMatch(/^Essay \(conflict copy from Mac app/);
-    expect(web.projects.get(p.id)!.root[0].paras[0].runs[0].text).toBe('chrome words');
-    // The Mac then takes Chrome's version and the copy.
+    expect([...web.projects.values()].map(x => x.name)).toEqual(['Essay']);
+    const here = web.projects.get(p.id)!;
+    expect(here.root[0].paras[0].runs[0].text).toBe('chrome words');
+    const texts: string[] = [];
+    const titles: string[] = [];
+    const visit = (ns: Project['root']) =>
+      ns.forEach(n => {
+        if (n.paras[0]?.runs[0]?.text === 'mac words') {
+          texts.push('mac words');
+          titles.push(n.title);
+        }
+        visit(n.children);
+      });
+    visit(here.root);
+    expect(texts).toEqual(['mac words']);
+    expect(titles[0]).toContain('from another device');
+    // The Mac then takes the combined project; no copies of the project anywhere.
     const r2 = await mac.sync(folder);
     expect(r2.took).toEqual(['Essay']);
-    expect(r2.added.length).toBe(1);
+    expect(mac.projects.size).toBe(1);
+    expect((await web.sync(folder)).wrote.length + (await mac.sync(folder)).took.length).toBe(0);
+  });
+
+  it('different documents changed in two places are simply combined', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const web = machine('Chrome');
+    const p = newProject('Thesis');
+    mac.projects.set(p.id, p);
+    await mac.sync(folder);
+    await web.sync(folder);
+    mac.edit(p.id, 'mac changed the first');
+    const w = web.projects.get(p.id)!;
+    w.root[1].paras = [plainPara('chrome changed the second')];
+    w.modified = tick();
+    await mac.sync(folder);
+    const r = await web.sync(folder);
+    expect(r.merged).toEqual(['Thesis']);
+    expect(r.conflicts).toEqual([]);
+    await mac.sync(folder);
+    for (const m of [mac, web]) {
+      const q = m.projects.get(p.id)!;
+      expect(q.root[0].paras[0].runs[0].text).toBe('mac changed the first');
+      expect(q.root[1].paras[0].runs[0].text).toBe('chrome changed the second');
+    }
   });
 
   it('a delete travels, but never destroys the file', async () => {

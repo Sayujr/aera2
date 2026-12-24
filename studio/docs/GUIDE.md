@@ -111,6 +111,10 @@ On claude.ai, an assistant outside Escritoire (Claude Duet) can read your drafts
 
 Escritoire's own records (projects, the project list) are never written by the assistant.
 
+### The Mac app, live
+
+The Mac app keeps its own copy on the Mac, so it follows along through the shared library folder. Both it and the installed claude.ai app check the folder every 10 seconds and a few seconds after each save. With **both open on the Mac**, what you write on the phone reaches the Mac app in about 15 to 30 seconds, and the other way round; Claude Duet's revisions arrive the same way. If the installed claude.ai app is closed, the Mac app waits until it is opened.
+
 ### Two devices at once
 
 Before every save Escritoire looks at whether another open copy (your phone, a Mac browser tab) has saved the same project. If so it brings those changes in first: a document changed only there is taken, one changed only here is kept, and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. On claude.ai this happens as you write; elsewhere when you come back to the app. The project list is put together the same way.
@@ -270,10 +274,10 @@ Do this once in each version, choosing the **same folder** each time.
 
 ### What happens then
 
-- Each version checks the folder every 30 seconds, when you come back to it, and when you press **Sync now**. ✓ Library in the top bar means it is up to date.
+- Each version checks the folder every 10 seconds, a few seconds after each save, when you come back to it, and when you press **Sync now**. ✓ Library in the top bar means it is up to date.
 - Every project goes in the folder as one file holding everything: binder, text, faded text, versions, notes, highlights. PDFs go alongside.
 - New projects appear in the other versions; changes made in one are taken by the others.
-- **If the same project changed in two versions** before they synced, both are kept: the one you are in stays as it is and the other arrives as *“… (conflict copy from Mac app, date)”*. Open the two in **Tools ▾ → Merge two versions** and combine them.
+- **If the same project changed in two versions** before they synced, the two are combined into one: a document changed in only one version is taken from it, and a document changed in both is kept as it is where you are, with the other beside it titled *(from another device)*. Compare the two with the binder's **Compare with…**.
 - **Deleting** a project deletes it in the other versions too, but its file is moved to the folder's *removed* folder, never destroyed (see the FAQ to bring one back). If a version had changed it in the meantime, it comes back instead.
 
 ### Good habits
@@ -384,7 +388,7 @@ Only if you use more than one version. With just the Mac app, everything is save
 
 ### What happens if I edit the same project on two computers at once?
 
-Nothing is lost. When they sync, the version you are in keeps its text and the other arrives as a *conflict copy*. Compare them with **Tools ▾ → Merge two versions**, then delete the one you don't need.
+Nothing is lost, and you still have one project. When they sync, a document changed on only one computer is taken from it; a document changed on both is kept as it is where you are, with the other beside it titled *(from another device)*. Use **Compare with…** in the binder's ⋯ menu, then delete the one you don't need.
 
 ### I deleted a project by mistake.
 

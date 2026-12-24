@@ -443,6 +443,13 @@ class Store {
             // Nothing of ours to add: we now hold what is stored.
             this.seen = stored!.n;
             this.base = baseOf(this.project);
+            if (m.changed) {
+              // Other things that follow a save (the shared folder, reading copies) should hear of it.
+              this.project.modified = stored!.at || nowIso();
+              const i = this.library.findIndex(x => x.id === id);
+              if (i >= 0) this.library[i] = metaOf(this.project, this.library[i].created);
+              for (const f of this.onSaved) f();
+            }
             return;
           }
         }

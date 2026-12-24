@@ -29,7 +29,7 @@ export interface LibStatus {
 
 const STATE_KEY = 'escritoire:library-sync';
 const PATH_KEY = 'escritoire:library-path'; // claude.ai desktop app
-const EVERY = 30_000;
+const EVERY = 10_000;
 
 let st: LibStatus = { where: 'none', state: 'off' };
 const subs = new Set<() => void>();
@@ -83,10 +83,10 @@ export function syncLibraryNow(): Promise<void> {
       const r = await syncLibrary(adapter!, host(st.where), state, m => emit({ message: m }));
       await set(STATE_KEY, state);
       await syncStyleFile(adapter!).catch(() => {});
-      const busy = r.took.length + r.added.length + r.wrote.length + r.conflicts.length + r.deletedHere.length + r.movedAway.length;
+      const busy = r.took.length + r.added.length + r.wrote.length + r.merged.length + r.conflicts.length + r.deletedHere.length + r.movedAway.length;
       const msg = describe(r);
       emit({ state: r.errors.length ? 'error' : 'ok', last: Date.now(), message: r.errors.length ? `${msg}. ${r.errors[0]}` : msg });
-      if (busy && (r.took.length || r.added.length || r.conflicts.length || r.deletedHere.length)) store.say('Library folder: ' + msg);
+      if (busy && (r.added.length || r.conflicts.length || r.deletedHere.length)) store.say('Library folder: ' + msg);
     } catch (e) {
       const m = (e as Error).message ?? String(e);
       emit({ state: /permission|NotAllowed/i.test(m) ? 'reconnect' : 'error', message: m });
@@ -103,7 +103,17 @@ function start(a: FolderAdapter, folder: string) {
   if (timer) clearInterval(timer);
   timer = setInterval(() => void syncLibraryNow(), EVERY);
   void syncLibraryNow();
+  if (!hooked) {
+    // A few seconds after each save, so the other versions hear of it without waiting for the timer.
+    hooked = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    store.onSaved.push(() => {
+      clearTimeout(t);
+      t = setTimeout(() => void syncLibraryNow(), 2500);
+    });
+  }
 }
+let hooked = false;
 
 /** On startup: reconnect to the chosen folder if possible. */
 export async function initLibrary(): Promise<void> {

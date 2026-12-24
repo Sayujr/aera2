@@ -13,7 +13,8 @@
 // Rules, per project, against what this version saw at its last sync:
 //   changed here only      -> write the file
 //   changed in the folder  -> take the file
-//   changed in both        -> keep this version's, and add the folder's as "(conflict copy)"
+//   changed in both        -> combined document by document; a document changed in both is
+//                             kept here with the folder's beside it "(from another device)"
 //   gone from the folder   -> deleted elsewhere: delete here too, unless changed here since
 //   deleted here           -> move the file to removed/, unless the folder's copy changed since
 // Nothing is ever lost: a delete is a move to removed/, and a conflict keeps both.
@@ -22,6 +23,7 @@ import type { BinderNode, Project, ProjectMeta } from '../model/types';
 import { uuid, walk } from '../model/util';
 import { dec, type FolderAdapter } from './adapter';
 import { hashText } from './frontmatter';
+import { baseOf, mergeProjects } from '../store/merge';
 
 export const PROJECTS_DIR = 'projects';
 export const PDFS_DIR = 'pdfs';
@@ -53,6 +55,8 @@ interface Entry {
   mod: string;
   /** Content hash here at the last sync. */
   hash: string;
+  /** Each document's content then, so changes on both sides can be combined document by document. */
+  docs?: Record<string, string>;
 }
 export interface LibraryState {
   entries: Record<string, Entry>;
@@ -73,6 +77,8 @@ interface FileDoc {
 export interface LibraryReport {
   wrote: string[];
   took: string[];
+  /** Changed on both sides and combined document by document. */
+  merged: string[];
   added: string[];
   conflicts: string[];
   deletedHere: string[];
@@ -106,7 +112,7 @@ async function readDoc(a: FolderAdapter, path: string): Promise<FileDoc | null> 
 }
 
 export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: LibraryState, onProgress?: (msg: string) => void): Promise<LibraryReport> {
-  const r: LibraryReport = { wrote: [], took: [], added: [], conflicts: [], deletedHere: [], movedAway: [], errors: [] };
+  const r: LibraryReport = { wrote: [], took: [], merged: [], added: [], conflicts: [], deletedHere: [], movedAway: [], errors: [] };
   await host.flush();
   const keyToSid = (k: string) => Object.keys(state.files).find(s => state.files[s] === k);
 
@@ -151,7 +157,7 @@ export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: Li
     const path = `${PROJECTS_DIR}/${p.id}${EXT}`;
     await a.write(path, JSON.stringify(doc));
     const st = a.stat ? await a.stat(path) : null;
-    return { sig: st ? sigOf(st) : '?', rev, mod: p.modified, hash: projectHash(p, keyToSid) };
+    return { sig: st ? sigOf(st) : '?', rev, mod: p.modified, hash: projectHash(p, keyToSid), docs: Object.fromEntries(baseOf(p)) };
   };
 
   const take = async (doc: FileDoc): Promise<Project> => {
@@ -244,22 +250,23 @@ export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: Li
           const p = await take(doc);
           await host.add(p);
           const m = host.list().find(x => x.id === id);
-          state.entries[id] = { sig: rsig, rev: doc.rev, mod: m?.modified ?? p.modified, hash: projectHash(p, keyToSid) };
+          state.entries[id] = { sig: rsig, rev: doc.rev, mod: m?.modified ?? p.modified, hash: projectHash(p, keyToSid), docs: Object.fromEntries(baseOf(p)) };
           r.added.push(p.name);
         }
       } else if (L && rsig !== undefined) {
         if (localChanged && remoteChanged && doc) {
-          // Both changed: keep this one, and the folder's as a copy beside it.
+          // Both changed: combine them document by document. A document changed on one side
+          // only is taken from that side; one changed on both is kept here with the other
+          // beside it. Nothing is lost, and there is still one project.
           const theirs = await take(doc);
-          theirs.id = uuid();
-          const when = new Date(doc.written).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-          theirs.name = `${theirs.name} (conflict copy from ${doc.writtenBy}, ${when})`;
-          await host.add(theirs);
-          const added = await host.load(theirs.id);
-          if (added) state.entries[theirs.id] = await write(added);
           lp ??= await host.load(id);
-          if (lp) state.entries[id] = await write(lp, doc.rev);
-          r.conflicts.push(L.name);
+          if (lp) {
+            const m = mergeProjects(lp, theirs, new Map(Object.entries(S?.docs ?? {})), new Date(doc.written));
+            if (m.changed) await host.update(m.project);
+            const now = (await host.load(id)) ?? m.project;
+            state.entries[id] = await write(now, doc.rev);
+            (m.both.length ? r.conflicts : r.merged).push(L.name);
+          }
         } else if (localChanged) {
           lp ??= await host.load(id);
           if (lp) {
@@ -270,7 +277,7 @@ export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: Li
           const p = await take(doc);
           await host.update(p);
           const m = host.list().find(x => x.id === id);
-          state.entries[id] = { sig: rsig, rev: doc.rev, mod: m?.modified ?? p.modified, hash: projectHash(p, keyToSid) };
+          state.entries[id] = { sig: rsig, rev: doc.rev, mod: m?.modified ?? p.modified, hash: projectHash(p, keyToSid), docs: Object.fromEntries(baseOf(p)) };
           r.took.push(p.name);
         }
       } else if (S) {
@@ -289,7 +296,8 @@ export function describe(r: LibraryReport): string {
   if (r.took.length) parts.push(`brought in changes to ${list(r.took)}`);
   if (r.added.length) parts.push(`added ${list(r.added)}`);
   if (r.wrote.length) parts.push(`saved ${list(r.wrote)} to the folder`);
-  if (r.conflicts.length) parts.push(`kept both versions of ${list(r.conflicts)} (look for “conflict copy”)`);
+  if (r.merged.length) parts.push(`combined changes from two versions of ${list(r.merged)}`);
+  if (r.conflicts.length) parts.push(`combined ${list(r.conflicts)}; documents changed in both are side by side (look for “from another device”)`);
   if (r.deletedHere.length) parts.push(`removed ${list(r.deletedHere)}, deleted in another version`);
   if (r.movedAway.length) parts.push(`moved ${list(r.movedAway)} to removed/ in the folder`);
   if (r.errors.length) parts.push(`${r.errors.length} could not be synced`);
