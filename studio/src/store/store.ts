@@ -438,6 +438,11 @@ class Store {
             }
             const parts = [m.took.length ? `${m.took.length} updated` : '', m.added.length ? `${m.added.length} added` : '', m.both.length ? `${m.both.length} changed in both, kept side by side` : ''].filter(Boolean);
             this.say(`Changes from another device were brought in: ${parts.join(', ')}`);
+            if (m.pairs.length) {
+              // Kept until you have looked: two versions of a document need a decision.
+              this.sideBySide = [...m.pairs.map((x, i) => ({ ...x, title: m.both[i] ?? '' })), ...this.sideBySide].slice(0, 10);
+              this.emit('ui');
+            }
           }
           if (!wasDirty && !this.dirty && !m.both.length) {
             // Nothing of ours to add: we now hold what is stored.
@@ -471,6 +476,8 @@ class Store {
       console.error('Could not save', e);
     }
   }
+  /** Documents changed on two devices at once, kept side by side and not yet looked at. */
+  sideBySide: { here: string; other: string; title: string }[] = [];
   /** Run after each save of the open project. */
   onSaved: (() => void)[] = [];
 

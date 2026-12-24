@@ -9,6 +9,7 @@ import { docToParas, parasToDoc } from './convert';
 import { TypoFix } from './typoFix';
 import { GhostAttr, Kept, Spoken, WriteOver, blockAt, blockIndexAt } from './writeOver';
 import { Memos } from './memos';
+import { touch } from '../sync/presence';
 import { record, removedWords } from '../progress/progress';
 import { ReplaceStep } from '@tiptap/pm/transform';
 import { BINDER_MIME, dragState, editors, fadeInto, fullText, piecesFromSelection, piecesFromSlice, rivalsFor, sendToWriter } from './registry';
@@ -123,6 +124,7 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
           }
         });
         record(store.project, idRef.current, before, after, removedWords(cut));
+        touch(idRef.current);
       }
       store.setParas(idRef.current, after, paneKey);
       loaded.current = { id: idRef.current, rev: store.rev.get(idRef.current)?.n ?? 0 };

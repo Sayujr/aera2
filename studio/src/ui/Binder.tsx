@@ -8,12 +8,15 @@ import { markdownToParas } from '../export/markdown';
 import { openMenu, type MenuItem } from './Menu';
 import { openDialog } from './dialogs';
 import { setPreferred } from '../assist/items';
+import { compareDocs, compareTarget } from './compare';
+import { editingElsewhere, usePresenceTick } from '../sync/presence';
 import { addPdf } from '../pdf/add';
 
 type DropWhere = 'before' | 'after' | 'in';
 
 export function Binder() {
   useStore('tree', 'ui');
+  usePresenceTick();
   const [drop, setDrop] = useState<{ id: string; where: DropWhere } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const treeRef = useRef<HTMLDivElement>(null);
@@ -123,8 +126,8 @@ export function Binder() {
             store.emit('tree', 'text');
           },
         });
-        const other = n.versionOf ? store.node(n.versionOf) : null;
-        if (other) items.push({ label: `Compare with “${other.title}”…`, run: () => openDialog({ kind: 'merge', left: { label: other.title, src: other.id, paras: whole(other) }, right: { label: n.title, src: n.paras.some(x => x.alts?.[x.ai ?? 0]?.src === 'claude') ? 'claude' : n.id, paras: whole(n) } }) });
+        const other = compareTarget(n);
+        if (other) items.push({ label: `Compare with “${other.title}”…`, run: () => compareDocs(other.id, n.id) });
       }
     }
     if (n.kind === 'doc' && !n.file) items.push({ label: n.target ? `Target length (${n.target.toLocaleString()} words)…` : 'Target length…', run: () => openDialog({ kind: 'doctarget', nodeId: n.id }) });
@@ -143,6 +146,7 @@ export function Binder() {
   function row(n: BinderNode, depth: number, pinnedRow = false) {
     const kids = n.children.length;
     const ic = n.kind === 'folder' || n.special ? 'f' : n.file ? 'pdf' : kids ? 'st' : '';
+    const here = editingElsewhere(n.id);
     const sel = n.id === store.ui.selId;
     const dz = drop && drop.id === n.id && !pinnedRow ? 'd-' + drop.where : '';
     return (
@@ -213,10 +217,23 @@ export function Binder() {
                   ✓ preferred
                 </i>
               ) : n.versionOf ? (
-                <i className="vtag" title="Another version of a document; both are kept">
-                  version
-                </i>
+                <button
+                  className="vtag"
+                  title="Another version of a document; both are kept. Click to compare them, with the differences marked"
+                  onClick={e => {
+                    e.stopPropagation();
+                    const o = compareTarget(n);
+                    if (o) compareDocs(o.id, n.id);
+                  }}
+                >
+                  version · compare
+                </button>
               ) : null}
+              {here && (
+                <i className="live" title={`Being edited on ${here}`}>
+                  ●
+                </i>
+              )}
               {n.target ? <TargetBar node={n} /> : null}
             </span>
           )}
@@ -323,6 +340,3 @@ function TargetBar({ node }: { node: BinderNode }) {
     </span>
   );
 }
-
-/** A document's paragraphs with faded text counted in, for comparing versions side by side. */
-const whole = (n: BinderNode) => n.paras.map(x => ({ runs: [{ text: (paraText(x) + (x.ghost ? (paraText(x) ? ' ' : '') + x.ghost : '')).trim() }], level: x.level, ghost: '' })).filter(x => x.runs[0].text);

@@ -6,6 +6,7 @@ import { get, set } from '../store/kv';
 import { store } from '../store/store';
 import type { FolderAdapter } from './adapter';
 import { syncStyleFile } from '../ai/style';
+import { folderPresence } from './presence';
 import { describe, emptyState, syncLibrary, type LibraryHost, type LibraryState } from './library';
 import { forgetTauriFolder, getTauriFolder, isTauri, pickFolderTauri } from './tauriAdapter';
 import { forgetFolder, getFolderAccess, isFileSystemAccessSupported, pickFolder, requestFolderPermission } from './webAdapter';
@@ -83,6 +84,7 @@ export function syncLibraryNow(): Promise<void> {
       const r = await syncLibrary(adapter!, host(st.where), state, m => emit({ message: m }));
       await set(STATE_KEY, state);
       await syncStyleFile(adapter!).catch(() => {});
+      await folderPresence(adapter!).catch(() => {});
       const busy = r.took.length + r.added.length + r.wrote.length + r.merged.length + r.conflicts.length + r.deletedHere.length + r.movedAway.length;
       const msg = describe(r);
       emit({ state: r.errors.length ? 'error' : 'ok', last: Date.now(), message: r.errors.length ? `${msg}. ${r.errors[0]}` : msg });

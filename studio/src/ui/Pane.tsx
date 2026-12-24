@@ -8,6 +8,8 @@ import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
 import { setLevel, srcHue } from '../editor/writeOver';
 import { SessionCount } from './Progress';
 import { usePinchZoom } from './Phone';
+import { useEditingElsewhere } from '../sync/presence';
+import { compareDocs, compareTarget } from './compare';
 
 const PAGE_EM = 38.5; // page width in em at 17px
 
@@ -29,6 +31,7 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
   }, []);
 
   const z = pane.z === 'fit' ? fitZ : pane.z;
+  const elsewhere = useEditingElsewhere(pane.id);
   usePinchZoom(scRef, z, nz => store.patchPane(pane.key, { z: nz }));
   if (!node) return <section className="pane" />;
 
@@ -110,7 +113,24 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
             </select>
           </>
         )}
+        {pane.mode === 'doc' && !node.file && compareTarget(node) && (
+          <button
+            className="ib"
+            title="Compare this document with its other version, side by side, with the differences marked"
+            onClick={() => {
+              const o = compareTarget(node);
+              if (o) compareDocs(o.id, node.id);
+            }}
+          >
+            Compare
+          </button>
+        )}
         <span className="grow" />
+        {elsewhere && (
+          <span className="badge live" title="Typing here too would make two versions, kept side by side. It is easier to write in one place at a time.">
+            Being edited on {elsewhere}
+          </span>
+        )}
         {ui.panes.length > 1 &&
           (isWriter ? (
             <span className="badge" title="Faded text you send or drop arrives here">

@@ -17,6 +17,9 @@ import { ClaudeBar } from './ui/ClaudeBar';
 import { LibraryChip } from './ui/LibraryFolder';
 import { initLibrary, syncLibraryNow } from './sync/libraryController';
 import { initBackground } from './ai/background';
+import { initPresence } from './sync/presence';
+import { isTauri } from './sync/tauriAdapter';
+import { desktop } from './ai/desktop';
 import { WELCOMED_KEY } from './ui/Welcome';
 import { initUpdates, ready as updateReady, subscribeUpdate } from './update';
 import { get as kvGet } from './store/kv';
@@ -75,6 +78,12 @@ export default function App() {
         void loadStyle();
         void initAssistant();
         void initBackground({ syncNow: () => void syncLibraryNow() });
+        void (async () => {
+          const claude = onClaudeAi();
+          const phoneLike = matchMedia('(max-width: 700px)').matches || /Mobi|Android|iPhone/.test(navigator.userAgent);
+          const device = isTauri() ? 'the Mac app' : !claude ? 'Escritoire in a browser' : phoneLike ? 'your phone' : (await desktop())?.fs ? 'the claude.ai app on your Mac' : 'claude.ai in a browser';
+          await initPresence(device, claude ? 'db' : 'folder');
+        })();
         if (!store.loadFailed && !(await kvGet(WELCOMED_KEY))) openDialog({ kind: 'welcome' });
         else if (!store.loadFailed) void maybeShowToday();
       });

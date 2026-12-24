@@ -31,11 +31,13 @@ export interface Merged {
   took: string[];
   added: string[];
   both: string[];
+  /** For each document kept side by side: the one here, and the other beside it. */
+  pairs: { here: string; other: string }[];
 }
 
 export function mergeProjects(mine: Project, theirs: Project, base: Map<string, string>, when = new Date()): Merged {
   const out: Project = structuredClone(mine);
-  const res: Merged = { project: out, changed: false, took: [], added: [], both: [] };
+  const res: Merged = { project: out, changed: false, took: [], added: [], both: [], pairs: [] };
   const there = new Map<string, { n: BinderNode; parent: BinderNode | null }>();
   walk(theirs.root, (n, parent) => void there.set(n.id, { n, parent }));
   const here = new Map<string, { n: BinderNode; parent: BinderNode | null }>();
@@ -67,6 +69,7 @@ export function mergeProjects(mine: Project, theirs: Project, base: Map<string, 
     if (n.special) n.children.unshift(copy);
     else sibs.splice(sibs.indexOf(n) + 1, 0, copy);
     res.both.push(n.title);
+    res.pairs.push({ here: n.id, other: copy.id });
     res.changed = true;
   }
 

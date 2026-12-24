@@ -443,3 +443,8 @@ body{overflow:hidden}
 .abanner .btn.pri{background:var(--acc);color:var(--paper);border-color:var(--acc)}
 .vtag{font-style:normal;font-size:10.5px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:1px}
 .vtag.pref{color:light-dark(#1d6a3a,#8fd3a6);border-color:currentColor}
+/* being edited elsewhere, compare */
+.badge.live{background:light-dark(#9a3b12,#f0a37a);color:var(--paper)}
+.row .live{color:light-dark(#9a3b12,#f0a37a);font-style:normal;font-size:10px;margin-left:5px}
+button.vtag{background:none;cursor:pointer;font:inherit;font-size:10.5px}
+button.vtag:hover{color:var(--acc);border-color:var(--acc)}

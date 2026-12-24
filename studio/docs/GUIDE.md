@@ -119,7 +119,13 @@ To have that happen without keeping a window open: in the installed claude.ai Es
 
 ### Two devices at once
 
-Before every save Escritoire looks at whether another open copy (your phone, a Mac browser tab) has saved the same project. If so it brings those changes in first: a document changed only there is taken, one changed only here is kept, and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. On claude.ai this happens as you write; elsewhere when you come back to the app. The project list is put together the same way.
+**Being edited elsewhere.** When you are typing in a document on one device, the others show **Being edited on your phone** (or *the Mac app*, and so on) on that pane, and a dot on it in the binder. If you start typing there anyway, Escritoire says so once. Between claude.ai copies this shows within a second or two; to and from the Mac app it travels through the shared folder and takes 10 to 20 seconds.
+
+**If it happens anyway.** Before every save Escritoire looks at whether another open copy has saved the same project, and brings those changes in first: a document changed only there is taken, one changed only here is kept, and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. A banner says **“…” was changed on two devices at once**, with **Compare**.
+
+**Compare.** Opens the two versions side by side, paragraph by paragraph. Paragraphs that are the same are folded away; in the ones that differ, the words that differ are marked (struck through on one side, highlighted on the other). For each, choose **Left**, **Right** or **Both**, then **Save as document** or **Write over the merge**. You can open it any time from the **Compare** button in a pane's header, the **version · compare** tag in the binder, or the binder's ⋯ menu. When you are done, move the version you don't need to the Trash.
+
+The project list is put together the same way.
 
 ## The binder {#binder}
 
