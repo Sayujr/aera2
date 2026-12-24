@@ -98,6 +98,23 @@ On a narrow screen Escritoire rearranges itself:
 - **The binder** slides in from the left and closes when you pick a document.
 - Messages appear just above the write-over buttons.
 
+## Claude Duet and other assistants {#assistant}
+
+On claude.ai, an assistant outside Escritoire (Claude Duet) can read your drafts and hand you revisions, without ever changing what you wrote.
+
+- **It reads a plain copy.** A few seconds after each save, Escritoire writes every document of the open project as plain text with numbered paragraphs, so the assistant can read it aloud and you can say "paragraph three". A project appears there once you have opened it.
+- **It hands things over through an inbox.** The assistant only adds items; Escritoire takes them in itself, within about half a minute, whenever it is open on any device.
+- **A revision arrives beside the original.** It comes in as a new document right after the original, tagged *version*, in faded text counted as Claude's. The original is never replaced. Write over the faded text or take what you want with Tab (or the phone's write-over buttons).
+- **A banner tells you**: *New from Claude Duet*, with **Review**, which opens the original and the new version together.
+- **Prefer a version.** In the binder's ⋯ menu on a document with versions: **Prefer this version** tags it *✓ preferred*; **Compare with…** opens the two side by side in the merge view. Both versions always stay.
+- The assistant can also add a note to a document, a new document, or a whole project (always added, never replacing one).
+
+Escritoire's own records (projects, the project list) are never written by the assistant.
+
+### Two devices at once
+
+Before every save Escritoire looks at whether another open copy (your phone, a Mac browser tab) has saved the same project. If so it brings those changes in first: a document changed only there is taken, one changed only here is kept, and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. On claude.ai this happens as you write; elsewhere when you come back to the app. The project list is put together the same way.
+
 ## The binder {#binder}
 
 - **Click** an item to open it in the focused pane; **drag** it onto any pane to open it there.
@@ -274,6 +291,15 @@ Where a version can't reach the library folder (a claude.ai browser tab, the pho
 3. If the project is already there, choose **Replace it with this copy** or **Keep both**. You are warned if the copy is older than what is there.
 
 **Save project file…** (not on claude.ai) saves a *.escritoire* file with all the PDFs instead; bring it in with **Or choose a project file…**.
+
+## Bringing a Scrivener project in {#scriv-in}
+
+**Projects → Sync between versions → Bring a project in** also takes a Scrivener project:
+
+- **Choose a file…** and pick the project **zipped** (.scriv.zip or .zip). This is how a .scriv travels on a phone, and what Escritoire's own Scrivener export makes in some versions. On a Mac: right-click the .scriv in Finder → Compress.
+- **Choose a Scrivener folder (.scriv)…** on a computer, and pick the .scriv itself.
+
+The binder, text (headings, italics, bold), notes, synopses, labels and PDFs come across, as a **new project**. Images and web pages are left out and listed. Your Scrivener project is not changed. Scrivener 3 and Scrivener 2 projects both work.
 
 ## Export, Scrivener and Google Drive {#export}
 

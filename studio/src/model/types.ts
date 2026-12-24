@@ -102,6 +102,10 @@ export interface BinderNode {
   file?: FileRef;
   /** Target length in words, shown as a bar in the binder. */
   target?: number;
+  /** This document is another version of that one (its id); both are kept. */
+  versionOf?: string;
+  /** The version you prefer, among a document and its versions. */
+  preferred?: boolean;
 }
 
 export type ProjectKind = 'general' | 'review' | 'paper' | 'dissertation' | 'three-paper' | 'chapter' | 'book' | 'children';

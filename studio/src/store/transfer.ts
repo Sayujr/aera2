@@ -88,7 +88,9 @@ export async function readBundle(text: string): Promise<Bundle> {
   let json = t;
   if (t.startsWith(MAGIC)) {
     try {
-      json = await gunzip(t.slice(MAGIC.length).replace(/\s+/g, ''));
+      const body = t.slice(MAGIC.length);
+      // Compressed text may have been wrapped by whatever carried it; plain JSON must keep its spaces.
+      json = await gunzip(body[0] === 'J' ? body : body.replace(/\s+/g, ''));
     } catch {
       throw new Error('The copied project is cut short or damaged. Copy it again and paste the whole of it');
     }

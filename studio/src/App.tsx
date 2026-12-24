@@ -23,6 +23,8 @@ import { TodayRing, maybeShowToday } from './ui/Progress';
 import { loadStyle } from './ai/style';
 import { AcceptBar, PhoneBar, PhoneTabs, SplitHandle, usePhone, useVisibleHeight } from './ui/Phone';
 import { Fragment, useState } from 'react';
+import { AssistantBanner } from './ui/AssistantBanner';
+import { initAssistant } from './assist/assistant';
 
 function UpdateButton() {
   const u = useSyncExternalStore(subscribeUpdate, () => updateReady);
@@ -70,10 +72,15 @@ export default function App() {
         takeShared();
         initUpdates();
         void loadStyle();
+        void initAssistant();
         if (!store.loadFailed && !(await kvGet(WELCOMED_KEY))) openDialog({ kind: 'welcome' });
         else if (!store.loadFailed) void maybeShowToday();
       });
     const flush = () => void store.saveNow();
+    const look = () => document.visibilityState === 'visible' && void store.pullOutside();
+    addEventListener('focus', look);
+    document.addEventListener('visibilitychange', look);
+    const lookT = setInterval(look, 30000);
     const keys = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === 'F1' || (mod && e.key === '/')) {
@@ -94,6 +101,9 @@ export default function App() {
     addEventListener('keydown', keys);
     return () => {
       removeEventListener('beforeunload', flush);
+      removeEventListener('focus', look);
+      document.removeEventListener('visibilitychange', look);
+      clearInterval(lookT);
       removeEventListener('keydown', keys);
     };
   }, []);
@@ -249,7 +259,10 @@ export default function App() {
         </button>
       </div>
       )}
-      {phone && <PhoneTabs view={view} />}
+      <div className="topx">
+        <AssistantBanner />
+        {phone && <PhoneTabs view={view} />}
+      </div>
       <div className={`body ${(phone ? drawer : ui.binderOpen) ? 'showbinder' : 'nobinder'}`}>
         <Binder />
         {phone && drawer && <div className="pscrim" onClick={() => setDrawer(false)} />}

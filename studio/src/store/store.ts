@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { del, get, set } from './kv';
+import { del, get, rawDb, recordId, set } from './kv';
+import { baseOf, mergeProjects } from './merge';
 import type { BinderNode, BookInfo, NodeKind, Para, Project, ProjectKind, ProjectMeta } from '../model/types';
 import { cloneFresh, findNode, makeNode, nowIso, paraText, plainPara, walk, wordCount } from '../model/util';
 import { sampleOpenIds, sampleProject } from '../model/sample';
@@ -44,6 +45,15 @@ const LIB_KEY = 'escritoire:library';
 const ACTIVE_KEY = 'escritoire:active';
 const SYNC_KEY = 'escritoire:sync-project';
 const pKey = (id: string) => 'escritoire:project:' + id;
+/** A small record beside each project: how many times it has been saved, and by which open copy. */
+const rKey = (id: string) => 'escritoire:rev:' + id;
+interface Rev {
+  n: number;
+  by: string;
+  at: string;
+}
+/** This open copy of the app (a tab, a phone, the Mac). */
+export const SESSION = Math.random().toString(36).slice(2, 10);
 const uKey = (id: string) => 'escritoire:ui:' + id;
 
 export function projectWords(p: Project): number {
@@ -98,6 +108,15 @@ class Store {
   private counters: Record<Channel, number> = { tree: 0, ui: 0, text: 0, lib: 0 };
   private listeners = new Set<() => void>();
   private saveT: ReturnType<typeof setTimeout> | undefined;
+  /** The save count of the open project as this copy last saw it, and its documents then. */
+  private seen: number | undefined;
+  private base = new Map<string, string>();
+  private saving: Promise<void> | null = null;
+  /** Something here changed since the last save. */
+  private dirty = false;
+  private quiet = false;
+  private again = false;
+  private unwatch: (() => void) | null = null;
   private msgT: ReturnType<typeof setTimeout> | undefined;
   onProjectReplaced: (() => void)[] = [];
 
@@ -152,6 +171,9 @@ class Store {
       this.ui.focusKey = this.ui.writeKey;
     } else this.resetLayout();
     void set(ACTIVE_KEY, id).catch(() => {});
+    this.seen = ((await get(rKey(id)).catch(() => undefined)) as Rev | undefined)?.n;
+    this.base = baseOf(p);
+    void this.watch(id);
     return true;
   }
 
@@ -169,18 +191,46 @@ class Store {
 
   async createProject(kind: ProjectKind, name: string, book?: BookInfo): Promise<Project> {
     const p = newProject(kind, name.trim() || 'Untitled project', book);
+    this.addedIds.add(p.id);
     await set(pKey(p.id), p);
     this.library.unshift(metaOf(p, nowIso()));
-    await set(LIB_KEY, this.library);
+    await this.saveLibrary();
     await this.switchProject(p.id);
     return p;
   }
 
+  private addedIds = new Set<string>();
+  private removedIds = new Set<string>();
+  /**
+   * Save the list of projects without losing one that another open copy added (or bringing
+   * back one it deleted): the stored list and ours are put together first.
+   */
+  private async saveLibrary(): Promise<void> {
+    const stored = ((await get(LIB_KEY).catch(() => undefined)) as ProjectMeta[] | undefined) ?? [];
+    const there = new Set(stored.map(m => m.id));
+    const here = new Set(this.library.map(m => m.id));
+    let changed = false;
+    for (const m of stored)
+      if (!here.has(m.id) && !this.removedIds.has(m.id)) {
+        this.library.push(m);
+        changed = true;
+      }
+    if (stored.length)
+      for (const m of [...this.library])
+        if (!there.has(m.id) && !this.addedIds.has(m.id) && m.id !== this.project.id && !(await get(rKey(m.id)).catch(() => 1)) && !(await get(pKey(m.id)).catch(() => 1))) {
+          this.library = this.library.filter(x => x.id !== m.id);
+          changed = true;
+        }
+    await set(LIB_KEY, this.library);
+    if (changed) this.emit('lib');
+  }
+
   /** Save a whole project made elsewhere (an import) without opening it. */
   async addProject(p: Project): Promise<void> {
+    this.addedIds.add(p.id);
     await set(pKey(p.id), p);
     this.library.unshift(metaOf(p, nowIso()));
-    await set(LIB_KEY, this.library);
+    await this.saveLibrary();
     this.emit('lib');
   }
 
@@ -199,11 +249,12 @@ class Store {
   async addProjects(ps: Project[], onProgress?: (n: number) => void): Promise<void> {
     let n = 0;
     for (const p of ps) {
+      this.addedIds.add(p.id);
       await set(pKey(p.id), p);
       this.library.push(metaOf(p, p.modified));
       if (++n % 50 === 0) onProgress?.(n);
     }
-    await set(LIB_KEY, this.library);
+    await this.saveLibrary();
     this.emit('lib');
   }
 
@@ -219,7 +270,7 @@ class Store {
       await set(pKey(id), p);
       const m = this.library.find(x => x.id === id);
       if (m) m.name = name;
-      await set(LIB_KEY, this.library);
+      await this.saveLibrary();
     }
     this.emit('lib');
   }
@@ -235,9 +286,11 @@ class Store {
     }
     if (id === this.project.id) await this.switchProject(this.library.find(m => m.id !== id)!.id);
     this.library = this.library.filter(m => m.id !== id);
-    await set(LIB_KEY, this.library);
+    this.removedIds.add(id);
+    await this.saveLibrary();
     await del(pKey(id));
     await del(uKey(id));
+    await del(rKey(id));
     this.emit('lib');
   }
 
@@ -254,9 +307,11 @@ class Store {
     }
     p.modified = nowIso();
     await set(pKey(p.id), p);
+    const r = (await get(rKey(p.id)).catch(() => undefined)) as Rev | undefined;
+    await set(rKey(p.id), { n: (r?.n ?? 0) + 1, by: SESSION, at: p.modified } satisfies Rev);
     const i = this.library.findIndex(m => m.id === p.id);
     if (i >= 0) this.library[i] = metaOf(p, this.library[i].created);
-    await set(LIB_KEY, this.library);
+    await this.saveLibrary();
     this.emit('lib');
   }
 
@@ -335,24 +390,107 @@ class Store {
   }
 
   private scheduleSave(): void {
+    if (this.quiet) return;
+    this.dirty = true;
     clearTimeout(this.saveT);
     this.saveT = setTimeout(() => this.saveNow(), 600);
   }
-  async saveNow(): Promise<void> {
+  /**
+   * Save the open project. Before writing, look at whether another open copy (the phone, the
+   * Mac) has saved since this one last looked; if so, take in what it changed first, so
+   * neither overwrites the other.
+   */
+  saveNow(): Promise<void> {
     clearTimeout(this.saveT);
-    if (this.loadFailed) return;
-    this.project.modified = nowIso();
+    if (this.loadFailed) return Promise.resolve();
+    if (this.saving) {
+      this.again = true;
+      return this.saving;
+    }
+    this.saving = (async () => {
+      do {
+        this.again = false;
+        await this.saveOnce();
+      } while (this.again);
+    })().finally(() => (this.saving = null));
+    return this.saving;
+  }
+  private async saveOnce(): Promise<void> {
     try {
+      const id = this.project.id;
+      const wasDirty = this.dirty;
+      this.dirty = false;
+      const stored = (await get(rKey(id))) as Rev | undefined;
+      const outside = !!stored && stored.n !== this.seen && stored.by !== SESSION;
+      if (!outside && !wasDirty && this.seen !== undefined) return;
+      if (outside) {
+        const theirs = (await get(pKey(id))) as Project | undefined;
+        if (id !== this.project.id) return;
+        if (theirs && Array.isArray(theirs.root)) {
+          const m = mergeProjects(this.project, theirs, this.base);
+          if (m.changed) {
+            // Taking their changes in is not a change of ours: it needs no save of its own.
+            this.quiet = true;
+            try {
+              this.adoptProject(m.project);
+            } finally {
+              this.quiet = false;
+            }
+            const parts = [m.took.length ? `${m.took.length} updated` : '', m.added.length ? `${m.added.length} added` : '', m.both.length ? `${m.both.length} changed in both, kept side by side` : ''].filter(Boolean);
+            this.say(`Changes from another device were brought in: ${parts.join(', ')}`);
+          }
+          if (!wasDirty && !this.dirty && !m.both.length) {
+            // Nothing of ours to add: we now hold what is stored.
+            this.seen = stored!.n;
+            this.base = baseOf(this.project);
+            return;
+          }
+        }
+      }
       const p = this.project;
+      p.modified = nowIso();
       await set(pKey(p.id), p);
+      const n = (stored?.n ?? 0) + 1;
+      await set(rKey(p.id), { n, by: SESSION, at: p.modified } satisfies Rev);
+      this.seen = n;
+      this.base = baseOf(p);
       const i = this.library.findIndex(m => m.id === p.id);
       const meta = metaOf(p, i >= 0 ? this.library[i].created : undefined);
       if (i >= 0) this.library[i] = meta;
       else this.library.unshift(meta);
-      await set(LIB_KEY, this.library);
+      await this.saveLibrary();
+      for (const f of this.onSaved) f();
     } catch (e) {
       console.error('Could not save', e);
     }
+  }
+  /** Run after each save of the open project. */
+  onSaved: (() => void)[] = [];
+
+  /** Has another open copy saved this project? Then bring its changes in now. */
+  async pullOutside(): Promise<void> {
+    if (!this.ready || this.loadFailed) return;
+    const stored = (await get(rKey(this.project.id)).catch(() => undefined)) as Rev | undefined;
+    if (stored && stored.n !== this.seen && stored.by !== SESSION) await this.saveNow();
+    // A project another copy added shows in the list here too.
+    const lib = ((await get(LIB_KEY).catch(() => undefined)) as ProjectMeta[] | undefined) ?? [];
+    const fresh = lib.filter(m => !this.library.some(x => x.id === m.id) && !this.removedIds.has(m.id));
+    if (fresh.length) {
+      this.library.push(...fresh);
+      this.emit('lib');
+    }
+  }
+  /** On claude.ai, hear about another copy's save as it happens. */
+  private async watch(id: string): Promise<void> {
+    this.unwatch?.();
+    this.unwatch = null;
+    const raw = await rawDb();
+    const ref = raw?.db.doc(`${raw.base}/${recordId(rKey(id))}`);
+    if (!ref?.onSnapshot || id !== this.project.id) return;
+    this.unwatch = ref.onSnapshot(
+      () => void this.pullOutside(),
+      () => {},
+    );
   }
 
   /** Put new content (a restored backup) in place of the open project. */

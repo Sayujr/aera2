@@ -146,3 +146,33 @@ export async function get<T = unknown>(key: string): Promise<T | undefined> {
 
 export const set = (key: string, value: unknown): Promise<void> => queue(key, value, false);
 export const del = (key: string): Promise<void> => queue(key, undefined, true);
+
+/** The claude.ai store itself and your private path in it, for records other apps read; null elsewhere. */
+export interface RawSnap {
+  id: string;
+  exists: boolean;
+  metadata?: { fromCache?: boolean };
+  data(): Record<string, unknown> | undefined;
+}
+export interface RawDoc {
+  get(): Promise<RawSnap>;
+  set(d: Record<string, unknown>): Promise<void>;
+  delete(): Promise<void>;
+  acquire?(o: { holder: string; ttlMs?: number }): Promise<{ acquired: boolean }>;
+  onSnapshot?(next: (s: RawSnap) => void, error?: (e: unknown) => void): () => void;
+}
+export interface RawCollection {
+  get(): Promise<{ docs: RawSnap[]; metadata?: { fromCache?: boolean } }>;
+  doc(id: string): RawDoc;
+  onSnapshot(next: (s: { docs: RawSnap[]; metadata?: { fromCache?: boolean } }) => void, error?: (e: unknown) => void): () => void;
+}
+export interface RawDb {
+  doc(path: string): RawDoc;
+  collection(path: string): RawCollection;
+}
+export async function rawDb(): Promise<{ db: RawDb; base: string } | null> {
+  const b = await backend();
+  return b.kind === 'db' ? { db: b.db as unknown as RawDb, base: b.base } : null;
+}
+/** The stored record id for a key (for watching one record). */
+export const recordId = docId;

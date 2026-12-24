@@ -434,3 +434,12 @@ body{overflow:hidden}
 .scrim{padding:8px}.dlg{padding:14px 14px}
 .menu{max-height:80vh;overflow:auto}
 }
+/* assistant banner, versions */
+.app{grid-template-rows:auto auto minmax(0,1fr) auto}
+.abanner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:color-mix(in srgb,var(--acc) 10%,var(--paper));border-bottom:1px solid var(--line);font-size:13.5px}
+.abanner.bad{background:color-mix(in srgb,hsl(28 80% 55%) 14%,var(--paper))}
+.abanner .at{flex:1 1 16em}
+.abanner .btn{min-height:32px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600}
+.abanner .btn.pri{background:var(--acc);color:var(--paper);border-color:var(--acc)}
+.vtag{font-style:normal;font-size:10.5px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.vtag.pref{color:light-dark(#1d6a3a,#8fd3a6);border-color:currentColor}

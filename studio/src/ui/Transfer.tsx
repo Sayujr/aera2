@@ -6,6 +6,9 @@ import { walk } from '../model/util';
 import { saveBytes } from './files';
 import { closeDialog } from './dialogs';
 import { LibraryFolderPanel } from './LibraryFolder';
+import { scrivFiles, scrivFilesFromZip, scrivToProject } from '../export/scrivIn';
+import { putFile } from '../store/blobs';
+import { findNode } from '../model/util';
 
 type Bundle = Awaited<ReturnType<typeof readBundle>>;
 const CLIP_MAX = 15 * 1024 * 1024; // PDFs on the clipboard, in bytes
@@ -91,6 +94,48 @@ export function Transfer() {
     setBusy(false);
   };
 
+  /** A Scrivener project (its files, by path) becomes a new project here. */
+  const bringScriv = async (files: Map<string, Uint8Array>, fallbackName: string) => {
+    setErr('');
+    setInc(null);
+    setDone(null);
+    setBusy(true);
+    try {
+      const r = scrivToProject(files, fallbackName);
+      if (store.library.some(m => m.name === r.project.name)) r.project.name += ' (from Scrivener)';
+      for (const f of r.pdfs) {
+        const n = findNode(r.project, f.nodeId)?.node;
+        if (!n) continue;
+        const key = await putFile(new File([f.bytes as BlobPart], f.name, { type: 'application/pdf' }));
+        n.file = { type: 'pdf', key, name: f.name, cite: n.title, highlights: [] };
+      }
+      await store.addProject(r.project);
+      const left = r.skipped.length ? ` Not brought in (images, web pages or other files): ${r.skipped.slice(0, 6).join(', ')}${r.skipped.length > 6 ? ` and ${r.skipped.length - 6} more` : ''}.` : '';
+      setDone({ id: r.project.id, msg: `Added “${r.project.name}” from Scrivener: ${r.docs} document${r.docs === 1 ? '' : 's'}, ${projectWords(r.project).toLocaleString()} words${r.pdfs.length ? `, ${r.pdfs.length} PDF${r.pdfs.length > 1 ? 's' : ''}` : ''}.${left} Your Scrivener project is unchanged.` });
+    } catch (e) {
+      setErr('Could not bring it in: ' + (e as Error).message);
+    }
+    setBusy(false);
+  };
+  const pickFile = async (f: File) => {
+    if (/\.zip$/i.test(f.name)) {
+      try {
+        await bringScriv(scrivFilesFromZip(new Uint8Array(await f.arrayBuffer())), f.name.replace(/(\.scriv)?\.zip$/i, ''));
+      } catch (e) {
+        setErr((e as Error).message);
+      }
+    } else await read(await f.text());
+  };
+  const pickFolder = async (list: FileList) => {
+    try {
+      const entries: [string, Uint8Array][] = [];
+      for (const f of [...list]) entries.push([(f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name, new Uint8Array(await f.arrayBuffer())]);
+      await bringScriv(scrivFiles(entries), 'Scrivener project');
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
   const here = inc ? existing(inc) : null;
   let docs = 0;
   if (inc) walk(inc.project.root, n => void (n.kind === 'doc' && docs++));
@@ -141,17 +186,34 @@ export function Transfer() {
           }}
           aria-label="Paste a copied project"
         />
+        <p className="hint">
+          A file can be a project saved from Escritoire (.escritoire), or a <b>Scrivener project zipped</b> (.scriv.zip or .zip): on a phone, or from Escritoire’s own Scrivener export, that is how a .scriv travels. It comes in as a new project; nothing here is replaced.
+        </p>
         <div className="row2">
           <label className="btn">
-            Or choose a project file…
+            Or choose a file…
             <input
               type="file"
-              accept={FILE_EXT + ',.json,application/json'}
+              accept={FILE_EXT + ',.json,application/json,.zip,application/zip'}
               hidden
               onChange={async e => {
                 const f = e.target.files?.[0];
                 e.target.value = '';
-                if (f) await read(await f.text());
+                if (f) await pickFile(f);
+              }}
+            />
+          </label>
+          <label className="btn" title="On a computer: choose the .scriv folder itself">
+            Choose a Scrivener folder (.scriv)…
+            <input
+              type="file"
+              hidden
+              multiple
+              {...({ webkitdirectory: '' } as Record<string, string>)}
+              onChange={async e => {
+                const l = e.target.files;
+                if (l?.length) await pickFolder(l);
+                e.target.value = '';
               }}
             />
           </label>

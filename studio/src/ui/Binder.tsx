@@ -7,6 +7,7 @@ import { BINDER_MIME, CARD_MIME } from '../editor/registry';
 import { markdownToParas } from '../export/markdown';
 import { openMenu, type MenuItem } from './Menu';
 import { openDialog } from './dialogs';
+import { setPreferred } from '../assist/items';
 import { addPdf } from '../pdf/add';
 
 type DropWhere = 'before' | 'after' | 'in';
@@ -110,6 +111,22 @@ export function Binder() {
       items.push({ label: 'Duplicate', run: () => store.duplicate(n.id) });
     }
     items.push({ label: n.pinned ? 'Unpin' : 'Pin to top', run: () => store.update(n.id, { pinned: !n.pinned }) });
+    if (n.kind === 'doc' && !n.file && !store.inTrash(n.id)) {
+      let versions = !!n.versionOf;
+      if (!versions) walk(p.root, x => void (x.versionOf === n.id && (versions = true)));
+      if (versions) {
+        items.push({
+          label: n.preferred ? 'No longer the preferred version' : 'Prefer this version',
+          run: () => {
+            store.snap(`preferred version “${n.title}”`);
+            setPreferred(store.project, n.id, !n.preferred);
+            store.emit('tree', 'text');
+          },
+        });
+        const other = n.versionOf ? store.node(n.versionOf) : null;
+        if (other) items.push({ label: `Compare with “${other.title}”…`, run: () => openDialog({ kind: 'merge', left: { label: other.title, src: other.id, paras: whole(other) }, right: { label: n.title, src: n.paras.some(x => x.alts?.[x.ai ?? 0]?.src === 'claude') ? 'claude' : n.id, paras: whole(n) } }) });
+      }
+    }
     if (n.kind === 'doc' && !n.file) items.push({ label: n.target ? `Target length (${n.target.toLocaleString()} words)…` : 'Target length…', run: () => openDialog({ kind: 'doctarget', nodeId: n.id }) });
     items.push('-');
     items.push({ label: 'Label: none', run: () => store.update(n.id, { labelId: -1 }) });
@@ -191,6 +208,15 @@ export function Binder() {
             <span className="nm">
               {n.title}
               {n.labelId >= 0 && labelColor(n.labelId) && <i className="lb" style={{ background: labelColor(n.labelId) }} />}
+              {n.preferred ? (
+                <i className="vtag pref" title="The version you prefer">
+                  ✓ preferred
+                </i>
+              ) : n.versionOf ? (
+                <i className="vtag" title="Another version of a document; both are kept">
+                  version
+                </i>
+              ) : null}
               {n.target ? <TargetBar node={n} /> : null}
             </span>
           )}
@@ -297,3 +323,6 @@ function TargetBar({ node }: { node: BinderNode }) {
     </span>
   );
 }
+
+/** A document's paragraphs with faded text counted in, for comparing versions side by side. */
+const whole = (n: BinderNode) => n.paras.map(x => ({ runs: [{ text: (paraText(x) + (x.ghost ? (paraText(x) ? ' ' : '') + x.ghost : '')).trim() }], level: x.level, ghost: '' })).filter(x => x.runs[0].text);
