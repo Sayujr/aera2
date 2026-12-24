@@ -206,6 +206,16 @@ let index: IndexDoc[] | null = null;
 let readT: ReturnType<typeof setTimeout> | undefined;
 let reading = false;
 
+async function writeCopy(n: BinderNode, path: string, was: IndexDoc | undefined): Promise<void> {
+  const p = store.project;
+  const read = raw!.db.collection(`${root()}/read`);
+  const r = readingText(n);
+  const parts = split(r.text);
+  const head = { escritoire: 1, kind: 'reading-copy', project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, parts: parts.length };
+  for (let i = 0; i < parts.length; i++) await read.doc(i ? `${n.id}~${i}` : n.id).set(i ? { escritoire: 1, part: i, parts: parts.length, text: parts[i] } : { ...head, part: 0, text: parts[0], ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
+  for (let i = parts.length; i < (was?.parts ?? 1); i++) await read.doc(`${n.id}~${i}`).delete().catch(() => {});
+}
+
 async function syncReading(): Promise<void> {
   if (!raw || reading || !store.ready || store.loadFailed) return;
   reading = true;
@@ -227,23 +237,31 @@ async function syncReading(): Promise<void> {
       if (!n.file && !n.special) nodes.push(n);
     });
     let changed = next.length !== index.length - mine.size;
+    let stopped = false;
     for (const n of nodes) {
       const path = pathOf(p, n.id);
       const was = mine.get(n.id);
       mine.delete(n.id);
-      if (was && was.modified === n.modified && was.path === path && was.projectName === p.name) {
-        next.push(was);
+      if (stopped || (was && was.modified === n.modified && was.path === path && was.projectName === p.name)) {
+        if (was) next.push(was);
+        continue;
+      }
+      try {
+        await writeCopy(n, path, was);
+      } catch (e) {
+        // The store asked us to slow down (a big project's first pass): keep what is done, go on later.
+        console.warn('Reading copies paused', e);
+        stopped = true;
+        if (was) next.push(was);
         continue;
       }
       const r = readingText(n);
       const parts = split(r.text);
-      const head = { escritoire: 1, kind: 'reading-copy', project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, parts: parts.length };
-      for (let i = 0; i < parts.length; i++) await read.doc(i ? `${n.id}~${i}` : n.id).set(i ? { escritoire: 1, part: i, parts: parts.length, text: parts[i] } : { ...head, part: 0, text: parts[0], ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
-      for (let i = parts.length; i < (was?.parts ?? 1); i++) await read.doc(`${n.id}~${i}`).delete().catch(() => {});
       next.push({ project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, record: n.id, parts: parts.length, ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
       changed = true;
     }
-    for (const gone of mine.values()) {
+    if (stopped) scheduleReading(20000);
+    for (const gone of stopped ? [] : mine.values()) {
       for (let i = 0; i < gone.parts; i++) await read.doc(i ? `${gone.doc}~${i}` : gone.doc).delete().catch(() => {});
       changed = true;
     }
