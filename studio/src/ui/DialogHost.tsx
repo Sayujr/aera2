@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { closeDialog, useDialog } from './dialogs';
 import { ExportDialog } from './ExportDialog';
 import { DriveDialog } from './DriveDialog';
@@ -14,6 +14,19 @@ import { WriteWithClaude } from './WriteWithClaude';
 
 export function DialogHost() {
   const d = useDialog();
+  const box = useRef<HTMLDivElement>(null);
+  const kind = d?.kind;
+  useEffect(() => {
+    // Move the keyboard into the dialog and name it for screen readers.
+    const el = box.current;
+    if (!el) return;
+    const h = el.querySelector('h2');
+    if (h) {
+      h.id ||= 'dlg-title';
+      el.setAttribute('aria-labelledby', h.id);
+    }
+    if (!el.contains(document.activeElement)) el.focus();
+  }, [kind]);
   useEffect(() => {
     if (!d) return;
     const k = (e: KeyboardEvent) => e.key === 'Escape' && closeDialog();
@@ -26,7 +39,7 @@ export function DialogHost() {
       className="scrim"
       onMouseDown={e => e.target === e.currentTarget && closeDialog()}
     >
-      <div className={`dlg ${['library', 'claude', 'welcome', 'helpers', 'names'].includes(d.kind) ? 'wide' : ''} ${d.kind === 'merge' || d.kind === 'help' || d.kind === 'progress' ? 'full' : ''}`} role="dialog" aria-modal="true">
+      <div className={`dlg ${['library', 'claude', 'welcome', 'helpers', 'names'].includes(d.kind) ? 'wide' : ''} ${d.kind === 'merge' || d.kind === 'help' || d.kind === 'progress' ? 'full' : ''}`} role="dialog" aria-modal="true" tabIndex={-1} ref={box}>
         {d.kind === 'export' && <ExportDialog nodeId={d.nodeId} />}
         {d.kind === 'drive' && <DriveDialog nodeId={d.nodeId} />}
         {d.kind === 'sync' && <SyncDialog />}

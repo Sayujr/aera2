@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { store, useStore } from './store/store';
 import { Binder } from './ui/Binder';
 import { Pane } from './ui/Pane';
-import { MenuHost, openMenu } from './ui/Menu';
+import { MenuHost, openMenu, type MenuItem } from './ui/Menu';
 import { DialogHost } from './ui/DialogHost';
 import { openDialog } from './ui/dialogs';
 import { editors, clearFaded, writtenText } from './editor/registry';
@@ -165,17 +165,22 @@ export default function App() {
         >
           ✦ Claude ▾
         </button>
-        <button className="ib" onClick={() => openDialog({ kind: 'merge' })} title="Merge two versions paragraph by paragraph">
-          Merge…
+        <button
+          className="ib"
+          onMouseDown={e => e.preventDefault()}
+          title="More tools: merge two versions, typo fixing, Escritoire on claude.ai"
+          onClick={e => {
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            const items: MenuItem[] = [
+              { label: 'Merge two versions…', run: () => openDialog({ kind: 'merge' }) },
+              { label: `${ui.typos !== false ? '✓ ' : ''}Fix typos as I type`, run: () => store.setUI({ typos: ui.typos === false }) },
+            ];
+            if (ESCRITOIRE_ON_CLAUDE && !onClaudeAi()) items.push('-', { label: '↗ Open Escritoire on claude.ai', run: () => void window.open(ESCRITOIRE_ON_CLAUDE, '_blank', 'noopener') });
+            openMenu(r.left, r.bottom + 4, items);
+          }}
+        >
+          Tools ▾
         </button>
-        <button className={`ib ${ui.typos !== false ? 'on' : ''}`} onClick={() => store.setUI({ typos: ui.typos === false })} title="Fix typos as you type. Backspace straight after a fix puts your word back">
-          Typos
-        </button>
-        {ESCRITOIRE_ON_CLAUDE && !onClaudeAi() && (
-          <a className="ib" href={ESCRITOIRE_ON_CLAUDE} target="_blank" rel="noopener" title="Open Escritoire on claude.ai, with Claude, dictation and storage built in">
-            ↗ claude.ai
-          </a>
-        )}
         <span className="sep" />
         <button
           className="ib"
@@ -211,17 +216,21 @@ export default function App() {
             <ClaudeBar />
           </>
         ) : (
-          <>
-        <button className="ib" onClick={() => openDialog({ kind: 'export', nodeId: ui.selId })} title="Export a folder or the whole project to Scrivener, Word or Markdown">
-          Export
-        </button>
-        <button className="ib" onClick={() => openDialog({ kind: 'drive', nodeId: ui.selId })} title="Send a document or folder to Google Drive">
-          Drive
-        </button>
-        <button className="ib" onClick={() => openDialog({ kind: 'sync' })} title="Two-way synced folder and backups">
-          Sync <SyncStatus />
-        </button>
-          </>
+          <button
+            className="ib"
+            onMouseDown={e => e.preventDefault()}
+            title="Export to Scrivener, Word or Markdown; send to Google Drive; synced folder and backups"
+            onClick={e => {
+              const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+              openMenu(r.left, r.bottom + 4, [
+                { label: 'Export: Scrivener, Word, Markdown…', run: () => openDialog({ kind: 'export', nodeId: ui.selId }) },
+                { label: 'Send to Google Drive…', run: () => openDialog({ kind: 'drive', nodeId: ui.selId }) },
+                { label: 'Synced folder and backups…', run: () => openDialog({ kind: 'sync' }) },
+              ]);
+            }}
+          >
+            Files ▾ <SyncStatus />
+          </button>
         )}
         <button className="ib" onClick={() => openDialog({ kind: 'help' })} title="Guide and FAQ (F1)" aria-label="Help">
           ?

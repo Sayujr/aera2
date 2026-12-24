@@ -241,7 +241,7 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
   }
 
   return (
-    <div className="page" style={{ ['--z' as string]: zoom }} ref={pageRef} onMouseMove={onMove} onMouseLeave={() => setGut(null)}>
+    <div className="page" style={{ ['--z' as string]: zoom }} ref={pageRef} onCopy={cleanClipboard} onCut={cleanClipboard} onMouseMove={onMove} onMouseLeave={() => setGut(null)}>
       <EditorContent editor={editor} />
       {gut && (
         <div className="gut" style={{ top: gut.top }}>
@@ -270,6 +270,16 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
       )}
     </div>
   );
+}
+
+/**
+ * Faded text, paragraph versions and memo cards ride along as hidden attributes when a
+ * paragraph is copied. Take them out, so they never reach another app (or another paragraph).
+ */
+function cleanClipboard(e: React.ClipboardEvent) {
+  const html = e.clipboardData.getData('text/html');
+  if (!html || !/data-(g|alts|gi|memos)=/.test(html)) return;
+  e.clipboardData.setData('text/html', html.replace(/\sdata-(?:g|alts|gi|memos)="[^"]*"/g, ''));
 }
 
 function loadFresh(editor: Editor, id: string) {

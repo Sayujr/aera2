@@ -28,3 +28,14 @@ describe("Claude's marks", () => {
     ]);
   });
 });
+
+import { isEcho } from './voiceControl';
+describe('listen and answer', () => {
+  it('drops the read-aloud sentence heard back, keeps a real answer', () => {
+    const read = 'The reader is left to assemble it from what the butler refuses to say.';
+    expect(isEcho('the reader is left to assemble it from what the butler refuses to say', read)).toBe(true);
+    expect(isEcho('reader is left to assemble it from what', read)).toBe(true);
+    expect(isEcho('We piece it together from his silences', read)).toBe(false);
+    expect(isEcho('take', read)).toBe(false);
+  });
+});

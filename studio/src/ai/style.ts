@@ -65,3 +65,19 @@ export function stylePrompt(samples: Sample[]): string {
     .filter(Boolean)
     .join('\n\n');
 }
+
+/**
+ * Keep the note (not the samples) in step between versions through the shared library folder:
+ * whichever side was saved last wins.
+ */
+export async function syncStyleFile(a: { exists(p: string): Promise<boolean>; read(p: string): Promise<Uint8Array>; write(p: string, d: string): Promise<void> }): Promise<void> {
+  const mine = await loadStyle();
+  let theirs: { note?: string; on?: boolean; updated?: string } | null = null;
+  try {
+    if (await a.exists('style.json')) theirs = JSON.parse(new TextDecoder().decode(await a.read('style.json')));
+  } catch {
+    theirs = null;
+  }
+  if (theirs?.updated && typeof theirs.note === 'string' && theirs.updated > (mine.updated || '')) await saveStyle({ ...mine, note: theirs.note, on: theirs.on !== false, updated: theirs.updated });
+  else if (mine.updated && mine.note.trim() && mine.updated > (theirs?.updated ?? '')) await a.write('style.json', JSON.stringify({ escritoire: 1, kind: 'style', note: mine.note, on: mine.on, updated: mine.updated }, null, 1));
+}

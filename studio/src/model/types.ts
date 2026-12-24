@@ -136,6 +136,10 @@ export type Counts = [number, number, number, number, number];
 export interface DayStat {
   /** Per document: counts when the day's first edit began, and now. */
   docs: Record<string, { b: Counts; c: Counts }>;
+  /** Own words written today: every word added counts; cutting does not take it back. */
+  add?: number;
+  /** The same, counting words taken from Claude and other drafts too. */
+  addAll?: number;
   /** Words cut or replaced. */
   rev: number;
   /** Minutes with writing in them. */

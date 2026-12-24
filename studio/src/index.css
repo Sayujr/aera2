@@ -398,3 +398,4 @@ a.ib{text-decoration:none;color:inherit}
 .samples li{display:flex;gap:10px;align-items:center;padding:5px 10px;font-size:13px;border-bottom:1px solid var(--line)}
 .samples li:last-child{border:0}.samples li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.samples small{color:var(--mut)}
 .heat{max-width:340px}
+.dlg:focus{outline:none}

@@ -42,8 +42,11 @@ export function gatherNames(projectOnly: boolean): string[] {
       names(b.author, 3);
       names(b.title, 1);
     }
+  // A single name that is part of a longer one in the list ("García" beside "García Márquez") is dropped.
+  const inLonger = new Set<string>();
+  for (const w of count.keys()) if (w.includes(' ')) for (const part of w.split(' ')) inLonger.add(part);
   return [...count]
-    .filter(([w, n]) => n >= 2 || w.includes(' '))
+    .filter(([w, n]) => (n >= 2 || w.includes(' ')) && !(!w.includes(' ') && inLonger.has(w)))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([w]) => w)
     .slice(0, 600);

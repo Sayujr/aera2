@@ -4,10 +4,11 @@ import { walk, wordCount } from '../model/util';
 /**
  * Writing done, counted by where the words came from, and the target arithmetic.
  *
- * Words are counted from the draft as it stands: each document's counts when the day's first
- * edit began and now. So a day's "own words" is the net growth of words you typed or spoke
- * (cutting shows as revision, not as negative effort), and Tab-taken words from Claude are kept
- * apart. Kept words from your own talk or your own end-of-session start count as yours.
+ * Two figures per day. Words written (what targets and charts use): every own word added
+ * counts, and cutting does not take it back; words cut or replaced show as revision. And the
+ * draft's net change by source (typed, spoken, your talk, Claude, other drafts), from each
+ * document's counts when the day's first edit began and now. Tab-taken words from Claude are
+ * kept apart; words kept from your own talk or your own end-of-session start count as yours.
  */
 
 export const OWN_SRC = new Set(['talk', 'start']);
@@ -99,7 +100,13 @@ function day(p: Project, k: string): DayStat {
 export const removedWords = (texts: string[]): number => texts.reduce((a, t) => a + wordCount(t), 0);
 
 /** Session (since the app opened, or since a 30-minute break): per document starting counts and minutes. */
-export const session = { start: 0, last: 0, min: 0, base: new Map<string, Counts>(), cur: new Map<string, Counts>() };
+export const session = { start: 0, last: 0, min: 0, add: new Map<string, number>() };
+
+/**
+ * Words written by one edit: growth counts in full; a slip corrected (a word or two backspaced)
+ * takes it back; a real cut does not, since that is revision, not un-writing.
+ */
+const grow = (sum: number, delta: number): number => (delta > 0 ? sum + delta : delta >= -2 ? Math.max(0, sum + delta) : sum);
 
 /** Record one edit of a document. */
 export function record(p: Project, nodeId: string, before: Para[], after: Para[], removed: number, now = Date.now()): void {
@@ -107,8 +114,13 @@ export function record(p: Project, nodeId: string, before: Para[], after: Para[]
   const d = day(p, dayKey(new Date(now)));
   const cur = countsOf(after);
   const e = d.docs[nodeId];
+  const prev = e ? e.c : countsOf(before);
   if (e) e.c = cur;
-  else d.docs[nodeId] = { b: countsOf(before), c: cur };
+  else d.docs[nodeId] = { b: prev, c: cur };
+  const dOwn = own(cur) - own(prev);
+  const dAll = all(cur) - all(prev);
+  d.add = grow(d.add ?? 0, dOwn);
+  d.addAll = grow(d.addAll ?? 0, dAll);
   d.rev += removed;
   const m = Math.floor(now / 60000);
   if (d.last !== m) {
@@ -120,20 +132,18 @@ export function record(p: Project, nodeId: string, before: Para[], after: Para[]
   if (!session.last || m - session.last >= 30) {
     session.start = m;
     session.min = 0;
-    session.base.clear();
-    session.cur.clear();
+    session.add.clear();
   }
   if (session.last !== m) session.min++;
   session.last = m;
-  if (!session.base.has(nodeId)) session.base.set(nodeId, countsOf(before));
-  session.cur.set(nodeId, cur);
+  session.add.set(nodeId, grow(session.add.get(nodeId) ?? 0, dOwn));
 }
 
 /** This session's own words in one document (or all), and its minutes. */
 export function sessionWords(nodeId?: string): { words: number; min: number } {
   if (!session.last || Math.floor(Date.now() / 60000) - session.last >= 30) return { words: 0, min: 0 };
   let w = 0;
-  for (const [id, b] of session.base) if (!nodeId || id === nodeId) w += own(sub(session.cur.get(id) ?? b, b));
+  for (const [id, n] of session.add) if (!nodeId || id === nodeId) w += n;
   return { words: w, min: session.min };
 }
 
@@ -143,8 +153,12 @@ export interface DayTotals {
   talk: number;
   claude: number;
   drafts: number;
+  /** Words written (own, and all): never negative. */
   own: number;
   all: number;
+  /** Net change of the draft over the day. */
+  netOwn: number;
+  netAll: number;
   rev: number;
   min: number;
   sess: number;
@@ -152,7 +166,9 @@ export interface DayTotals {
 export function totals(d: DayStat | undefined): DayTotals {
   let c: Counts = [...ZERO] as Counts;
   if (d) for (const e of Object.values(d.docs)) c = add(c, sub(e.c, e.b));
-  return { typed: c[0], spoken: c[1], talk: c[2], claude: c[3], drafts: c[4], own: own(c), all: all(c), rev: d?.rev ?? 0, min: d?.min ?? 0, sess: d?.sess ?? 0 };
+  const netOwn = own(c);
+  const netAll = all(c);
+  return { typed: c[0], spoken: c[1], talk: c[2], claude: c[3], drafts: c[4], own: d?.add ?? Math.max(0, netOwn), all: d?.addAll ?? Math.max(0, netAll), netOwn, netAll, rev: d?.rev ?? 0, min: d?.min ?? 0, sess: d?.sess ?? 0 };
 }
 export const dayStat = (p: Project, k: string): DayStat | undefined => p.stats?.days[k];
 export const dayTotals = (p: Project, k: string): DayTotals => totals(dayStat(p, k));
@@ -242,7 +258,8 @@ export function pace(p: Project, k = dayKey()): Pace | null {
     }
     return { current, today, need: writingToday ? t.amount : 0, writingToday };
   }
-  const morning = current - today;
+  const tt = dayTotals(p, k);
+  const morning = current - (t.count === 'all' ? tt.netAll : tt.netOwn);
   const left = Math.max(0, t.total - morning);
   const daysLeft = k <= t.deadline ? writingDays(t, k, t.deadline) : 0;
   const need = writingToday ? (daysLeft ? Math.ceil(left / daysLeft) : left) : 0;

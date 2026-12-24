@@ -36,7 +36,7 @@ Each version keeps its own copy of your writing. To have the same projects every
 
 ## The writing screen {#screen}
 
-- **Top bar**, left to right: show or hide the binder, the project (click to switch or start one), undo and redo, one, two or three panes, **Swap panes**, then dictation 🎤, **✦ Claude**, **Merge…**, **Typos**, **Clear faded**, **Copy draft**, and Export, Drive and Sync. **?** opens this guide.
+- **Top bar**, left to right: show or hide the binder, the project (click to switch or start one), undo and redo, one, two or three panes, **Swap panes**, then today's ring, dictation 🎤 (▾ for the other voice modes), **✦ Claude ▾**, **Tools ▾** (Merge two versions, Fix typos as I type), **Clear faded**, **Copy draft**, and **Files ▾** (Export, Google Drive, synced folder and backups). **?** opens this guide.
 - **Binder** on the left: the project's documents and folders.
 - **Panes**: each shows one document, with its own toolbar (document, Text or Cards, Outline, Style, and where faded text lands) and its own footer (zoom, word count, faded count, and in the writing pane the *What I kept* meter).
 - **Status bar** at the bottom: the main keys, and messages, sometimes with an **Undo** button.
@@ -125,7 +125,7 @@ Add a PDF with **+ PDF** in the binder, or drop it on the binder. It opens in a 
 
 ## The typo fixer {#typos}
 
-With **Typos** on, a misspelt word is corrected as you type the space or punctuation after it, and flashes briefly. **Backspace** straight after puts your word back, and the fixer remembers to leave it alone. It knows common slips (*teh*, *adn*, *taht*) and learns yours: from words you keep, and from typos Claude corrects for you. Your project's own names and terms are left alone.
+With **Tools ▾ → Fix typos as I type** on, a misspelt word is corrected as you type the space or punctuation after it, and flashes briefly. **Backspace** straight after puts your word back, and the fixer remembers to leave it alone. It knows common slips (*teh*, *adn*, *taht*) and learns yours: from words you keep, and from typos Claude corrects for you. Your project's own names and terms are left alone.
 
 ## Voice {#voice}
 
@@ -154,7 +154,7 @@ Anything else you say is written. Turn commands off in the ▾ menu if they get 
 
 **Other voice typing** (the Mac's Dictation, Claude's Quick Write, a phone keyboard's microphone) also works: it types at the cursor and the faded text moves along under it. Escritoire can't tell those words were spoken, so they count as typed.
 
-**Rewrites are held, not put in.** If a whole phrase replaces selected text in one go (as a rewrite shortcut in another app does), Escritoire keeps your words and holds the new text in a card under the paragraph: **Use as Claude's**, **These are my words** (if it was your own dictation), or **Dismiss**. Turn this off in the ▾ menu.
+**Rewrites are held, not put in.** If a whole phrase replaces a selected phrase in one go (typed in by another app, or pasted without you pressing ⌘V), Escritoire keeps your words and holds the new text in a card under the paragraph: **Use as Claude's**, **These are my words** (if it was your own dictation), or **Dismiss**. Turn this off in the ▾ menu.
 
 **Names for your dictation dictionary** (▾ menu) lists the authors, titles, characters and terms in your reading ledger and project that dictation tends to mishear, with a Copy button, for a dictation app's custom dictionary.
 
@@ -184,10 +184,12 @@ The rest of the **✦ Claude ▾** menu helps without writing for you:
 
 - **Interview me**: 3 to 5 questions about the paragraph or document, pinned as cards under the paragraphs they are about. Answer in your own words; **Answered** clears a card.
 - **Revision passes**: one pass at a time, Claude marks places and says what is wrong, without rewriting. **Clarity** (reader expectations, after Gopen and Swan), **Claims** (where a citation, page or excerpt is needed), **Habits** (words you overuse; uses your style note), **Outline** (a reverse outline, one line per paragraph). Running a pass again replaces its marks.
-- **A paragraph from my sources**: tick PDFs and Research notes; Claude drafts one paragraph from them alone, with citations and pages, and it goes in faded after your paragraph. Write over it, or take what is right.
+- **A paragraph from my sources**: tick PDFs and Research notes; Claude drafts one paragraph from them alone, with citations, and pages taken from page marks in the PDF text (set the PDF's first printed page number for them to be right), and it goes in faded after your paragraph. Write over it, or take what is right.
 - **My style note**: give samples of your writing (files, a whole folder, pasted text, links, or this project's documents) and Claude writes a short note on how you write. Edit it. With **Use it when Claude suggests words** on, it goes with *Tighten*, *My own request* and *From my sources*, so suggestions sound more like you. They still arrive faded and still count as Claude's. Links: most sites can't be read from inside the app; Escritoire then sends them to a claude.ai chat, where Claude can read them, or you paste their text.
 
-Cards under paragraphs are never exported, copied or counted.
+Cards under paragraphs are never exported, copied or counted. Faded text and cards are stripped from anything you copy.
+
+Your style note travels between versions through the shared library folder (the note only, not the samples).
 
 ## Targets and progress {#progress}
 
@@ -195,7 +197,7 @@ The ring in the toolbar shows today: words written, or words against today's tar
 
 **Targets** (per project). Either *a total by a date* (say 20,000 words by 29 January) or *a steady amount* (500 words a day, or 2,500 a week). Measure in words or pages (you choose words per page). Choose the writing days and add days off. Escritoire works out today's number from what is left and the writing days left, and recalculates each morning: a good day lowers tomorrow's number, a missed one spreads across the rest.
 
-**What counts.** By default only your own words: typed, spoken, or kept from your talk or your own start. Words taken from Claude or from other drafts are shown but not counted (choose *All words* to count them). A day's figure is the draft's net growth; words you cut or replace show as **revised**, so a day of revision is not a zero. Research and the Trash are not counted. Minutes are minutes in which you wrote.
+**What counts.** By default only your own words: typed, spoken, or kept from your talk or your own start. Words taken from Claude or from other drafts are shown but not counted (choose *All words* to count them). Every word you write counts for the day, and cutting never takes it back: words you cut or replace show as **revised**. So a day of writing 300 words and cutting 400 is 300 written and 400 revised, not minus 100. Research and the Trash are not counted. Minutes are minutes in which you wrote.
 
 **Where it shows.** The ring; **+N this session · M min** in the pane footer; a thin bar on binder documents with a **Target length** (binder ⋯ menu); and the **Progress** view:
 
@@ -212,7 +214,7 @@ The ring in the toolbar shows today: words written, or words against today's tar
 
 ## Merge view {#merge}
 
-**Merge…** compares two documents (or yours and Claude's) paragraph by paragraph, with the words that differ marked.
+**Tools ▾ → Merge two versions** compares two documents (or yours and Claude's) paragraph by paragraph, with the words that differ marked.
 
 | Key | Does |
 | --- | --- |
@@ -243,7 +245,7 @@ Do this once in each version, choosing the **same folder** each time.
 - Each version checks the folder every 30 seconds, when you come back to it, and when you press **Sync now**. ✓ Library in the top bar means it is up to date.
 - Every project goes in the folder as one file holding everything: binder, text, faded text, versions, notes, highlights. PDFs go alongside.
 - New projects appear in the other versions; changes made in one are taken by the others.
-- **If the same project changed in two versions** before they synced, both are kept: the one you are in stays as it is and the other arrives as *“… (conflict copy from Mac app, date)”*. Open the two in **Merge…** and combine them.
+- **If the same project changed in two versions** before they synced, both are kept: the one you are in stays as it is and the other arrives as *“… (conflict copy from Mac app, date)”*. Open the two in **Tools ▾ → Merge two versions** and combine them.
 - **Deleting** a project deletes it in the other versions too, but its file is moved to the folder's *removed* folder, never destroyed (see the FAQ to bring one back). If a version had changed it in the meantime, it comes back instead.
 
 ### Good habits
@@ -264,7 +266,7 @@ Where a version can't reach the library folder (a claude.ai browser tab, the pho
 
 ## Export, Scrivener and Google Drive {#export}
 
-**Export** (top bar, or right-click a binder item) writes the selected item or the whole project as:
+**Export** (**Files ▾** in the top bar, or right-click a binder item) writes the selected item or the whole project as:
 
 - a **Scrivener project** (.scriv) that opens in Scrivener 3, with the binder, text, synopses, notes, labels and compile settings;
 - a **folder of RTF files** for Scrivener's *File › Import › Files*;
@@ -280,11 +282,11 @@ Where the files go:
 - **claude.ai installed as a desktop app**: **Save** writes to the folder in the box, *~/Documents/Escritoire* unless you change it; **Show in Finder** opens it.
 - **claude.ai in a browser tab**: files can't be saved; use the copy buttons, install the app, or move the project to the Mac app.
 
-**Drive** sends a document or folder to Google Drive as Google Docs (folders become Drive folders), as one compiled Google Doc, or as files. Escritoire can only see the files it creates in your Drive, nothing else.
+**Files ▾ → Send to Google Drive** sends a document or folder to Google Drive as Google Docs (folders become Drive folders), as one compiled Google Doc, or as files. Escritoire can only see the files it creates in your Drive, nothing else.
 
 ## Markdown folder, backups and Scrivener round trip {#sync}
 
-**Sync** (Mac app and Chrome) offers three more things, for one project at a time:
+**Files ▾ → Synced folder and backups** (Mac app and Chrome) offers three more things, for one project at a time:
 
 - a **two-way Markdown folder**: the project as plain .md files you can edit in Obsidian, iA Writer or any editor; changes come back into Escritoire. Faded text, notes and PDFs are not written to it;
 - a **backup folder** of dated .zip files;
@@ -341,11 +343,11 @@ If you installed Escritoire from the Claude desktop app and set up the library f
 
 ### Do I need the shared library folder?
 
-Only if you use more than one version. With just the Mac app, everything is saved on the Mac; use **Sync** for backups.
+Only if you use more than one version. With just the Mac app, everything is saved on the Mac; use **Files ▾ → Synced folder and backups** for backups.
 
 ### What happens if I edit the same project on two computers at once?
 
-Nothing is lost. When they sync, the version you are in keeps its text and the other arrives as a *conflict copy*. Compare them with **Merge…**, then delete the one you don't need.
+Nothing is lost. When they sync, the version you are in keeps its text and the other arrives as a *conflict copy*. Compare them with **Tools ▾ → Merge two versions**, then delete the one you don't need.
 
 ### I deleted a project by mistake.
 
@@ -369,7 +371,7 @@ No. Claude's suggestions only ever arrive faded, as versions under `⇧Tab`, in 
 
 ### The typo fixer changed a word I meant.
 
-Press **Backspace** straight away: your word comes back and the fixer leaves it alone from then on. Turn the fixer off with **Typos** in the top bar.
+Press **Backspace** straight away: your word comes back and the fixer leaves it alone from then on. Turn the fixer off in **Tools ▾**.
 
 ### Can I keep the library folder somewhere other than Google Drive?
 

@@ -42,14 +42,15 @@ export function rtfText(rtf: string): string {
     .trim();
 }
 
-export async function pdfText(bytes: ArrayBuffer, maxPages = 40): Promise<string> {
+/** `firstPage`: mark each page with its printed number, "[p. 12]", so quotes can be cited. */
+export async function pdfText(bytes: ArrayBuffer, maxPages = 40, firstPage?: number): Promise<string> {
   const m = await pdfjs();
   const doc = await m.getDocument({ data: new Uint8Array(bytes) }).promise;
   const out: string[] = [];
   for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
     const page = await doc.getPage(i);
     const c = await page.getTextContent();
-    out.push(c.items.map(it => ('str' in it ? it.str : '')).join(' '));
+    out.push((firstPage !== undefined ? `[p. ${firstPage + i - 1}] ` : '') + c.items.map(it => ('str' in it ? it.str : '')).join(' '));
   }
   return out.join('\n\n');
 }

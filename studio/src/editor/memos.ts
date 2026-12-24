@@ -206,6 +206,23 @@ export const Memos = Extension.create<MemoOptions>({
     const opts = this.options;
     let cacheDoc: PMNode | null = null;
     let cacheSet = DecorationSet.empty;
+    let pasteKey = 0;
+    /** Keep the selected words; hold the text that would replace them as a card. */
+    const hold = (view: EditorView, from: number, to: number, text: string): boolean => {
+      if (from === to || !opts.holdRewrites() || !/\S\s+\S/.test(text)) return false;
+      const $f = view.state.doc.resolve(from);
+      const $t = view.state.doc.resolve(to);
+      if ($f.depth < 1 || !$f.sameParent($t)) return false;
+      const pos = $f.before(1);
+      const node = view.state.doc.nodeAt(pos);
+      if (!node) return false;
+      const quote = view.state.doc.textBetween(from, to);
+      if (!/\S\s+\S/.test(quote)) return false; // a word swapped for a phrase is ordinary editing
+      const m = newMemo({ text: '', by: 'claude', kind: 'rewrite', quote, alt: text.trim() });
+      view.dispatch(setMemos(view.state.tr, pos, [...memosOf(node), m]).setMeta('memo', true));
+      opts.say('Your words stay; the new text is held in a card under the paragraph');
+      return true;
+    };
     return [
       new Plugin({
         key: new PluginKey('memos'),
@@ -217,21 +234,20 @@ export const Memos = Extension.create<MemoOptions>({
             }
             return cacheSet;
           },
+          handleKeyDown(_view, e) {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v') pasteKey = Date.now();
+            return false;
+          },
           handleTextInput(view, from, to, text) {
-            // A whole phrase replacing a selection in one go is an assistant (a rewrite shortcut),
-            // not typing. Keep your words, and hold the new text as a card.
-            if (from === to || !opts.holdRewrites() || text.length < 2 || !/\S\s+\S/.test(text)) return false;
-            const $f = view.state.doc.resolve(from);
-            const $t = view.state.doc.resolve(to);
-            if ($f.depth < 1 || !$f.sameParent($t)) return false;
-            const pos = $f.before(1);
-            const node = view.state.doc.nodeAt(pos);
-            if (!node) return false;
-            const quote = view.state.doc.textBetween(from, to);
-            const m = newMemo({ text: '', by: 'claude', kind: 'rewrite', quote, alt: text });
-            view.dispatch(setMemos(view.state.tr, pos, [...memosOf(node), m]).setMeta('memo', true));
-            opts.say('Your words stay; the new text is held in a card under the paragraph');
-            return true;
+            // A whole phrase replacing a selected phrase in one go is an assistant (a rewrite
+            // shortcut), not typing.
+            return text.length >= 2 && hold(view, from, to, text);
+          },
+          handlePaste(view, _e, slice) {
+            // The same arriving as a paste you did not make with ⌘V.
+            if (Date.now() - pasteKey < 1500) return false;
+            const { from, to } = view.state.selection;
+            return hold(view, from, to, slice.content.textBetween(0, slice.content.size, ' '));
           },
         },
       }),

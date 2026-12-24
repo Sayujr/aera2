@@ -43,6 +43,31 @@ describe('a day of writing', () => {
   });
 });
 
+describe('a day of revision', () => {
+  it('writing 6 words and cutting a paragraph still counts 6 written, and the cut as revised', () => {
+    const p = proj();
+    const id = docId(p);
+    const t0 = new Date(2026, 11, 15, 9, 0).getTime();
+    const a = [P([{ text: 'one two three' }]), P([{ text: 'an older paragraph of seven words here' }])];
+    const b = [P([{ text: 'one two three four five six seven eight nine' }]), a[1]];
+    const c = [b[0]];
+    record(p, id, a, b, 0, t0);
+    record(p, id, b, c, 7, t0 + 60000);
+    const t = dayTotals(p, '2026-12-15');
+    expect(t.own).toBe(6);
+    expect(t.netOwn).toBe(-1);
+    expect(t.rev).toBe(7);
+  });
+  it('a backspaced slip is taken back', () => {
+    const p = proj();
+    const id = docId(p);
+    const t0 = new Date(2026, 11, 15, 9, 0).getTime();
+    record(p, id, [P([{ text: 'one' }])], [P([{ text: 'one two' }])], 0, t0);
+    record(p, id, [], [P([{ text: 'one' }])], 0, t0);
+    expect(dayTotals(p, '2026-12-15').own).toBe(0);
+  });
+});
+
 describe('targets', () => {
   it('counts writing days and spreads what is left over them', () => {
     const p = proj();

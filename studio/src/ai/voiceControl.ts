@@ -41,6 +41,15 @@ export const subscribeVoice = (f: () => void) => {
 let dict: Dictation | null = null;
 let speaking = false;
 let quietUntil = 0;
+let lastRead = { text: '', t: 0 };
+
+/** Is this what we just read aloud, heard back through the microphone? */
+export function isEcho(heard: string, read: string): boolean {
+  const h = clean(heard).split(' ').filter(Boolean);
+  const r = new Set(clean(read).split(' '));
+  if (h.length < 3 || !r.size) return false;
+  return h.filter(w => r.has(w)).length / h.length >= 0.7;
+}
 
 const ed = (): Editor | undefined => editors.get(store.ui.focusKey) ?? editors.get(store.ui.writeKey);
 
@@ -193,9 +202,11 @@ function readNext(): void {
   const u = new SpeechSynthesisUtterance(s);
   u.lang = navigator.language || 'en-US';
   speaking = true;
+  lastRead = { text: s, t: Date.now() };
   u.onend = u.onerror = () => {
     speaking = false;
     quietUntil = Date.now() + 600;
+    lastRead.t = Date.now();
   };
   synth.speak(u);
 }
@@ -203,6 +214,7 @@ function readNext(): void {
 function onFinal(text: string, mode: VoiceMode): void {
   set({ partial: '' });
   if (speaking || Date.now() < quietUntil) return; // our own voice, heard back
+  if (mode === 'listen' && Date.now() - lastRead.t < 8000 && isEcho(text, lastRead.text)) return;
   const e = ed();
   if (!e || !text.trim()) return;
   const c = store.ui.voiceCommands !== false || mode === 'listen' ? parseCommand(text, mode) : null;

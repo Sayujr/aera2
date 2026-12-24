@@ -318,14 +318,14 @@ function Sources({ io }: { io: ClaudeIO }) {
         const hl = n.file.highlights.map(h => `(p. ${h.page + (n.file!.firstPage ?? 1) - 1}) ${h.text}`).join('\n');
         let body = '';
         const bytes = await fileBytes(n.file.key);
-        if (bytes) body = await pdfText(bytes, 25).catch(() => '');
+        if (bytes) body = await pdfText(bytes, 25, n.file.firstPage ?? 1).catch(() => '');
         text = (hl ? `Highlights:\n${hl}\n\n` : '') + body.slice(0, 20000);
       } else text = n.paras.map(p => paraText(p)).join('\n\n').slice(0, 12000);
       parts.push(`### Source: ${s.cite}\n${text}`);
     }
     setPrep('');
     return withStyle(
-      `Using only the sources below, draft one paragraph that could come next in my text${ask.trim() ? `, about: ${ask.trim()}` : ''}. Cite each claim from a source in brackets with its label and page where known, e.g. (${all[0]?.cite ?? 'Author 2020'}, p. 12). Do not invent anything the sources do not say. Reply with the paragraph only.\n\nMy text so far ends:\n${before || '(nothing yet)'}\n\n---\n\n${parts.join('\n\n')}`,
+      `Using only the sources below, draft one paragraph that could come next in my text${ask.trim() ? `, about: ${ask.trim()}` : ''}. Cite each claim from a source in brackets with its label and page. Pages are marked in the sources as [p. N]; use only those numbers, and give no page where none is marked, e.g. (${all[0]?.cite ?? 'Author 2020'}, p. 12). Do not invent anything the sources do not say. Reply with the paragraph only.\n\nMy text so far ends:\n${before || '(nothing yet)'}\n\n---\n\n${parts.join('\n\n')}`,
     );
   }
 
