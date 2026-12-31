@@ -15,6 +15,8 @@ import {
   type SendMode,
 } from '../drive';
 import { store } from '../store/store';
+import { guardNodes } from '../guard/check';
+import { prepare } from '../export/prepare';
 import { closeDialog } from './dialogs';
 import { canPickFolder, pickAnyFolder } from './files';
 
@@ -46,21 +48,29 @@ export function DriveDialog({ nodeId }: { nodeId?: string }) {
   const ids = scope === 'sel' && sel ? [sel.id] : store.project.root.filter(n => n.special !== 'trash').map(n => n.id);
   const sendMode = (): SendMode => (mode === 'docs' ? { kind: 'docs' } : mode === 'compiled' ? { kind: 'compiled' } : { kind: 'files', format: fmt });
 
+  /** Names checked, citations made up, the reference list added. Null: the writer said no. */
+  async function ready() {
+    const hide = await guardNodes(ids.map(id => store.node(id)).filter(n => n !== null), 'what goes to Google Drive');
+    return hide && prepare(store.project, ids, { refs: true, hide });
+  }
+
   async function send() {
     setErr(null);
     setRes(null);
     abort.current = new AbortController();
+    const r0 = await ready();
+    if (!r0) return;
     const progress = (d: number, t: number, label: string) => setBusy(`${d} of ${t}: ${label}`);
     try {
       setBusy('Starting…');
       if (desktop) {
         const f = await pickAnyFolder('Choose your Google Drive folder');
         if (!f) return setBusy('');
-        const r = await sendToDriveFolder(store.project, ids, sendMode(), f.adapter, { onProgress: progress, signal: abort.current.signal });
+        const r = await sendToDriveFolder(r0.project, r0.ids, sendMode(), f.adapter, { onProgress: progress, signal: abort.current.signal });
         setRes({ text: `Saved ${r.files.length} file${r.files.length === 1 ? '' : 's'} in ${r.folderPath}.${looksLikeDriveFolder(f.label) ? ' Google Drive will upload them.' : ''}` });
         if (!looksLikeDriveFolder(f.label)) setErr({ title: 'Is that your Google Drive folder?', message: DRIVE_DESKTOP_TEXT.notDriveFolder, action: 'none' });
       } else {
-        const r = await sendToDrive(store.project, ids, sendMode(), { onProgress: progress, signal: abort.current.signal });
+        const r = await sendToDrive(r0.project, r0.ids, sendMode(), { onProgress: progress, signal: abort.current.signal });
         setRes({ text: `Sent ${r.files.length} item${r.files.length === 1 ? '' : 's'} to Google Drive.`, link: r.folderLink ?? r.files[0]?.link });
       }
     } catch (e) {
@@ -171,9 +181,11 @@ export function DriveDialog({ nodeId }: { nodeId?: string }) {
                 // Same files, written to a Google Drive for desktop folder instead of uploaded.
                 const f = await pickAnyFolder('Choose your Google Drive folder');
                 if (!f) return;
+                const r0 = await ready();
+                if (!r0) return;
                 try {
                   setBusy('Saving…');
-                  const r = await sendToDriveFolder(store.project, ids, sendMode(), f.adapter, { onProgress: (d, t, l) => setBusy(`${d} of ${t}: ${l}`) });
+                  const r = await sendToDriveFolder(r0.project, r0.ids, sendMode(), f.adapter, { onProgress: (d, t, l) => setBusy(`${d} of ${t}: ${l}`) });
                   setRes({ text: `Saved ${r.files.length} file(s) in ${f.label}/${r.folderPath}.` });
                 } catch (e) {
                   setErr(describeDriveError(e));

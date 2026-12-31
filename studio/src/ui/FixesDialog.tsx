@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Run } from '../model/types';
-import { paraText } from '../model/util';
+import { rawText } from '../model/util';
 import { dropFix, keepWord, recentFixes, type Fixed } from '../editor/typos';
 import { store } from '../store/store';
 import { closeDialog } from './dialogs';
@@ -10,10 +10,10 @@ export function putBack(f: Fixed): boolean {
   const n = store.node(f.doc);
   if (!n) return false;
   const want = f.before + f.fixed;
-  const i = n.paras.findIndex(p => paraText(p).includes(want));
+  const i = n.paras.findIndex(p => rawText(p).includes(want));
   if (i < 0) return false;
   const p = n.paras[i];
-  const at = paraText(p).indexOf(want) + f.before.length;
+  const at = rawText(p).indexOf(want) + f.before.length;
   let pos = 0;
   let left = f.fixed.length;
   const runs: Run[] = [];

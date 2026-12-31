@@ -1,12 +1,14 @@
-import type { BinderNode, DayStat, Project } from '../model/types';
+import type { BinderNode, DayStat, Para, Project } from '../model/types';
 import { uuid, walk } from '../model/util';
+import { mergeParas } from './mergeParas';
 
 /**
  * Two copies of one project, changed apart (a phone and a Mac, both open), put together.
  *
  * It needs to know what the two last had in common (`Base`). Then, piece by piece: changed only
  * there, take it; changed only here, keep it; changed in both, lose neither. Text changed in
- * both is kept here with the other version beside it; notes changed in both are joined; for
+ * both is combined paragraph by paragraph (mergeParas.ts), or, when what they shared is not known
+ * that closely, kept here with the other version beside it; notes changed in both are joined; for
  * small settings (a title, a label) this copy's wins. Moves, the Trash and the binder's order
  * travel the same way.
  */
@@ -14,13 +16,13 @@ import { uuid, walk } from '../model/util';
 /** Each of these is compared and taken on its own. */
 const FIELDS = ['paras', 'title', 'synopsis', 'notes', 'labelId', 'includeInCompile', 'pinned', 'file', 'target', 'versionOf', 'preferred', 'origin'] as const;
 type Field = (typeof FIELDS)[number];
-const PROJECT = ['name', 'kind', 'book', 'labels', 'targets', 'plan'] as const;
+const PROJECT = ['name', 'kind', 'book', 'labels', 'targets', 'plan', 'citeStyle', 'guardNames'] as const;
 const DAY = ['add', 'addAll', 'rev', 'min', 'sess'] as const;
 type DayNums = [number, number, number, number, number];
 
 /** What the copies last had in common: a fingerprint of every piece. Plain data, so it can be stored. */
 export interface Base {
-  nodes: Record<string, { h: string[]; p: string }>;
+  nodes: Record<string, { h: string[]; p: string; q?: string[] }>;
   /** Children of each item ('' = the top), in order. */
   order: Record<string, string[]>;
   project: string[];
@@ -42,17 +44,20 @@ const val = (n: BinderNode, f: Field): unknown => (f === 'file' && n.file ? { ..
 const fieldHash = (n: BinderNode, f: Field) => hash(JSON.stringify(val(n, f)) ?? '');
 const nums = (d: DayStat): DayNums => DAY.map(k => d[k] ?? 0) as DayNums;
 
+const paraHash = (p: Para) => hash(JSON.stringify(p));
+
 export function baseOf(p: Project): Base {
   const b: Base = { nodes: {}, order: { '': p.root.map(n => n.id) }, project: PROJECT.map(k => hash(JSON.stringify(p[k] ?? null))), days: {} };
   walk(p.root, (n, parent) => {
-    b.nodes[n.id] = { h: FIELDS.map(f => fieldHash(n, f)), p: parent?.id ?? '' };
+    b.nodes[n.id] = { h: FIELDS.map(f => fieldHash(n, f)), p: parent?.id ?? '', ...(n.paras.length ? { q: n.paras.map(paraHash) } : {}) };
     if (n.children.length) b.order[n.id] = n.children.map(c => c.id);
   });
   // The latest days are the only ones two devices can both be writing in.
   for (const k of Object.keys(p.stats?.days ?? {}).sort().slice(-10)) b.days[k] = nums(p.stats!.days[k]);
   return b;
 }
-export const sameContent = (a: Project, b: Project): boolean => JSON.stringify(baseOf(a)) === JSON.stringify(baseOf(b)) && JSON.stringify(a.taken ?? []) === JSON.stringify(b.taken ?? []);
+export const sameContent = (a: Project, b: Project): boolean => JSON.stringify(baseOf(a)) === JSON.stringify(baseOf(b)) && JSON.stringify(a.taken ?? []) === JSON.stringify(b.taken ?? []) && refKeys(a) === refKeys(b);
+const refKeys = (p: Project) => Object.keys(p.refs ?? {}).sort().join();
 
 export interface Merged {
   project: Project;
@@ -63,6 +68,8 @@ export interface Merged {
   took: string[];
   added: string[];
   both: string[];
+  /** Paragraphs changed in both, kept twice (the other version in a card). */
+  twice: number;
   /** For each document kept side by side: the one here, and the other beside it. */
   pairs: { here: string; other: string }[];
   /** Items that came from the other copy or were made by the merge. */
@@ -83,7 +90,7 @@ const eq = (a: string[], b: string[]) => a.length === b.length && a.every((x, i)
 
 export function mergeProjects(mine: Project, theirs: Project, base: Base | undefined, when = new Date()): Merged {
   const out: Project = structuredClone(mine);
-  const res: Merged = { project: out, changed: false, ahead: false, took: [], added: [], both: [], pairs: [], arrived: [] };
+  const res: Merged = { project: out, changed: false, ahead: false, took: [], added: [], both: [], twice: 0, pairs: [], arrived: [] };
   const there = places(theirs);
   let here = places(out);
   const date = when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -119,6 +126,13 @@ export function mergeProjects(mine: Project, theirs: Project, base: Base | undef
         if (empty(t)) return;
         if (empty(n)) {
           set(n, f, t);
+          took = true;
+          return;
+        }
+        if (was?.q) {
+          const r = mergeParas(n.paras, structuredClone(t.paras), was.q, paraHash, `From another device, ${date}`);
+          n.paras = r.paras;
+          res.twice += r.twice;
           took = true;
           return;
         }
@@ -277,6 +291,12 @@ export function mergeProjects(mine: Project, theirs: Project, base: Base | undef
     out.taken = [...new Set([...theirs.taken, ...(out.taken ?? [])])].slice(-200);
     res.changed = true;
   }
+
+  for (const [k, v] of Object.entries(theirs.refs ?? {}))
+    if (!out.refs?.[k]) {
+      (out.refs ??= {})[k] = v;
+      res.changed = true;
+    }
 
   /* ---------- days of writing: both devices' work added up ---------- */
   for (const [k, t] of Object.entries(theirs.stats?.days ?? {})) {

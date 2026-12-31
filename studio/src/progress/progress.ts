@@ -1,5 +1,5 @@
 import type { BinderNode, Counts, DayStat, Para, Project, Run, Targets } from '../model/types';
-import { walk, wordCount } from '../model/util';
+import { paraText, walk, wordCount } from '../model/util';
 
 /**
  * Writing done, counted by where the words came from, and the target arithmetic.
@@ -41,6 +41,7 @@ export function originOf(p: Project): Who {
   return src => by.get(src) ?? 4;
 }
 export function runClass(r: Run, who: Who = UNKNOWN): number {
+  if (r.cite) return 4;
   if (r.k) return OWN_SRC.has(r.k) ? 2 : r.k === 'claude' ? 3 : who(r.k);
   return r.v ? 1 : 0;
 }
@@ -49,6 +50,11 @@ export function runClass(r: Run, who: Who = UNKNOWN): number {
 export function countsOf(paras: Para[], who: Who = UNKNOWN): Counts {
   const out: Counts = [0, 0, 0, 0, 0];
   for (const p of paras) {
+    // Someone else's words, quoted: in the total, never yours.
+    if (p.kind === 'quote' || p.kind === 'ref') {
+      out[4] += wordCount(paraText(p));
+      continue;
+    }
     let cls = -1;
     let buf = '';
     const flush = () => {
@@ -56,6 +62,7 @@ export function countsOf(paras: Para[], who: Who = UNKNOWN): Counts {
       buf = '';
     };
     for (const r of p.runs) {
+      if (r.fn) continue;
       const c = runClass(r, who);
       if (c !== cls) {
         // A word split between two kinds of run counts once, with the run it started in.
@@ -124,7 +131,7 @@ let cutPool = { own: 0, all: 0, t: 0 };
 const undone = new Map<string, { own: number; all: number }>();
 
 /** Record one edit of a document. */
-export function record(p: Project, nodeId: string, before: Para[], after: Para[], removed: number, now = Date.now(), how: 'type' | 'cut' | 'paste' | 'undo' = 'type'): void {
+export function record(p: Project, nodeId: string, before: Para[], after: Para[], removed: number, now = Date.now(), how: 'type' | 'cut' | 'paste' | 'undo' | 'style' = 'type'): void {
   const who = originOf(p);
   const cur = countsOf(after, who);
   const was = countsOf(before, who);
@@ -146,6 +153,13 @@ export function record(p: Project, nodeId: string, before: Para[], after: Para[]
     cutPool = { ...cutPool, own: cutPool.own - o, all: cutPool.all - a };
     dOwn -= o;
     dAll -= a;
+  }
+  if (how === 'style') {
+    // Made a quotation, or a quotation made text: the words were there already.
+    d.add = Math.max(0, (d.add ?? 0) + dOwn);
+    d.addAll = Math.max(0, (d.addAll ?? 0) + dAll);
+    session.add.set(nodeId, Math.max(0, (session.add.get(nodeId) ?? 0) + dOwn));
+    return;
   }
   if (how === 'undo') {
     // Undoing writing takes it back, and redoing it counts it again; undoing a cut writes nothing.

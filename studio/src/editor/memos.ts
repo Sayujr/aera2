@@ -7,6 +7,8 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { Memo } from '../model/types';
 import { uuid } from '../model/util';
 import { currentBlock } from './writeOver';
+import { diffWords } from './diff';
+import { parasToDoc } from './convert';
 
 /**
  * Memos: cards under a paragraph. Your spoken notes ("note: …"), Claude's questions, the marks
@@ -89,6 +91,7 @@ const LABEL: Record<Memo['kind'], string> = {
   flag: 'Flag',
   outline: 'Outline',
   rewrite: 'Held: this replaced your selection all at once',
+  other: 'Also changed on another device',
 };
 
 function memoDom(view: EditorView, getPos: () => number | undefined, n: PMNode, say: (m: string) => void): HTMLElement {
@@ -118,6 +121,23 @@ function memoDom(view: EditorView, getPos: () => number | undefined, n: PMNode, 
     body.className = 'mt';
     body.textContent = m.kind === 'rewrite' ? `“${m.alt ?? ''}”` : m.text;
     c.append(body);
+    if (m.kind === 'other' && m.para) {
+      h.textContent = m.text;
+      body.textContent = '';
+      // What differs from the paragraph above is marked.
+      const them = m.para.runs.map(r => r.text).join('');
+      if (them) for (const [op, w] of diffWords(n.textContent, them)) {
+        const el = op === '=' ? document.createTextNode(w) : document.createElement(op === '+' ? 'ins' : 'del');
+        if (op !== '=') el.textContent = w;
+        body.append(el);
+      }
+      if (m.para.ghost) {
+        const g = document.createElement('span');
+        g.className = 'gtext';
+        g.textContent = ' ' + m.para.ghost;
+        body.append(g);
+      }
+    }
     if (m.kind === 'rewrite' && m.quote) {
       const was = document.createElement('span');
       was.className = 'mw';
@@ -142,7 +162,23 @@ function memoDom(view: EditorView, getPos: () => number | undefined, n: PMNode, 
       btn('Use as Claude’s', 'Put it in, counted as words taken from Claude', () => useRewrite(view, blockPos(), m, true, say));
       btn('These are my words', 'Put it in as your own writing (for dictation over a selection)', () => useRewrite(view, blockPos(), m, false, say));
     }
-    btn(m.kind === 'q' ? 'Answered' : 'Dismiss', 'Remove this card', () => drop(m.id));
+    if (m.kind === 'other' && m.para) {
+      const put = (instead: boolean) => {
+        const p = blockPos();
+        const node = p >= 0 ? view.state.doc.nodeAt(p) : null;
+        if (!node) return;
+        const mine = memosOf(node).filter(x => x.id !== m.id);
+        const other = view.state.schema.nodeFromJSON(parasToDoc([instead ? { ...m.para!, ...(mine.length ? { memos: mine } : {}) } : m.para!]).content![0]);
+        const tr = view.state.tr;
+        if (instead) tr.replaceWith(p, p + node.nodeSize, other);
+        else setMemos(tr.insert(p + node.nodeSize, other), p, mine);
+        view.dispatch(tr.setMeta('style', true).setMeta('memo-use', true));
+        say(instead ? 'The other device’s version is in. ⌘Z brings yours back' : 'Both kept, one after the other');
+      };
+      btn('Use this one', 'Put this version in place of the paragraph above', () => put(true));
+      btn('Keep both', 'Add this version as a paragraph of its own', () => put(false));
+    }
+    btn(m.kind === 'other' ? 'Keep mine' : m.kind === 'q' ? 'Answered' : 'Dismiss', 'Remove this card', () => drop(m.id));
     c.append(acts);
     box.append(c);
   }

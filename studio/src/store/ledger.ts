@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { get, set } from './kv';
 import type { LedgerBook, Para, Project, ReadStatus, Run } from '../model/types';
 import { nowIso, normalizeRuns, plainPara, uuid } from '../model/util';
+import { store } from './store';
 import { newProject } from '../model/kinds';
 
 /**
@@ -203,4 +204,13 @@ export function importGoodreads(csv: string, withReviews: boolean): ImportResult
   }
   emit();
   return res;
+}
+
+/** Open the review of a book, making its project the first time. */
+export async function openReview(b: LedgerBook): Promise<void> {
+  if (b.reviewProjectId && store.library.some(m => m.id === b.reviewProjectId)) await store.switchProject(b.reviewProjectId);
+  else {
+    const p = await store.createProject('review', b.title, { title: b.title, author: b.author, edition: '', dateRead: b.dateRead, rating: b.rating, ledgerId: b.id });
+    updateBook(b.id, { reviewProjectId: p.id });
+  }
 }

@@ -11,7 +11,37 @@ export interface Run {
   k?: string;
   /** Spoken rather than typed (dictated in Escritoire). Never exported. */
   v?: 1;
+  /** A footnote: the run is one invisible character (NOTE_CH) standing where the number goes. `t` may hold *italics*. */
+  fn?: Footnote;
+  /** A citation: the run's text is what shows, e.g. “(Kermode, 1967, p. 4)”. */
+  cite?: Cite;
 }
+export interface Footnote {
+  id: string;
+  t: string;
+}
+export interface Cite {
+  id: string;
+  items: CiteItem[];
+  /** The text as last made. If the run's text differs, you have edited it, and it is left alone. */
+  l: string;
+  /** Written into the sentence: Kermode (1967) argues… */
+  inText?: boolean;
+}
+export interface CiteItem {
+  /** Key in Project.refs. */
+  key: string;
+  /** Page or other place in the work. */
+  loc?: string;
+  /** Before and after, inside the brackets: “see”, “for a review”. */
+  pre?: string;
+  suf?: string;
+}
+/** A cited work (CSL-JSON, as Zotero gives it). */
+export type RefItem = { id: string; type: string; title?: string } & Record<string, unknown>;
+
+/** What a body paragraph is, when it is not plain text (ref: an entry in a reference list, with a hanging indent). */
+export type ParaKind = 'quote' | 'bullet' | 'number' | 'ref';
 
 /** Paragraph style. 0 = body, 1-3 = heading levels. */
 export type Level = 0 | 1 | 2 | 3;
@@ -20,6 +50,8 @@ export type Level = 0 | 1 | 2 | 3;
 export interface Para {
   runs: Run[];
   level: Level;
+  /** A block quotation, or an item of a list (level 0 only). */
+  kind?: ParaKind;
   ghost: string;
   /** Rival versions of this paragraph that ⇧Tab cycles through (whole-paragraph texts). */
   alts?: Alt[];
@@ -34,8 +66,10 @@ export interface Memo {
   id: string;
   text: string;
   by: 'me' | 'claude';
-  /** note: your own memo · q: a question to answer · flag: a revision pass mark · outline: a reverse-outline line · rewrite: text that replaced a selection all at once */
-  kind: 'note' | 'q' | 'flag' | 'outline' | 'rewrite';
+  /** note: your own memo · q: a question to answer · flag: a revision pass mark · outline: a reverse-outline line · rewrite: text that replaced a selection all at once · other: this paragraph as another device left it */
+  kind: 'note' | 'q' | 'flag' | 'outline' | 'rewrite' | 'other';
+  /** For 'other': the whole paragraph as it was there. */
+  para?: Para;
   /** The words it is about (highlighted in the paragraph). */
   quote?: string;
   /** For a rewrite: the new text, used only if you choose to. */
@@ -136,6 +170,12 @@ export interface Project {
   plan?: SessionPlan;
   /** Which save this content is (a fresh id each time it is stored), for telling copies apart. */
   rev?: string;
+  /** Works cited in this project, by key, so that citations work without Zotero at hand. */
+  refs?: Record<string, RefItem>;
+  /** Someone keeps a private list of real names for this project (the list itself is never in it). */
+  guardNames?: true;
+  /** Citation style: apa, chicago-author-date or modern-language-association. */
+  citeStyle?: string;
   /** Items an assistant handed over that are already in this project (the latest few). */
   taken?: string[];
 }

@@ -2,8 +2,8 @@ import { ask } from './ask';
 import { useEffect, useRef, useState } from 'react';
 import type { LedgerBook, ReadStatus } from '../model/types';
 import { store } from '../store/store';
-import { addBook, importGoodreads, ledgerBooks, loadLedger, removeBook, updateBook, useLedger } from '../store/ledger';
-import { closeDialog } from './dialogs';
+import { addBook, importGoodreads, ledgerBooks, loadLedger, openReview, removeBook, updateBook, useLedger } from '../store/ledger';
+import { closeDialog, openDialog } from './dialogs';
 
 const STATUS: Record<ReadStatus, string> = { read: 'Read', reading: 'Reading', want: 'Want to read', abandoned: 'Stopped' };
 
@@ -40,12 +40,7 @@ export function Ledger() {
   }
 
   async function writeReview(b: LedgerBook) {
-    if (b.reviewProjectId && store.library.some(m => m.id === b.reviewProjectId)) {
-      await store.switchProject(b.reviewProjectId);
-    } else {
-      const p = await store.createProject('review', b.title, { title: b.title, author: b.author, edition: '', dateRead: b.dateRead, rating: b.rating, ledgerId: b.id });
-      updateBook(b.id, { reviewProjectId: p.id });
-    }
+    await openReview(b);
     closeDialog();
   }
 
@@ -125,6 +120,9 @@ export function Ledger() {
               <td style={{ whiteSpace: 'nowrap' }}>
                 <button className="btn sm" onClick={() => void writeReview(b)}>
                   {b.reviewProjectId && store.library.some(m => m.id === b.reviewProjectId) ? 'Open review' : 'Write review'}
+                </button>
+                <button className="btn sm" title="Three questions, answered aloud or typed; your answers become a faded draft" onClick={() => openDialog({ kind: 'quickreview', title: b.title, author: b.author })}>
+                  10 min
                 </button>
                 <button className="ib" aria-label="Remove" title="Remove from the ledger" onClick={() => void ask(`Remove “${b.title}” from the ledger?`, 'Remove', true).then(y => y && removeBook(b.id))}>
                   ✕

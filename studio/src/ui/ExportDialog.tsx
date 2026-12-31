@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { onClaudeAi } from '../ai/claude';
 import { desktop, desktopFolder } from '../ai/desktop';
 import { buildDocx, buildFolderTree, buildScriv, compileHtml, parasToMarkdown, zipFiles } from '../export';
+import { guardNodes } from '../guard/check';
+import { prepare, worksIn, type Ready } from '../export/prepare';
+import { notesOf } from '../export/common';
 import type { BinderNode, OutFile } from '../model/types';
 import { safeName } from '../sync/adapter';
 import { store } from '../store/store';
@@ -26,17 +29,20 @@ const FORMATS: { id: Format; label: string; note: string }[] = [
   { id: 'md', label: 'One Markdown file (.md)', note: 'Everything compiled in binder order, with titles as headings.' },
 ];
 
-function compileMd(nodes: BinderNode[], depth = 1): string {
+function compileMd(nodes: BinderNode[], depth = 1, seen = { notes: 0 }): string {
   const out: string[] = [];
   for (const n of nodes) {
     if (n.special === 'trash') continue;
     if (n.includeInCompile && !n.special) out.push('#'.repeat(Math.min(6, depth)) + ' ' + n.title);
-    const body = parasToMarkdown(n.paras.map(p => (p.level ? { ...p, level: Math.min(3, p.level + depth) as 1 | 2 | 3 } : p)));
+    const body = parasToMarkdown(n.paras.map(p => (p.level ? { ...p, level: Math.min(3, p.level + depth) as 1 | 2 | 3 } : p)), seen.notes);
+    if (n.includeInCompile) seen.notes += notesOf(n.paras).length;
     if (n.includeInCompile && body.trim()) out.push(body);
-    out.push(compileMd(n.children, n.special ? depth : depth + 1));
+    out.push(compileMd(n.children, n.special ? depth : depth + 1, seen));
   }
   return out.filter(Boolean).join('\n\n');
 }
+
+const hasNotes = (n: BinderNode): boolean => n.special !== 'trash' && (notesOf(n.paras).length > 0 || n.children.some(hasNotes));
 
 export function ExportDialog({ nodeId }: { nodeId?: string }) {
   const sel = nodeId ? store.node(nodeId) : null;
@@ -60,24 +66,35 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
       if (!d?.fs) setInst((await d?.install?.state().catch(() => '')) ?? '');
     });
   }, [claude]);
-  const nodes = scope === 'sel' && sel ? [sel] : p.root;
+  const raw = scope === 'sel' && sel ? [sel] : p.root;
+  const works = worksIn(raw).length;
+  const [refs, setRefs] = useState(true);
 
-  async function build(): Promise<{ files?: OutFile[]; single?: { name: string; data: Uint8Array | string; mime: string } }> {
-    if (fmt === 'scriv') return { files: buildScriv(p, { name, nodeIds: scope === 'sel' && sel && !sel.special ? [sel.id] : undefined }) };
-    if (fmt === 'rtf-tree') return { files: buildFolderTree(nodes, 'rtf', { root: name }) };
-    if (fmt === 'md-tree') return { files: buildFolderTree(nodes, 'md', { root: name }) };
-    if (fmt === 'docx') return { single: { name: name + '.docx', data: await buildDocx(nodes, { title: name }), mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' } };
-    const md = scope === 'sel' && sel ? compileMd(nodes, 1) : `# ${name}\n\n` + compileMd(nodes, 2);
+  /** Names checked, citations made up, the reference list added. Null: the writer said no. */
+  async function ready(where = 'this export'): Promise<Ready | null> {
+    const hide = await guardNodes(raw, where);
+    return hide && prepare(p, scope === 'sel' && sel ? [sel.id] : null, { refs: refs && works > 0, hide });
+  }
+  const mdOf = (r: Ready) => (scope === 'sel' && sel ? compileMd(r.nodes, 1) : `# ${name}\n\n` + compileMd(r.nodes, 2));
+
+  async function build(r: Ready): Promise<{ files?: OutFile[]; single?: { name: string; data: Uint8Array | string; mime: string } }> {
+    if (fmt === 'scriv') return { files: buildScriv(r.project, { name, nodeIds: scope === 'sel' && sel && !sel.special ? r.ids : undefined }) };
+    if (fmt === 'rtf-tree') return { files: buildFolderTree(r.nodes, 'rtf', { root: name }) };
+    if (fmt === 'md-tree') return { files: buildFolderTree(r.nodes, 'md', { root: name }) };
+    if (fmt === 'docx') return { single: { name: name + '.docx', data: await buildDocx(r.nodes, { title: name }), mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' } };
+    const md = mdOf(r);
     return { single: { name: name + '.md', data: md + '\n', mime: 'text/markdown' } };
   }
 
   async function copy(kind: 'rich' | 'md') {
     setErr('');
     setDone('');
-    const md = scope === 'sel' && sel ? compileMd(nodes, 1) : `# ${name}\n\n` + compileMd(nodes, 2);
     try {
+      const r = await ready('this copy');
+      if (!r) return;
+      const md = mdOf(r);
       if (kind === 'rich' && typeof ClipboardItem !== 'undefined') {
-        const html = compileHtml(nodes, { title: scope === 'sel' ? undefined : name });
+        const html = compileHtml(r.nodes, { title: scope === 'sel' ? undefined : name });
         await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([md], { type: 'text/plain' }) })]);
         setDone('Copied with headings and italics. Paste it into Word, Google Docs, Pages or Scrivener.');
       } else {
@@ -94,7 +111,9 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
     setDone('');
     try {
       setBusy('Preparing…');
-      const out = await build();
+      const r = await ready();
+      if (!r) return;
+      const out = await build(r);
       if (claude && dfs?.fs) {
         // Installed claude.ai app: write straight into the folder named in the box.
         const base = dest.trim() || '~/Documents/Escritoire';
@@ -167,6 +186,15 @@ export function ExportDialog({ nodeId }: { nodeId?: string }) {
           </label>
         ))}
       </fieldset>
+      {works > 0 && (
+        <label className="opt">
+          <input type="checkbox" checked={refs} onChange={e => setRefs(e.target.checked)} />
+          <span>
+            Add the reference list at the end ({works} work{works === 1 ? '' : 's'})
+          </span>
+        </label>
+      )}
+      {fmt === 'scriv' && raw.some(hasNotes) && <p className="note">In the .scriv, footnotes are written in the text as [Footnote: …]. Word, RTF and Markdown files have real footnotes.</p>}
       {fmt === 'scriv' && (
         <p className="note">
           Keep live Scrivener projects outside Google Drive and Dropbox-style sync folders: Literature &amp; Latte warns that syncing an open project can damage it. Zipped copies are safe

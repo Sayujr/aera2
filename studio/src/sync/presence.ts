@@ -114,7 +114,7 @@ export function touch(docId: string): void {
   if (who && warned !== docId + who) {
     warned = docId + who;
     // A moment later, so it isn't replaced by the message of the key just pressed; and it stays a while.
-    setTimeout(() => store.say(`This document is also being edited on ${who}. Both versions will be kept side by side; it is easier to write in one place at a time`), 700);
+    setTimeout(() => store.say(`This document is also being edited on ${who}. Your changes will be combined; only a paragraph changed in both is kept twice`), 700);
   }
 }
 

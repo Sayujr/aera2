@@ -7,8 +7,9 @@
 //
 // Ghost text (Para.ghost) is never written.
 
-import type { Level, Para, Run } from '../model/types';
-import { normalizeRuns } from '../model/util';
+import type { Level, Para, ParaKind, Run } from '../model/types';
+import { NOTE_CH, normalizeRuns, uuid } from '../model/util';
+import { mdInline } from './markdown';
 
 // ---------------------------------------------------------------------------------------------
 // Writer
@@ -49,18 +50,31 @@ export function escapeRtf(s: string): string {
   return out;
 }
 
-function paraToRtf(p: Para): string {
+/** How footnotes are written: as RTF footnotes, or in brackets in the text (for .scriv, whose own way of keeping them is undocumented). */
+export type RtfNotes = 'footnote' | 'inline';
+
+function paraToRtf(p: Para, notes: RtfNotes, item: number): string {
   const heading = p.level > 0;
   const size = heading ? HEADING_HALF_POINTS[p.level as 1 | 2 | 3] : BODY_HALF_POINTS;
   let s = '\\pard\\pardirnatural\\partightenfactor0';
   if (heading) s += `\\outlinelevel${p.level - 1}\\sb240\\sa120`;
+  else if (p.kind === 'quote') s += '\\li720\\ri720\\sa120';
+  else if (p.kind === 'bullet' || p.kind === 'number') s += '\\tx720\\li720\\fi-360\\sa60';
+  else if (p.kind === 'ref') s += '\\li720\\fi-720\\sa120';
   else s += '\\sa120';
   s += `\\f0\\fs${size}\\cf0 `;
+  if (!heading && p.kind === 'bullet') s += '\\uc0\\u8226 \\tab ';
+  if (!heading && p.kind === 'number') s += `${item}.\\tab `;
   // Headings are bold throughout; inside them only italics is toggled.
   let i = false;
   let b = heading;
   if (heading) s += '\\b ';
   for (const r of normalizeRuns(p.runs)) {
+    if (r.fn) {
+      const t = mdInline(r.fn.t).map(x => (x.i ? `{\\i ${escapeRtf(x.text)}}` : escapeRtf(x.text))).join('');
+      s += notes === 'inline' ? ` [Footnote: ${t}]` : `{\\super\\chftn}{\\footnote\\pard\\plain\\f0\\fs20 {\\super\\chftn} ${t}}`;
+      continue;
+    }
     const wantI = !!r.i;
     const wantB = heading || !!r.b;
     if (wantI !== i) { s += wantI ? '\\i ' : '\\i0 '; i = wantI; }
@@ -73,8 +87,18 @@ function paraToRtf(p: Para): string {
 }
 
 /** Paragraphs to a complete RTF document. Never writes ghost text. */
-export function parasToRtf(paras: Para[]): string {
-  return RTF_HEADER + paras.map(paraToRtf).join('') + '}';
+export function parasToRtf(paras: Para[], notes: RtfNotes = 'footnote'): string {
+  let item = 0;
+  return (
+    RTF_HEADER +
+    paras
+      .map(p => {
+        item = !p.level && p.kind === 'number' ? item + 1 : 0;
+        return paraToRtf(p, notes, item);
+      })
+      .join('') +
+    '}'
+  );
 }
 
 /** Plain text (e.g. document notes) to RTF: one paragraph per line. */
@@ -97,7 +121,7 @@ const cp1252 = (byte: number): string => String.fromCharCode(byte >= 0x80 && byt
 /** Groups whose content is never text. Any group starting with \* is skipped as well. */
 const SKIP_DESTINATIONS = new Set([
   'fonttbl', 'colortbl', 'expandedcolortbl', 'stylesheet', 'listtable', 'listoverridetable', 'info', 'pict',
-  'header', 'headerl', 'headerr', 'headerf', 'footer', 'footerl', 'footerr', 'footerf', 'footnote', 'annotation',
+  'header', 'headerl', 'headerr', 'headerf', 'footer', 'footerl', 'footerr', 'footerf', 'annotation',
   'object', 'nonshppict', 'shp', 'shpinst', 'themedata', 'colorschememapping', 'latentstyles', 'datastore',
   'xmlnstbl', 'rsidtbl', 'generator', 'listtext', 'pntext', 'pntxta', 'pntxtb', 'fldinst', 'filetbl', 'revtbl',
   'mmathPr', 'NeXTGraphic', 'bkmkstart', 'bkmkend', 'template', 'docvar', 'title', 'author', 'operator',
@@ -122,6 +146,8 @@ interface GroupState {
   b: boolean;
   uc: number;
   skip: boolean;
+  /** Inside a footnote: its text so far. */
+  note?: { t: string };
 }
 
 /**
@@ -148,10 +174,23 @@ export function rtfToParas(rtf: string): Para[] {
   let groupStart = false; // true right after '{', until the first token of the group
   let pendingSkip = 0; // fallback characters still to drop after a \uN
 
+  // How the paragraph sits, for quotations and lists.
+  let left = 0;
+  let right = 0;
+  let first = 0;
+  let listed: ParaKind | undefined;
+
   const emit = (text: string) => {
-    if (st.skip || !text) return;
+    if (st.skip || !text) {
+      if (listed && /\d/.test(text)) listed = 'number';
+      return;
+    }
+    if (st.note) {
+      st.note.t += st.i ? `*${text}*` : text;
+      return;
+    }
     const last = runs[runs.length - 1];
-    if (last && !!last.i === st.i && !!last.b === st.b) last.text += text;
+    if (last && !last.fn && !!last.i === st.i && !!last.b === st.b) last.text += text;
     else runs.push({ text, ...(st.i ? { i: true } : {}), ...(st.b ? { b: true } : {}) });
   };
   const endPara = () => {
@@ -164,7 +203,18 @@ export function rtfToParas(rtf: string): Para[] {
     let r = normalizeRuns(runs);
     // Headings are bold by style: bold is part of the heading, not of the words.
     if (lv > 0) r = normalizeRuns(r.map(x => ({ text: x.text, ...(x.i ? { i: true } : {}) })));
-    paras.push({ runs: r, level: lv, ghost: '' });
+    let kind: ParaKind | undefined;
+    if (!lv) {
+      // A bullet or number typed at a hanging indent is a list item; indented on both sides is a quotation.
+      const t = r[0]?.text ?? '';
+      const mark = first < 0 ? t.match(/^\t?(?:([\u2022\u25e6\u2043\u2013-])|\d+[.)])\t/) : null;
+      if (mark) {
+        r[0] = { ...r[0], text: t.slice(mark[0].length) };
+        if (!r[0].text) r.shift();
+        kind = mark[1] ? 'bullet' : 'number';
+      } else kind = listed ?? (left >= 300 && right >= 300 && r.length ? 'quote' : undefined);
+    }
+    paras.push({ runs: r, level: lv, ...(kind ? { kind } : {}), ghost: '' });
     runs = [];
   };
 
@@ -181,7 +231,9 @@ export function rtfToParas(rtf: string): Para[] {
       continue;
     }
     if (ch === '}') {
+      const note = st.note;
       st = stack.pop() ?? st;
+      if (note && !st.note && !st.skip) runs.push({ text: NOTE_CH, fn: { id: uuid(), t: note.t.replaceAll('**', '').replace(/\s+/g, ' ').trim() } });
       groupStart = false;
       pendingSkip = 0;
       pos++;
@@ -249,9 +301,10 @@ export function rtfToParas(rtf: string): Para[] {
     if (rtf[k] === ' ') k++;
     pos = k;
 
-    const first = groupStart;
+    const atStart = groupStart;
     groupStart = false;
-    if (first && SKIP_DESTINATIONS.has(word)) { st.skip = true; continue; }
+    if (atStart && word === 'footnote') { st.note = { t: '' }; continue; }
+    if (atStart && SKIP_DESTINATIONS.has(word)) { st.skip = true; continue; }
     if (pendingSkip > 0) { pendingSkip--; continue; }
 
     switch (word) {
@@ -276,16 +329,31 @@ export function rtfToParas(rtf: string): Para[] {
         st.b = false;
         break;
       case 'pard':
+        if (st.note) break;
         level = 0;
+        left = right = first = 0;
+        listed = undefined;
         break;
       case 'outlinelevel':
         level = (param !== null && param >= 0 && param <= 2 ? param + 1 : 0) as Level;
+        break;
+      case 'li':
+        left = param ?? 0;
+        break;
+      case 'ri':
+        right = param ?? 0;
+        break;
+      case 'fi':
+        first = param ?? 0;
+        break;
+      case 'ls':
+        if (param && !st.skip) listed ??= 'bullet';
         break;
       case 'cell':
         emit('\t');
         break;
       default:
-        if (PAR_WORDS.has(word)) { if (!st.skip) endPara(); }
+        if (PAR_WORDS.has(word)) { if (st.note) st.note.t += ' '; else if (!st.skip) endPara(); }
         else if (word in CHAR_WORDS) emit(CHAR_WORDS[word]);
       // everything else (fonts, sizes, colours, spacing) is formatting we do not keep
     }

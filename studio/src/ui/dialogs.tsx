@@ -18,6 +18,10 @@ export type DialogReq =
   | { kind: 'names' }
   | { kind: 'apikey' }
   | { kind: 'fixes' }
+  | { kind: 'cite'; paneKey?: string; citeId?: string; tab?: 'cite' | 'refs' | 'library' }
+  | { kind: 'realnames' }
+  | { kind: 'excerpt'; paneKey?: string }
+  | { kind: 'quickreview'; title?: string; author?: string }
   | { kind: 'helpers'; tab?: 'style' | 'interview' | 'passes' | 'sources' };
 
 let current: DialogReq | null = null;

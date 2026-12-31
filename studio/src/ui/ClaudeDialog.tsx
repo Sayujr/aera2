@@ -166,7 +166,10 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
             <button
               className="btn pri"
               disabled={!words || (askId === 'custom' && !custom.trim())}
-              onClick={async () => setBusy((await sendToClaudeAi(prompt)) === 'opened' ? 'Copied, and claude.ai opened. When Claude answers, copy its reply and come back.' : 'Copied. Open claude.ai, paste, and copy the reply back.')}
+              onClick={async () => {
+                const r = await sendToClaudeAi(prompt);
+                setBusy(r === 'stopped' ? 'Not sent.' : r === 'opened' ? 'Copied, and claude.ai opened. When Claude answers, copy its reply and come back.' : 'Copied. Open claude.ai, paste, and copy the reply back.');
+              }}
             >
               Copy and open claude.ai
             </button>

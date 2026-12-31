@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import type { BinderNode } from '../model/types';
+import type { BinderNode, ParaKind } from '../model/types';
 import { paraText, walk, wordCount } from '../model/util';
 import { ZOOMS, labelColor, store, useStore, type PaneState } from '../store/store';
 import { DocEditor, scrollToBlock } from '../editor/DocEditor';
 import { PdfView } from '../pdf/PdfView';
 import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
-import { setLevel, srcHue } from '../editor/writeOver';
+import { setStyle, srcHue } from '../editor/writeOver';
 import { SessionCount } from './Progress';
 import { usePinchZoom } from './Phone';
 import { openMenu, type MenuItem } from './Menu';
 import { useEditingElsewhere } from '../sync/presence';
+import { openDialog } from './dialogs';
+import { addFootnote } from '../editor/inline';
 import { compareDocs, compareTarget } from './compare';
 
 const PAGE_EM = 38.5; // page width in em at 17px
@@ -94,12 +96,13 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
             </button>
             <select
               aria-label="Paragraph style"
-              title="Paragraph style (⌘⌥1–3, ⌘⌥0)"
+              title="Paragraph style (⌘⌥0 body, 1–3 headings, 4 quotation, 5 bullets, 6 numbers)"
               value=""
               onChange={e => {
                 const ed = editors.get(pane.key);
                 if (ed) {
-                  setLevel(ed, Number(e.target.value));
+                  const v = e.target.value;
+                  setStyle(ed, /^\d$/.test(v) ? Number(v) : (v as ParaKind));
                   ed.commands.focus();
                 }
               }}
@@ -111,8 +114,29 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
               <option value="1">Heading 1</option>
               <option value="2">Heading 2</option>
               <option value="3">Heading 3</option>
+              <option value="quote">Block quotation</option>
+              <option value="bullet">Bulleted list</option>
+              <option value="number">Numbered list</option>
             </select>
           </>
+        )}
+        {pane.mode === 'doc' && !node.file && (
+          <button
+            className="ib"
+            title="Put in a citation or a footnote"
+            onMouseDown={e => e.preventDefault()}
+            onClick={e => {
+              const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+              openMenu(r.left, r.bottom + 4, [
+                { label: 'Citation… (⌘⌥C)', run: () => openDialog({ kind: 'cite', paneKey: pane.key }) },
+                { label: 'Footnote (⌘⌥F)', run: () => void (editors.get(pane.key) && addFootnote(editors.get(pane.key)!)) },
+                '-',
+                { label: 'Interview excerpt → claim…', run: () => openDialog({ kind: 'excerpt', paneKey: pane.key }) },
+              ]);
+            }}
+          >
+            Insert ▾
+          </button>
         )}
         {pane.mode === 'doc' && !node.file && compareTarget(node) && (
           <button
@@ -128,7 +152,7 @@ export function Pane({ pane, index }: { pane: PaneState; index: number }) {
         )}
         <span className="grow" />
         {elsewhere && (
-          <span className="badge live" title="Typing here too would make two versions, kept side by side. It is easier to write in one place at a time.">
+          <span className="badge live" title="Changes from both are combined. If you both change the same paragraph, the other version appears in a card under it.">
             Being edited on {elsewhere}
           </span>
         )}
@@ -196,13 +220,15 @@ export function keptCounts(node: BinderNode): { by: Map<string, number>; kept: n
   let spoken = 0;
   let faded = 0;
   for (const p of node.paras) {
+    faded += visible(p.ghost);
+    if (p.kind === 'quote') continue; // quoted words are nobody's draft
     for (const r of p.runs) {
+      if (r.cite || r.fn) continue;
       const n = visible(r.text);
       if (r.k) by.set(r.k, (by.get(r.k) ?? 0) + n);
       else fresh += n;
       if (!r.k && r.v) spoken += n;
     }
-    faded += visible(p.ghost);
   }
   let kept = 0;
   for (const v of by.values()) kept += v;
@@ -234,7 +260,7 @@ function Meter({ node }: { node: BinderNode }) {
   const tot = c.kept + c.fresh + c.faded || 1;
   const writ = c.kept + c.fresh || 1;
   const lines = [...c.by].map(([s, n]) => `kept from ${srcName(s)}: ${n}`);
-  lines.push(`new writing: ${c.fresh}${c.spoken ? ` (spoken: ${c.spoken}, typed: ${c.fresh - c.spoken})` : ''}`, `still faded: ${c.faded}`, '(letters, not counting spaces; your talk and your own start count as yours)');
+  lines.push(`new writing: ${c.fresh}${c.spoken ? ` (spoken: ${c.spoken}, typed: ${c.fresh - c.spoken})` : ''}`, `still faded: ${c.faded}`, '(letters, not counting spaces; your talk and your own start count as yours; block quotations and citations are left out)');
   let mine = c.fresh;
   let fromClaude = 0;
   const unsaid: { n: BinderNode; k: number }[] = [];

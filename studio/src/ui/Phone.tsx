@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { onClaudeAi } from '../ai/claude';
 import { startVoice } from '../ai/voiceControl';
-import { clearFadedWithUndo, editors, fullText, sendToWriter, writtenText } from '../editor/registry';
-import { acceptTab, currentBlock, skipSentence } from '../editor/writeOver';
+import { clearFadedWithUndo, editors, fullText, sendToWriter, shape } from '../editor/registry';
+import { acceptTab, currentBlock, setStyle, skipSentence } from '../editor/writeOver';
+import { addFootnote } from '../editor/inline';
+import { copyDraft } from '../guard/check';
+import { openFind } from './FindPanel';
 import { kindIcon } from '../model/kinds';
 import { store, useStore } from '../store/store';
 import { DictateButton } from './DictateButton';
@@ -78,9 +81,20 @@ export function PhoneBar({ onBinder }: { onBinder: () => void }) {
         label: 'Copy draft',
         run: () => {
           const ed = writer();
-          if (ed) void navigator.clipboard.writeText(writtenText(ed)).then(() => store.say('Draft copied'));
+          if (ed) void copyDraft(ed);
         },
       },
+      { label: 'Find and replace…', run: openFind },
+      '-',
+      ...(['quote', 'bullet', 'number'] as const).map(k => ({ label: { quote: 'Block quotation', bullet: 'Bulleted list', number: 'Numbered list' }[k], run: () => void (focused() && setStyle(focused()!, k)) })),
+      { label: 'Footnote', run: () => void (focused() && addFootnote(focused()!)) },
+      { label: 'Citation…', run: () => openDialog({ kind: 'cite', paneKey: ui.focusKey }) },
+      { label: 'Citation style and reference list…', run: () => openDialog({ kind: 'cite', tab: 'refs' }) },
+      '-',
+      { label: 'Interview excerpt → claim…', run: () => openDialog({ kind: 'excerpt' }) },
+      { label: 'Ten-minute review…', run: () => openDialog({ kind: 'quickreview' }) },
+      { label: 'Real names and pseudonyms…', run: () => openDialog({ kind: 'realnames' }) },
+      '-',
       { label: 'Swap panes', run: () => store.swapPanes(), disabled: ui.panes.length < 2 },
       { label: 'Merge two versions…', run: () => openDialog({ kind: 'merge' }) },
       { label: `${ui.typos !== false ? '✓ ' : ''}Fix typos as I type`, run: () => store.setUI({ typos: ui.typos === false }) },
@@ -232,7 +246,7 @@ export function AcceptBar() {
             const at = src && currentBlock(src.state);
             const g = at ? fullText(at.node) : '';
             if (!g) return store.say('Tap a paragraph first');
-            sendToWriter(sourceKey, [{ g, l: at!.node.type.name === 'heading' ? Number(at!.node.attrs.level) : 0 }]);
+            sendToWriter(sourceKey, [{ g, ...shape(at!.node) }]);
           }}
         >
           Fade this paragraph into my writing →

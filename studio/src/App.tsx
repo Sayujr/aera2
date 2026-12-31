@@ -3,9 +3,11 @@ import { store, useStore } from './store/store';
 import { Binder } from './ui/Binder';
 import { Pane } from './ui/Pane';
 import { MenuHost, openMenu, type MenuItem } from './ui/Menu';
+import { FindHost, openFind } from './ui/FindPanel';
+import { copyDraft } from './guard/check';
 import { DialogHost } from './ui/DialogHost';
 import { openDialog } from './ui/dialogs';
-import { editors, clearFadedWithUndo, writtenText } from './editor/registry';
+import { editors, clearFadedWithUndo } from './editor/registry';
 import { SyncStatus } from './ui/SyncStatus';
 import { initSync } from './sync/controller';
 import { loadDriveSettings } from './ui/DriveDialog';
@@ -115,6 +117,16 @@ export default function App() {
       if (e.key === 'F1' || (mod && e.key === '/')) {
         e.preventDefault();
         openDialog({ kind: 'help' });
+        return;
+      }
+      if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && !document.querySelector('.scrim')) {
+        e.preventDefault();
+        openFind();
+        return;
+      }
+      if (mod && e.altKey && e.code === 'KeyC' && !document.querySelector('.scrim')) {
+        e.preventDefault();
+        openDialog({ kind: 'cite', paneKey: store.ui.focusKey });
         return;
       }
       if (mod && e.shiftKey && e.key.toLowerCase() === 'o') {
@@ -233,10 +245,16 @@ export default function App() {
         <button
           className="ib"
           onMouseDown={e => e.preventDefault()}
-          title="More tools: merge two versions, typo fixing, Escritoire on claude.ai"
+          title="More tools: find and replace, citations, excerpt to claim, ten-minute review, pseudonyms, merge two versions, typo fixing, Escritoire on claude.ai"
           onClick={e => {
             const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
             const items: MenuItem[] = [
+              { label: 'Find and replace… (⌘F)', run: openFind },
+              { label: 'Citations and reference list…', run: () => openDialog({ kind: 'cite', tab: 'refs' }) },
+              { label: 'Interview excerpt → claim…', run: () => openDialog({ kind: 'excerpt' }) },
+              { label: 'Ten-minute review…', run: () => openDialog({ kind: 'quickreview' }) },
+              { label: 'Real names and pseudonyms…', run: () => openDialog({ kind: 'realnames' }) },
+              '-',
               { label: 'Merge two versions…', run: () => openDialog({ kind: 'merge' }) },
               { label: `${ui.typos !== false ? '✓ ' : ''}Fix typos as I type`, run: () => store.setUI({ typos: ui.typos === false }) },
               { label: `Look over what was fixed (${recentFixes().length})…`, run: () => openDialog({ kind: 'fixes' }), disabled: !recentFixes().length },
@@ -267,8 +285,7 @@ export default function App() {
           onClick={async () => {
             const ed = writer();
             if (!ed) return;
-            await navigator.clipboard.writeText(writtenText(ed)).catch(() => {});
-            store.say('Draft copied');
+            await copyDraft(ed);
           }}
         >
           Copy draft
@@ -327,7 +344,7 @@ export default function App() {
           <kbd>Tab</kbd> word · <kbd>Tab</kbd>
           <kbd>Tab</kbd> sentence · <kbd>Tab</kbd>
           <kbd>Tab</kbd>
-          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading · <kbd>F1</kbd> guide · <kbd>⌥</kbd><kbd>⇧</kbd><kbd>→</kbd> skip sentence
+          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>⌘F</kbd> find · <kbd>#</kbd> heading · <kbd>F1</kbd> guide · <kbd>⌥</kbd><kbd>⇧</kbd><kbd>→</kbd> skip sentence
         </span>
         <span className="msg" aria-live="polite">
           {store.msg}
@@ -347,6 +364,7 @@ export default function App() {
       </div>
       )}
       <MenuHost />
+      <FindHost />
       <DialogHost />
     </div>
   );

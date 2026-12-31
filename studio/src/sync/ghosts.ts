@@ -20,7 +20,7 @@ interface OldItem {
   trailing: Para[]; // ghost-only paragraphs that followed it
 }
 
-function lcsPairs(a: string[], b: string[]): [number, number][] {
+export function lcsPairs(a: string[], b: string[]): [number, number][] {
   const n = a.length, m = b.length;
   // Trim common prefix/suffix first: the usual edit touches few paragraphs.
   let s = 0;
@@ -50,7 +50,26 @@ function lcsPairs(a: string[], b: string[]): [number, number][] {
   return pairs;
 }
 
-export function mergeGhosts(oldParas: Para[], incoming: Para[]): Para[] {
+/** Files hold citations as plain text; where the same text comes back, it is the same citation. */
+function recite(oldParas: Para[], next: Para[]): Para[] {
+  const cites = oldParas.flatMap(p => p.runs.filter(r => r.cite));
+  if (!cites.length) return next;
+  return next.map(p => {
+    let runs = p.runs;
+    for (const c of [...cites]) {
+      const i = runs.findIndex(r => !r.cite && !r.fn && r.text.includes(c.text));
+      if (i < 0) continue;
+      const r = runs[i];
+      const at = r.text.indexOf(c.text);
+      runs = [...runs.slice(0, i), { ...r, text: r.text.slice(0, at) }, { ...r, text: c.text, cite: c.cite }, { ...r, text: r.text.slice(at + c.text.length) }, ...runs.slice(i + 1)].filter(x => x.text);
+      cites.splice(cites.indexOf(c), 1);
+    }
+    return runs === p.runs ? p : { ...p, runs };
+  });
+}
+
+export function mergeGhosts(oldParas: Para[], file: Para[]): Para[] {
+  const incoming = recite(oldParas, file);
   const leading: Para[] = [];
   const old: OldItem[] = [];
   for (const p of oldParas) {
@@ -58,7 +77,7 @@ export function mergeGhosts(oldParas: Para[], incoming: Para[]): Para[] {
     if (text) old.push({ p, text, trailing: [] });
     else if (p.ghost) (old.length ? old[old.length - 1].trailing : leading).push({ ...p, runs: [] });
   }
-  if (!old.some(o => o.p.ghost || o.trailing.length) && !leading.length) return incoming;
+  if (!old.some(o => o.p.ghost || o.p.memos || o.trailing.length) && !leading.length) return incoming;
 
   const next = incoming.map(p => ({ ...p, ghost: '' }));
   const pairs = lcsPairs(old.map(o => o.text), next.map(paraText));

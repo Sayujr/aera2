@@ -6,8 +6,8 @@ import { store } from '../store/store';
 import { cleanGhost } from './ghost';
 import { blockAt, currentBlock } from './writeOver';
 import { similarity, SAME_PARA } from './diff';
-import type { Alt, BinderNode } from '../model/types';
-import { paraText } from '../model/util';
+import type { Alt, BinderNode, ParaKind } from '../model/types';
+import { NOTE_CH, paraText } from '../model/util';
 
 /** Live editors by pane key. */
 export const editors = new Map<string, Editor>();
@@ -21,6 +21,8 @@ export const CARD_MIME = 'application/x-review-studio-card';
 export interface Piece {
   g: string;
   l: number;
+  /** Quotation or list item. */
+  k?: ParaKind;
   /** Versions of this paragraph for ⇧Tab; the first is what `g` came from. */
   alts?: Alt[];
 }
@@ -73,12 +75,15 @@ export function rivalsFor(srcId: string, pieces: Piece[], skipId?: string): Piec
 /** Text of a block, written and faded together (what a sent paragraph should fade in as). */
 export const fullText = (n: PMNode): string => cleanGhost(n.textContent + ' ' + String(n.attrs.ghost || ''));
 
+/** Heading level, and quotation or list. */
+export const shape = (n: PMNode): { l: number; k?: ParaKind } => (n.type.name === 'heading' ? { l: Number(n.attrs.level) || 1 } : n.attrs.kind ? { l: 0, k: n.attrs.kind as ParaKind } : { l: 0 });
+
 export function piecesFromSlice(slice: Slice): Piece[] {
   const out: Piece[] = [];
   slice.content.descendants(n => {
     if (n.isTextblock) {
       const g = fullText(n);
-      if (g) out.push({ g, l: n.type.name === 'heading' ? Number(n.attrs.level) || 1 : 0 });
+      if (g) out.push({ g, ...shape(n) });
       return false;
     }
     return true;
@@ -100,7 +105,7 @@ export function piecesFromSelection(editor: Editor): Piece[] {
     const e = Math.min(to, pos + 1 + n.content.size) - pos - 1;
     const whole = s <= 0 && e >= n.content.size;
     const t = cleanGhost(n.textBetween(Math.max(0, s), Math.max(0, e), ' '));
-    if (t) out.push({ g: t, l: whole && n.type.name === 'heading' ? Number(n.attrs.level) || 1 : 0 });
+    if (t) out.push({ g: t, ...(whole ? shape(n) : { l: 0 }) });
     return false;
   });
   return out;
@@ -132,7 +137,7 @@ export function fadeInto(editor: Editor, pieces: Piece[], at?: { index: number; 
   const { schema } = state;
   const nodes = pieces.map(p => {
     const alts = p.alts?.length ? { galts: p.alts, gi: 0 } : {};
-    return p.l > 0 ? schema.nodes.heading.create({ level: Math.min(3, p.l), ghost: p.g, ...alts }) : schema.nodes.paragraph.create({ ghost: p.g, ...alts });
+    return p.l > 0 ? schema.nodes.heading.create({ level: Math.min(3, p.l), ghost: p.g, ...alts }) : schema.nodes.paragraph.create({ ghost: p.g, kind: p.k ?? null, ...alts });
   });
   const b = at ? blockAt(state.doc, at.index) : currentBlock(state);
   const tr = state.tr;
@@ -204,7 +209,17 @@ export function clearFadedWithUndo(editor: Editor): void {
 export function writtenText(editor: Editor): string {
   const out: string[] = [];
   editor.state.doc.forEach(n => {
-    if (n.textContent) out.push(n.textContent);
+    const t = n.textContent.replaceAll(NOTE_CH, '');
+    if (t) out.push(t);
   });
   return out.join('\n\n');
+}
+
+/** The selected words, if a short stretch on one line is selected (to start a search from). */
+export function selectedText(): string {
+  const ed = editors.get(store.ui.focusKey);
+  if (!ed || ed.isDestroyed || ed.state.selection.empty) return '';
+  const { from, to } = ed.state.selection;
+  const t = ed.state.doc.textBetween(from, to, '\n').replaceAll(NOTE_CH, '');
+  return t.length <= 80 && !t.includes('\n') ? t : '';
 }

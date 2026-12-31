@@ -10,7 +10,12 @@ export const uuid = (): string =>
 
 export const nowIso = (): string => new Date().toISOString();
 
-export const paraText = (p: Para): string => p.runs.map(r => r.text).join('');
+/** Stands where a footnote's number goes: takes no room, and is never a word. */
+export const NOTE_CH = '\u2060';
+/** The paragraph's characters as the editor has them (footnote places included). */
+export const rawText = (p: Para): string => p.runs.map(r => r.text).join('');
+/** The paragraph's words. */
+export const paraText = (p: Para): string => rawText(p).replaceAll(NOTE_CH, '');
 
 export const plainPara = (text: string, level: Level = 0, ghost = ''): Para => ({
   runs: text ? [{ text }] : [],
@@ -24,9 +29,14 @@ export function normalizeRuns(runs: Run[], keepSource = false): Run[] {
   for (const r of runs) {
     if (!r.text) continue;
     const last = out[out.length - 1];
+    if (r.fn || r.cite) {
+      // Never run together with what is around them.
+      out.push({ text: r.fn ? NOTE_CH : r.text, ...(r.i ? { i: true } : {}), ...(r.b ? { b: true } : {}), ...(r.fn ? { fn: r.fn } : { cite: r.cite }) });
+      continue;
+    }
     const k = keepSource ? (r.k ?? '') : '';
     const v = keepSource && r.v ? 1 : 0;
-    if (last && !!last.i === !!r.i && !!last.b === !!r.b && (last.k ?? '') === k && (last.v ?? 0) === v) last.text += r.text;
+    if (last && !last.fn && !last.cite && !!last.i === !!r.i && !!last.b === !!r.b && (last.k ?? '') === k && (last.v ?? 0) === v) last.text += r.text;
     else out.push({ text: r.text, ...(r.i ? { i: true } : {}), ...(r.b ? { b: true } : {}), ...(k ? { k } : {}), ...(v ? { v: 1 as const } : {}) });
   }
   return out;

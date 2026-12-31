@@ -26,9 +26,10 @@ describe('merging two copies of a project', () => {
     expect(m.took).toEqual(['B']);
     expect(m.project.root[0].children).toHaveLength(2);
   });
-  it('keeps both when the same document changed in both', () => {
+  it('keeps both when the same document changed in both and its paragraphs then are not known', () => {
     const start = proj();
     const base = baseOf(start);
+    for (const n of Object.values(base.nodes)) delete n.q; // as saved by an older version
     const mine = structuredClone(start);
     const theirs = structuredClone(start);
     doc(mine, 'A').paras = [P('mine')];

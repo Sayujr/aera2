@@ -7,6 +7,7 @@
 import type { BinderNode, Para, Project } from '../model/types';
 import { walk } from '../model/util';
 import { safeName } from '../sync/adapter';
+import { notesOf } from '../export/common';
 import { parasToMarkdown } from '../export/markdown';
 import { parasToHtml, compileHtml } from '../export/html';
 import { buildDocx } from '../export/docx';
@@ -53,7 +54,7 @@ export interface PlanOptions {
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-const noGhost = (paras: Para[]): Para[] => paras.map(p => ({ runs: p.runs.map(r => ({ ...r })), level: p.level, ghost: '' }));
+const noGhost = (paras: Para[]): Para[] => paras.map(p => ({ runs: p.runs.map(r => ({ ...r })), level: p.level, ...(p.kind ? { kind: p.kind } : {}), ghost: '' }));
 
 /** Deep copy with every ghost removed and Trash children dropped. */
 export function stripNode(n: BinderNode): BinderNode {
@@ -173,9 +174,11 @@ export function planSend(project: Project, nodeIds: string[], mode: SendMode, ta
 /** Selection as one Markdown file, titles as headings by depth. */
 export function compileMarkdown(nodes: BinderNode[]): string {
   const parts: string[] = [];
+  let notes = 0;
   walk(nodes, (n, _p, depth) => {
     parts.push(`${'#'.repeat(Math.min(depth + 1, 6))} ${n.title || 'Untitled'}`);
-    if (hasText(n)) parts.push(parasToMarkdown(n.paras).trimEnd());
+    if (hasText(n)) parts.push(parasToMarkdown(n.paras, notes).trimEnd());
+    notes += notesOf(n.paras).length;
   });
   return parts.join('\n\n') + '\n';
 }

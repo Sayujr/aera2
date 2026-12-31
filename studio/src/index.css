@@ -457,3 +457,53 @@ button.vtag:hover{color:var(--acc);border-color:var(--acc)}
 .gone{margin-top:12px;font-size:13px}.gone summary{cursor:pointer;color:var(--mut)}
 .fixes{max-height:45vh}.fixes del{color:var(--mut)}
 .app.phone .abar>.more{flex:0 0 44px}
+
+/* quotations, lists, footnotes, citations */
+.ed{counter-reset:fn li}
+.ed>:not([data-kind=number]){counter-reset:li}
+.ed p[data-kind=quote]{margin-left:2em;margin-right:1em;font-size:.95em;line-height:1.5}
+.ed p[data-kind=bullet],.ed p[data-kind=number]{margin-left:1.7em;margin-bottom:.35em}
+.ed p[data-kind=number]{counter-increment:li}
+.ed p[data-kind=bullet]::before,.ed p[data-kind=number]::before{display:inline-block;width:1.4em;margin-left:-1.4em;color:var(--mut)}
+.ed p[data-kind=bullet]::before{content:'•'}
+.ed p[data-kind=number]::before{content:counter(li) '.'}
+.ed .fn{counter-increment:fn;cursor:pointer}
+.ed .fn::after{content:counter(fn);font-size:.68em;vertical-align:super;line-height:0;color:var(--acc);font-weight:600;padding:0 1px}
+.ed .cite{cursor:pointer;border-bottom:1px dotted color-mix(in srgb,var(--acc) 55%,transparent)}
+.fnotes{border-top:1px solid var(--line);margin-top:1em;padding-top:.7em;font-size:.86em}
+.fnote1{display:flex;gap:6px;align-items:flex-start}
+.fnote1 textarea{flex:1;border:0;background:none;color:inherit;font:inherit;line-height:1.45;resize:none;padding:2px 4px;border-radius:4px;overflow:hidden}
+.fnote1 textarea:focus{background:var(--card);outline:1px solid var(--line)}
+.fnn{border:0;background:none;color:var(--acc);font:600 .8em/1.9 inherit;cursor:pointer;min-width:1.6em;text-align:right}
+.memo.k-other{border-left-color:hsl(210 55% 50%)}
+
+/* find and replace */
+.find{position:fixed;right:14px;top:52px;z-index:40;width:min(380px,calc(100vw - 20px));max-height:min(70vh,620px);display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.find input[type=text]{flex:1;min-width:0}
+.find .opts{gap:12px;font-size:.85em;flex-wrap:wrap}
+.find ol{list-style:none;margin:0;padding:0;overflow:auto;border-top:1px solid var(--line)}
+.find li button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:.86em;padding:6px 4px;cursor:pointer;border-radius:4px;overflow-wrap:anywhere}
+.find li button:hover,.find li button.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.find mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:2px}
+.fdoc{display:block;font-size:.8em;margin:8px 4px 0;color:var(--mut)}
+.findhit{position:fixed;z-index:30;pointer-events:none;border-radius:3px;background:color-mix(in srgb,var(--acc) 30%,transparent);animation:fh 1.6s ease-out forwards}
+@keyframes fh{60%{opacity:1}to{opacity:0}}
+.phone .find,.find.ph{right:10px;left:10px;width:auto;max-height:48vh}
+
+/* citations */
+.citedlg input[type=text],.citedlg textarea{width:100%}
+.citedlg .row2 input[type=text],.citedlg .row2 input[type=password]{flex:1;min-width:110px;width:auto}
+.refs{list-style:none;margin:6px 0;padding:0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.refs button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:7px 9px;cursor:pointer}
+.refs button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.citem{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0}
+.preview{font-family:var(--serif,Georgia,serif);font-size:1.05em;padding:8px 10px;border-left:3px solid var(--acc);margin:8px 0}
+.reflist{max-height:300px;overflow:auto;font-family:var(--serif,Georgia,serif)}
+.reflist p{margin:0 0 .6em;padding-left:2em;text-indent:-2em}
+.cdlg textarea{width:100%}
+.find .btn{min-height:30px;padding:3px 10px;font-size:13px;border-radius:7px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600}
+.find .btn:disabled{opacity:.5;cursor:default}
+.find input[type=text]{min-height:32px;border:1px solid var(--line);border-radius:7px;padding:4px 9px;background:var(--paper)}
+.cdlg textarea,.fl textarea{width:100%;font-weight:400;font-size:15px;line-height:1.45;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:var(--paper);resize:vertical}
+.citedlg .tabs4{margin:8px 0 12px;flex-wrap:wrap}
+.citedlg select{min-height:34px}

@@ -76,8 +76,16 @@ const docs = (p: Project) => {
   return out;
 };
 const textOf = (s: S, id: string) => docs(s.project).find(d => d.id === id)?.text ?? '';
-const type = (s: S, id: string, t: string) => s.setParas(id, [P(t)], 'pane');
-const allText = (p: Project) => docs(p).map(d => d.text).join('\n');
+const type = (s: S, id: string, t: string) => {
+  // As the editor does: the cards under the paragraph stay.
+  const memos = s.node(id)?.paras.flatMap(p => p.memos ?? []) ?? [];
+  s.setParas(id, [memos.length ? { ...P(t), memos } : P(t)], 'pane');
+};
+const allText = (p: Project) => {
+  const cards: string[] = [];
+  walk(p.root, n => n.paras.forEach(x => x.memos?.forEach(m => m.para && cards.push(m.para.runs.map(r => r.text).join('')))));
+  return docs(p).map(d => d.text).join('\n') + '\n' + cards.join('\n');
+};
 /** Let both save, look, and settle. */
 async function settle(...ss: S[]) {
   for (let i = 0; i < 4; i++) for (const s of ss) {

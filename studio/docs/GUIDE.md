@@ -131,11 +131,56 @@ To have that happen without keeping a window open: in the installed claude.ai Es
 
 **Being edited elsewhere.** When you are typing in a document on one device, the others show **Being edited on your phone** (or *the Mac app*, and so on) on that pane, and a dot on it in the binder. If you start typing there anyway, Escritoire says so once. Between claude.ai copies this shows within a second or two; to and from the Mac app it travels through the shared folder and takes 10 to 20 seconds.
 
-**If it happens anyway.** Before every save Escritoire looks at whether another open copy has saved the same project, and brings those changes in first: a document changed only there is taken, one changed only here is kept, and moves, renames, labels, targets and the Trash travel the same way; and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. A banner says **“…” was changed on two devices at once**, with **Compare**.
+**If it happens anyway.** Before every save Escritoire looks at whether another open copy has saved the same project, and brings those changes in first: a document changed only there is taken, one changed only here is kept, and moves, renames, labels, targets and the Trash travel the same way. A document changed in both is combined **paragraph by paragraph**: each paragraph comes from the side that changed it, and new paragraphs from both are kept.
+
+**The same paragraph changed on both** stays as it is where you are, with a blue card under it, *From another device*, holding the other version with the differing words marked. **Use this one** swaps it in, **Keep both** adds it as a paragraph of its own, **Keep mine** puts the card away.
+
+In one case the whole document is still kept twice, side by side, titled *(from another device)*: when the two copies last met before this feature existed. A banner says so, with **Compare**.
+
+**Keep every copy up to date.** Quotations, lists, footnotes and citations are lost from a document if it is edited in an older version that doesn't know them.
 
 **Compare.** Opens the two versions side by side, paragraph by paragraph. Paragraphs that are the same are folded away; in the ones that differ, the words that differ are marked (struck through on one side, highlighted on the other). For each, choose **Left**, **Right** or **Both**, then **Save as document** or **Write over the merge**. You can open it any time from the **Compare** button in a pane's header, the **version · compare** tag in the binder, or the binder's ⋯ menu. When you are done, move the version you don't need to the Trash.
 
 The project list is put together the same way.
+
+## Quotations, lists, footnotes {#formatting}
+
+- **Block quotation**: type `>` and a space at the start of a paragraph, or choose it under **Style**. It is indented, and its words are not counted as yours. Return on an empty line ends it.
+- **Lists**: `-` and a space for bullets, `1.` and a space for numbers. Return adds an item; Return on an empty item ends the list. Backspace at the start of an item makes it plain text.
+- **Footnotes**: **Insert ▾ → Footnote**, or `⌘⌥F`. A number appears in the text, and you write the note under the page; Return takes you back. Put *stars* around words for italics. Click a number to go to its note. Notes renumber themselves.
+- Lists and quotations pasted from Word or a web page stay lists and quotations.
+- Word, RTF, Google Docs and Markdown get all of these; Word gets real footnotes. In a **.scriv**, footnotes are written in the text as *[Footnote: …]*.
+
+On a phone these are in the ⋯ menu at the top.
+
+## Find and replace {#find}
+
+`⌘F` (or **Tools ▾**; ⋯ on a phone) looks through the document, or the whole project: written and faded text, footnotes, memo cards, titles, synopses and notes. Return goes to the next one; click a line to go there and edit. **Replace** changes the one you are on, **All** every one, with **Undo**. Words inside a citation are left alone.
+
+## Citations and Zotero {#citations}
+
+**Bring your works in**, once: **Tools ▾ → Citations and reference list → Zotero and files**.
+
+- *Mac app and Chrome*: on zotero.org go to Settings → Security → Applications → **Create new private key**, tick **Allow library access** and nothing else, and paste the key. It stays on this device and is only sent to Zotero. Your personal library is copied in; group libraries are not yet. **Bring in again** refreshes it.
+- *claude.ai* can't reach Zotero, so there bring a file: in Zotero, **File → Export Library**, CSL JSON. BibTeX and RIS work too, from any reference manager.
+
+**Cite**: **Insert ▾ → Citation**, or `⌘⌥C`. Type an author, year or title, press Return to take the first, add a page, and **Insert**. Several works can go in one citation. Tick **The author is part of my sentence** for *Kermode (1967) argues*. Click a citation to change it. If you edit its text by hand, Escritoire leaves it as you wrote it.
+
+**The reference list** makes itself. The style (APA 7, Chicago author–date or MLA 9) is set for the whole project under **References**. When you export, the list of what is cited goes at the end; untick it in Export if you don't want it. Works you cite are kept in the project, so citations work on every device.
+
+Citations go to Word as text, not as live Zotero fields.
+
+## From excerpt to claim {#excerpt}
+
+**Insert ▾ → Interview excerpt → claim**. Select an excerpt first, or paste one, and answer three questions: *what is happening here, what does it show, what complicates it*. The excerpt goes in as a quotation, and your answers appear faded under it for you to write over. No AI is involved, and the words count as yours.
+
+## Real names and pseudonyms {#names}
+
+**Tools ▾ → Real names and pseudonyms**. One per line: *Priya Sharma = Meera*. From then on Escritoire asks before one of those names leaves in **Copy draft**, an export, Google Drive or a question to Claude: use the pseudonyms, leave the names in, or cancel. Copying a selection can't wait for an answer, so it tells you and offers **Copy with pseudonyms**. The reading copies for Claude Duet always have the pseudonyms.
+
+- **The list stays on this device.** It is never in the project, a backup or the shared folder, so fill it in on each device. On a device without it, Escritoire says it can't check.
+- **Put the pseudonyms in now** changes the project itself. Until then the real names are in your project as you wrote them, wherever that is kept: on claude.ai, in the shared folder, in backups. The synced Markdown or Scrivener folder also holds your text as written.
+- It finds only what is in the list. Nicknames, places and jobs can identify someone too.
 
 ## The binder {#binder}
 
@@ -161,6 +206,8 @@ Click the project name in the top bar (or `⇧⌘O`) to open **Projects**.
 A review project holds the book's details (title, author, edition, date read, rating), a review template, prompts to get you started, a quote bank and a page of useful language.
 
 The **Reading ledger** lists your books with their status (want to read, reading, read, abandoned), date and rating. **Import from Goodreads** takes the CSV from Goodreads' *Import and export* page; it can also turn every review you wrote there into a review project. Books already in the ledger are not added twice. From any book, **Write review** starts a review project, or **Open review** opens it.
+
+**Ten-minute review** (**10 min** beside a book, or **Tools ▾**) asks three questions: what stayed with you, what the book is trying to do and whether it manages, and who it is for. Talk or type, about three minutes each. Your answers go into the book's review as your own faded draft, to write over.
 
 ## Reading PDFs {#pdf}
 
@@ -308,7 +355,7 @@ Do this once in each version, choosing the **same folder** each time.
 - Each version checks the folder every 10 seconds, a few seconds after each save, when you come back to it, and when you press **Sync now**. ✓ Library in the top bar means it is up to date.
 - Every project goes in the folder as one file holding everything: binder, text, faded text, versions, notes, highlights. PDFs go alongside.
 - New projects appear in the other versions; changes made in one are taken by the others.
-- **If the same project changed in two versions** before they synced, the two are combined into one: a document changed in only one version is taken from it, and a document changed in both is kept as it is where you are, with the other beside it titled *(from another device)*. Compare the two with the binder's **Compare with…**.
+- **If the same project changed in two versions** before they synced, the two are combined into one: a document changed in only one version is taken from it, and a document changed in both is combined paragraph by paragraph (see [Two devices at once](#assistant)).
 - **Deleting** a project deletes it in the other versions too, but its file is moved to the folder's *removed* folder, never destroyed (see the FAQ to bring one back). If a version had changed it in the meantime, it comes back instead.
 
 ### Good habits
@@ -390,6 +437,10 @@ It is private to you until you share it from claude.ai.
 | `⌥`-click | fade a paragraph into the writing pane |
 | `⌘Z`, `⇧⌘Z` | undo, redo (in the binder: binder changes) |
 | `⌘⌥1`–`⌘⌥3`, `⌘⌥0` | heading 1–3, body |
+| `⌘⌥4`, `⌘⌥5`, `⌘⌥6` | block quotation, bullets, numbers |
+| `⌘⌥F` | footnote |
+| `⌘⌥C` | citation |
+| `⌘F` | find and replace |
 | `⇧⌘O` | Projects |
 | `⇧⌘T` | ask Claude to fix typos |
 | `F2` | rename in the binder |
@@ -402,6 +453,8 @@ It is private to you until you share it from claude.ai.
 - **claude.ai**: in your private space on claude.ai.
 - **Google Drive**: Escritoire asks only for access to the files it creates, not your whole Drive.
 - **Claude** sees only what you send with ✦ Claude.
+- **Zotero**: with a key, Escritoire reads your library and never writes to it.
+- **Real names**: the list of names and pseudonyms stays on the device you typed it on.
 - Claude's words are never put into your writing by Escritoire: they arrive faded or as notes, and you choose what to take.
 
 ## FAQ {#faq}
@@ -420,7 +473,7 @@ Only if you use more than one version. With just the Mac app, everything is save
 
 ### What happens if I edit the same project on two computers at once?
 
-Nothing is lost, and you still have one project. When they sync, a document changed on only one computer is taken from it; a document changed on both is kept as it is where you are, with the other beside it titled *(from another device)*. Use **Compare with…** in the binder's ⋯ menu, then delete the one you don't need.
+Nothing is lost, and you still have one project. When they sync, each paragraph is taken from the computer that changed it, and new ones from both are kept. If you changed the same paragraph on both, the other version is in a card under it: choose one, or keep both.
 
 ### I deleted a project by mistake.
 
@@ -472,7 +525,7 @@ No. Every version updates itself:
 
 ### What counts toward my target?
 
-Your own words: typed, spoken, and words kept from your own talk or your own start. Words you take from Claude or from other drafts are shown separately and count only if you choose *All words* in Targets. See [Targets and progress](#progress).
+Your own words: typed, spoken, and words kept from your own talk or your own start. Words you take from Claude or from other drafts are shown separately and count only if you choose *All words* in Targets. Block quotations and citations are not counted as yours. See [Targets and progress](#progress).
 
 ### Does Claude's Quick Write (or the Mac's Dictation) work with Escritoire?
 

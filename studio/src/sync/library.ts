@@ -360,7 +360,7 @@ export function describe(r: LibraryReport): string {
   if (r.added.length) parts.push(`added ${list(r.added)}`);
   if (r.wrote.length) parts.push(`saved ${list(r.wrote)} to the folder`);
   if (r.merged.length) parts.push(`combined changes from two versions of ${list(r.merged)}`);
-  if (r.conflicts.length) parts.push(`combined ${list(r.conflicts)}; documents changed in both are side by side (look for “from another device”)`);
+  if (r.conflicts.length) parts.push(`combined ${list(r.conflicts)}; a paragraph changed in both has the other version in a card under it`);
   if (r.deletedHere.length) parts.push(`removed ${list(r.deletedHere)}, deleted in another version`);
   if (r.movedAway.length) parts.push(`moved ${list(r.movedAway)} to removed/ in the folder`);
   if (r.errors.length) parts.push(`${r.errors.length} could not be synced`);

@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { BinderNode, Project } from '../model/types';
 import { findNode, walk } from '../model/util';
+import { hideInNode, hideNames, namesOf, namesStamp } from '../guard/names';
+import { loadTypos } from '../editor/typos';
 import { get, rawDb, set, withLock, type RawDb, type RawSnap } from '../store/kv';
 import { SESSION, store } from '../store/store';
 import { existing, importBundle, readBundle } from '../store/transfer';
@@ -248,6 +250,8 @@ interface IndexDoc {
   parts: number;
   versionOf?: string;
   preferred?: boolean;
+  /** Which state of the private list of names this copy was made with. */
+  names?: number;
 }
 let readT: ReturnType<typeof setTimeout> | undefined;
 let reading = false;
@@ -258,6 +262,12 @@ const recordOf = (p: Project, n: BinderNode) => `${p.id}.${n.id}`;
 async function writeCopy(p: Project, n: BinderNode, path: string, was: IndexDoc | undefined): Promise<void> {
   const rec = recordOf(p, n);
   const read = raw!.db.collection(`${root()}/read`);
+  // Real names stay here: the reading copy has the pseudonyms.
+  const names = namesOf(p.id);
+  if (names.length) {
+    n = hideInNode(n, names);
+    path = hideNames(path, names);
+  }
   const r = readingText(n);
   const parts = split(r.text);
   const head = { escritoire: 1, kind: 'reading-copy', project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, parts: parts.length };
@@ -290,6 +300,8 @@ async function writeReading(): Promise<void> {
     const mine = new Map(index.filter(e => e.project === p.id).map(e => [e.doc, e]));
     const next: IndexDoc[] = index.filter(e => e.project !== p.id && store.library.some(m => m.id === e.project));
     const nodes: BinderNode[] = [];
+    const names = namesOf(p.id);
+    if (names.length) await loadTypos().catch(() => {});
     walk(p.root, n => {
       if (n.special === 'trash') return false;
       if (!n.file && !n.special) nodes.push(n);
@@ -300,7 +312,7 @@ async function writeReading(): Promise<void> {
       const path = pathOf(p, n.id);
       const was = mine.get(n.id);
       mine.delete(n.id);
-      if (stopped || (was && was.modified === n.modified && was.path === path && was.projectName === p.name && was.record === recordOf(p, n))) {
+      if (stopped || (was && was.modified === n.modified && was.path === hideNames(path, names) && was.projectName === p.name && (was.names ?? 0) === namesStamp(p.id) && was.record === recordOf(p, n))) {
         if (was) next.push(was);
         continue;
       }
@@ -313,9 +325,9 @@ async function writeReading(): Promise<void> {
         if (was) next.push(was);
         continue;
       }
-      const r = readingText(n);
+      const r = readingText(names.length ? hideInNode(n, names) : n);
       const parts = split(r.text);
-      next.push({ project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, record: recordOf(p, n), parts: parts.length, ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
+      next.push({ project: p.id, projectName: p.name, doc: n.id, title: hideNames(n.title, names), path: hideNames(path, names), ...(names.length ? { names: namesStamp(p.id) } : {}), words: r.words, faded: r.faded, modified: n.modified, record: recordOf(p, n), parts: parts.length, ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
       changed = true;
     }
     if (stopped) scheduleReading(20000);
@@ -342,7 +354,7 @@ async function writeReading(): Promise<void> {
     }
   }
 }
-const scheduleReading = (ms = 4000) => {
+export const scheduleReading = (ms = 4000) => {
   clearTimeout(readT);
   readT = setTimeout(() => void syncReading(), ms);
 };

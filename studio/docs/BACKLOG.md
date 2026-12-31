@@ -2,8 +2,13 @@
 
 Things decided on but not built yet, newest first.
 
+## Citations and footnotes
+- Live Zotero fields in Word, so Zotero's own Word plug-in can go on managing them.
+- Zotero group libraries; more citation styles, footnote styles among them.
+- Real Scrivener footnotes in .scriv exports (its file format for them is undocumented; needs a sample project with a footnote).
+- Templates; extras per project kind.
+
 ## Writing on two devices
-- **Combine paragraph by paragraph.** When the same document changed on two devices, look inside it: take paragraphs changed on one side only, keep new paragraphs from both, and only where the same paragraph changed on both keep the two as versions under that paragraph (⇧Tab). Today the whole document is kept twice, side by side, with Compare.
 - **Live co-editing** (seeing the other device's typing as it happens). A large rebuild of how documents are stored and synced; it does not suit the Mac app's folder route.
 - Faster folder checks for the Mac app (5 seconds instead of 10).
 
@@ -22,15 +27,10 @@ Things decided on but not built yet, newest first.
 - Claude hand-off folder.
 - Goodreads plain text and an X thread splitter with copy buttons.
 - Book-details dialog.
-- Zotero, citations, templates; extras per project kind.
 
 ## From the December review
 - Say it back: hide the faded sentence after reading it, write or speak it from memory, reveal it to check.
-- Excerpt to claim: an interview excerpt with three prompts (what is happening, what it shows, what complicates it).
-- Pseudonym guard: warn before a real participant name is copied, exported or sent to Claude.
-- Ten-minute review: three spoken questions about a book become your own faded draft.
 - Read my paragraph aloud, with "mark" to flag a stumble. TK marks gathered in one list.
 - Supervisor's comments as a worklist, from a commented Word file. "You have written about this before".
-- Find (and replace) in a document and across the project. Block quotes, footnotes and lists.
 - One "Save and sync" screen in place of six places; a lighter toolbar, Progress and Claude menu.
 - Setup: offer a backup folder; teach the phone's buttons on a phone.

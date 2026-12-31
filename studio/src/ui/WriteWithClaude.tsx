@@ -37,7 +37,7 @@ function useClaude() {
     const s = await claudeHere();
     if (!s) {
       const r = await sendToClaudeAi(prompt);
-      setBusy(r === 'opened' ? 'Copied, and claude.ai opened. Copy Claude’s reply and paste it below.' : 'Copied. Open claude.ai, paste, and bring the reply back below.');
+      setBusy(r === 'stopped' ? 'Not sent.' : r === 'opened' ? 'Copied, and claude.ai opened. Copy Claude’s reply and paste it below.' : 'Copied. Open claude.ai, paste, and bring the reply back below.');
       return;
     }
     abort.current?.abort();

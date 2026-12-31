@@ -1,8 +1,11 @@
 import type { Para } from '../model/types';
-import { plainPara } from '../model/util';
+import { paraText, plainPara } from '../model/util';
 import { diffWords } from '../editor/diff';
 import { withStyle } from './style';
 import { askWithKey, loadKey } from './apiKey';
+import { guardText } from '../guard/check';
+import { namesOf, restoreNames } from '../guard/names';
+import { store } from '../store/store';
 
 /**
  * Asking Claude. Inside claude.ai (Escritoire as an artifact) the page asks Claude directly,
@@ -28,7 +31,18 @@ export const onClaudeAi = (): boolean => !!host();
 let sampleP: Promise<SampleFn | null> | null = null;
 /** How Claude answers inside this version: on the Claude plan (claude.ai), by API key, or not at all. */
 export let claudeVia: 'plan' | 'key' | null = null;
-export function claudeHere(): Promise<SampleFn | null> {
+/** Every request passes here: real names are asked about first, and put back in the answer. */
+const guarded = (f: SampleFn): SampleFn => async (input, opts) => {
+  const safe = await guardText(input, 'what goes to Claude');
+  if (safe === null) throw Object.assign(new Error('Not sent'), { code: 'stopped' });
+  const r = await f(safe, opts);
+  return safe === input ? r : { ...r, text: restoreNames(r.text, namesOf(store.project.id), input) };
+};
+export const claudeHere = async (): Promise<SampleFn | null> => {
+  const f = await direct();
+  return f && guarded(f);
+};
+function direct(): Promise<SampleFn | null> {
   const h = host();
   if (!h)
     return loadKey().then(k => {
@@ -95,8 +109,8 @@ export function buildPrompt(ask: Ask, custom: string, text: string): string {
 export function parasToPlain(paras: Para[]): string {
   return paras
     .map(p => {
-      const t = p.runs.map(r => r.text).join('') + (p.ghost ? (p.runs.length ? ' ' : '') + p.ghost : '');
-      return p.level ? '#'.repeat(p.level) + ' ' + t : t;
+      const t = paraText(p) + (p.ghost ? (p.runs.length ? ' ' : '') + p.ghost : '');
+      return p.level ? '#'.repeat(p.level) + ' ' + t : p.kind === 'quote' ? '> ' + t : p.kind === 'bullet' ? '- ' + t : p.kind === 'number' ? '1. ' + t : t;
     })
     .filter(t => t.trim())
     .join('\n\n');
@@ -114,7 +128,9 @@ export function plainToParas(s: string): Para[] {
     .filter(Boolean)
     .map(b => {
       const m = b.match(/^(#{1,3})\s+(.*)$/);
-      return m ? plainPara(m[2], m[1].length as 1 | 2 | 3) : plainPara(b);
+      if (m) return plainPara(m[2], m[1].length as 1 | 2 | 3);
+      const k = b.match(/^(?:(>)|([-•])|\d+[.)])\s+/);
+      return k ? { ...plainPara(b.slice(k[0].length)), kind: k[1] ? ('quote' as const) : k[2] ? ('bullet' as const) : ('number' as const) } : plainPara(b);
     });
 }
 
@@ -152,7 +168,10 @@ export function spellingOnly(mine: string, theirs: string): string {
 }
 
 /** Copy, then open claude.ai in a new tab with the request filled in when it is short enough. */
-export async function sendToClaudeAi(prompt: string): Promise<'opened' | 'copied'> {
+export async function sendToClaudeAi(prompt: string): Promise<'opened' | 'copied' | 'stopped'> {
+  const safe = await guardText(prompt, 'what goes to Claude');
+  if (safe === null) return 'stopped';
+  prompt = safe;
   await navigator.clipboard?.writeText(prompt).catch(() => {});
   const url = prompt.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : 'https://claude.ai/new';
   const w = window.open(url, '_blank', 'noopener');

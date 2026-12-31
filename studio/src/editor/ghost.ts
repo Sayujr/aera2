@@ -144,4 +144,4 @@ export function accept(t: string, g: string, kind: AcceptKind): { insert: string
 export const skipWord = (g: string): string => g.replace(/^\s*\S+\s*/, '');
 
 /** Collapse whitespace so a sent paragraph becomes a clean ghost line. */
-export const cleanGhost = (s: string): string => s.replace(/\s+/g, ' ').trim();
+export const cleanGhost = (s: string): string => s.replaceAll('\u2060', '').replace(/\s+/g, ' ').trim();

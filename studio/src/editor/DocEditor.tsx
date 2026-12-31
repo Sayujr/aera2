@@ -9,10 +9,15 @@ import { docToParas, parasToDoc } from './convert';
 import { TypoFix } from './typoFix';
 import { GhostAttr, Kept, Spoken, WriteOver, blockAt, blockIndexAt } from './writeOver';
 import { Memos } from './memos';
+import { CiteMark, FNote, cleanPaste, forOthers } from './inline';
+import { Footnotes } from '../ui/Footnotes';
 import { touch } from '../sync/presence';
+import { NOTE_CH } from '../model/util';
+import { openDialog } from '../ui/dialogs';
+import { noticeCopied } from '../guard/check';
 import { record, removedWords } from '../progress/progress';
 import { ReplaceStep } from '@tiptap/pm/transform';
-import { BINDER_MIME, dragState, editors, fadeInto, fullText, piecesFromSelection, piecesFromSlice, rivalsFor, sendToWriter } from './registry';
+import { BINDER_MIME, dragState, editors, fadeInto, fullText, piecesFromSelection, piecesFromSlice, rivalsFor, sendToWriter, shape } from './registry';
 
 /** Saved editor states per pane and document, so each document keeps its own undo history. */
 const stateCache = new Map<string, Map<string, { state: EditorState; rev: number }>>();
@@ -60,6 +65,8 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
       GhostAttr,
       Kept,
       Spoken,
+      FNote,
+      CiteMark,
       Memos.configure({ say: m => store.say(m), holdRewrites: () => store.ui.holdRewrites !== false }),
       WriteOver.configure({ say: m => store.say(m) }),
       TypoFix.configure({ enabled: () => store.ui.typos !== false, say: m => store.say(m), doc: () => idRef.current }),
@@ -81,13 +88,15 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
           return false;
         },
       },
+      transformPastedHTML: cleanPaste,
       handleClick: (view, pos, event) => {
+        if (!event.altKey && openInline(event, paneKey)) return true;
         if (!event.altKey) return false;
         const idx = blockIndexAt(view.state.doc, pos);
         const b = blockAt(view.state.doc, idx);
         if (!b) return false;
         const g = fullText(b.node);
-        if (g) sendToWriter(paneKey, [{ g, l: b.node.type.name === 'heading' ? Number(b.node.attrs.level) : 0 }]);
+        if (g) sendToWriter(paneKey, [{ g, ...shape(b.node) }]);
         return true;
       },
       handleDrop: (view, event, slice) => {
@@ -132,7 +141,7 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
           }
         });
         const ui = transaction.getMeta('uiEvent') as string | undefined;
-        record(store.project, idRef.current, before, after, removedWords(cut), Date.now(), ui === 'cut' ? 'cut' : ui === 'paste' || transaction.getMeta('paste') ? 'paste' : 'type');
+        record(store.project, idRef.current, before, after, removedWords(cut), Date.now(), transaction.getMeta('style') ? 'style' : ui === 'cut' ? 'cut' : ui === 'paste' || transaction.getMeta('paste') ? 'paste' : 'type');
         touch(idRef.current);
       }
       store.setParas(idRef.current, after, paneKey);
@@ -252,12 +261,13 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
     const b = blockAt(editor.state.doc, gut.index);
     if (!b) return;
     const g = fullText(b.node);
-    if (g) sendToWriter(paneKey, [{ g, l: b.node.type.name === 'heading' ? Number(b.node.attrs.level) : 0 }]);
+    if (g) sendToWriter(paneKey, [{ g, ...shape(b.node) }]);
   }
 
   return (
     <div className="page" style={{ ['--z' as string]: zoom }} ref={pageRef} onCopy={cleanClipboard} onCut={cleanClipboard} onMouseMove={onMove} onMouseLeave={() => setGut(null)}>
       <EditorContent editor={editor} />
+      <Footnotes editor={editor} nodeId={nodeId} />
       {gut && (
         <div className="gut" style={{ top: gut.top }}>
           <button className="hd" draggable onMouseDown={() => (grabbed.current = gut.index)} onMouseUp={() => (grabbed.current = null)} onDragStart={onHandleDragStart} onDragEnd={onHandleDragEnd} title="Drag this paragraph" aria-label="Drag paragraph">
@@ -293,8 +303,29 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
  */
 function cleanClipboard(e: React.ClipboardEvent) {
   const html = e.clipboardData.getData('text/html');
-  if (!html || !/data-(g|alts|gi|memos)=/.test(html)) return;
-  e.clipboardData.setData('text/html', html.replace(/\sdata-(?:g|alts|gi|memos)="[^"]*"/g, ''));
+  if (!html) return;
+  const out = forOthers(html);
+  if (out !== html) e.clipboardData.setData('text/html', out);
+  const plain = e.clipboardData.getData('text/plain');
+  noticeCopied(plain.replaceAll(NOTE_CH, ''));
+  if (plain.includes(NOTE_CH)) e.clipboardData.setData('text/plain', plain.replaceAll(NOTE_CH, ''));
+}
+
+/** A click on a footnote's number or on a citation opens it. */
+function openInline(event: MouseEvent, paneKey: string): boolean {
+  const t = event.target as HTMLElement;
+  const fn = t.closest?.('[data-fn]');
+  if (fn) {
+    const id = (JSON.parse(fn.getAttribute('data-fn') || '{}') as { id?: string }).id;
+    const box = t.closest('.page')?.querySelector<HTMLTextAreaElement>(`textarea[data-note="${id}"]`);
+    box?.focus();
+    box?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return !!box;
+  }
+  const c = t.closest?.('[data-cite]');
+  if (!c) return false;
+  openDialog({ kind: 'cite', paneKey, citeId: (JSON.parse(c.getAttribute('data-cite') || '{}') as { id?: string }).id });
+  return true;
 }
 
 function loadFresh(editor: Editor, id: string) {

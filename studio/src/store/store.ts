@@ -629,7 +629,7 @@ export class Store {
           const m = mergeProjects(this.project, theirs, this.base);
           if (m.changed) {
             this.quietly(() => this.takeMerged(m));
-            const parts = [m.took.length ? `${m.took.length} updated` : '', m.added.length ? `${m.added.length} added` : '', m.both.length ? `${m.both.length} changed in both, kept side by side` : ''].filter(Boolean);
+            const parts = [m.took.length ? `${m.took.length} updated` : '', m.added.length ? `${m.added.length} added` : '', m.both.length ? `${m.both.length} changed in both, kept side by side` : '', m.twice ? `${m.twice} paragraph${m.twice === 1 ? '' : 's'} changed in both; the other version is in a card under ${m.twice === 1 ? 'it' : 'each'}` : ''].filter(Boolean);
             if (parts.length) this.say(`Changes from another device were brought in: ${parts.join(', ')}`);
             told = true;
           }

@@ -1,17 +1,20 @@
 // Helpers shared by the exporters. Nothing here touches Para.ghost.
 
-import type { BinderNode, Para } from '../model/types';
-import { normalizeRuns } from '../model/util';
+import type { BinderNode, Footnote, Para } from '../model/types';
+import { normalizeRuns, paraText } from '../model/util';
 
 /** True when a paragraph list holds any visible text (ghost text does not count). */
 export const hasText = (paras: Para[]): boolean => paras.some(p => p.runs.some(r => r.text.length > 0));
 
 /** A copy of the paragraphs with ghost text removed and runs normalised. */
 export const stripGhost = (paras: Para[]): Para[] =>
-  paras.map(p => ({ runs: normalizeRuns(p.runs), level: p.level, ghost: '' }));
+  paras.map(p => ({ runs: normalizeRuns(p.runs), level: p.level, ...(p.kind ? { kind: p.kind } : {}), ghost: '' }));
 
 /** Plain text of paragraphs, one paragraph per line (ghost text excluded). */
-export const parasPlain = (paras: Para[]): string => paras.map(p => p.runs.map(r => r.text).join('')).join('\n');
+export const parasPlain = (paras: Para[]): string => paras.map(paraText).join('\n');
+
+/** The footnotes in some paragraphs, in order. */
+export const notesOf = (paras: Para[]): Footnote[] => paras.flatMap(p => p.runs.flatMap(r => (r.fn ? [r.fn] : [])));
 
 /** Plain text to body paragraphs, one per line. */
 export const plainToParas = (text: string): Para[] =>

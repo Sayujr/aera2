@@ -22,7 +22,7 @@
 //   - ghost text is never written.
 
 import type { BinderNode, OutFile, Para } from '../model/types';
-import { normalizeRuns } from '../model/util';
+import { normalizeRuns, paraText } from '../model/util';
 import { safeName } from '../sync/adapter';
 import { fnv1a, hasText, isTrash, parasPlain, plainToParas, stripGhost, toUuid } from './common';
 import { decodeRtfBytes, parasToRtf, rtfToParas } from './rtf';
@@ -206,8 +206,8 @@ export function renderSyncContent(paras: Para[], format: SyncTextFormat): string
 export function canonicalContent(paras: Para[], format: SyncTextFormat): string {
   const rows = stripGhost(paras).map(p =>
     format === 'rtf'
-      ? JSON.stringify([p.level, normalizeRuns(p.runs.map(r => ({ text: r.text, ...(r.i ? { i: true } : {}), ...(r.b && p.level === 0 ? { b: true } : {}) })))])
-      : p.runs.map(r => r.text).join('').replace(/\s+$/, ''),
+      ? JSON.stringify([p.level, normalizeRuns(p.runs.map(r => ({ text: r.text, ...(r.fn ? { fn: { id: '', t: r.fn.t } } : {}), ...(r.i ? { i: true } : {}), ...(r.b && p.level === 0 ? { b: true } : {}) }))), ...(p.kind && p.kind !== 'ref' ? [p.kind] : [])])
+      : paraText(p).replace(/\s+$/, ''),
   );
   while (rows.length && (rows[rows.length - 1] === '' || rows[rows.length - 1] === '[0,[]]')) rows.pop();
   return rows.join('\n');

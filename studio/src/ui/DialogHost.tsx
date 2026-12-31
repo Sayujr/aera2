@@ -12,6 +12,10 @@ import { DocTargetDialog, ProgressDialog, SessionDialog, TargetsDialog, TodayDia
 import { NamesDialog } from './NamesDialog';
 import { ApiKeyDialog } from './ApiKeyDialog';
 import { FixesDialog } from './FixesDialog';
+import { CiteDialog } from './CiteDialog';
+import { RealNamesDialog } from './RealNamesDialog';
+import { ExcerptDialog } from './ExcerptDialog';
+import { QuickReview } from './QuickReview';
 import { WriteWithClaude } from './WriteWithClaude';
 
 export function DialogHost() {
@@ -31,7 +35,7 @@ export function DialogHost() {
   }, [kind]);
   useEffect(() => {
     if (!d) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && closeDialog();
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && !['excerpt', 'quickreview', 'realnames'].includes(d.kind) && closeDialog();
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [d]);
@@ -39,7 +43,7 @@ export function DialogHost() {
   return (
     <div
       className="scrim"
-      onMouseDown={e => e.target === e.currentTarget && closeDialog()}
+      onMouseDown={e => e.target === e.currentTarget && !['excerpt', 'quickreview', 'realnames'].includes(d.kind) && closeDialog()}
     >
       <div className={`dlg ${['library', 'claude', 'welcome', 'helpers', 'names'].includes(d.kind) ? 'wide' : ''} ${d.kind === 'merge' || d.kind === 'help' || d.kind === 'progress' ? 'full' : ''}`} role="dialog" aria-modal="true" tabIndex={-1} ref={box}>
         {d.kind === 'export' && <ExportDialog nodeId={d.nodeId} />}
@@ -58,6 +62,10 @@ export function DialogHost() {
         {d.kind === 'names' && <NamesDialog />}
         {d.kind === 'apikey' && <ApiKeyDialog />}
         {d.kind === 'fixes' && <FixesDialog />}
+        {d.kind === 'cite' && <CiteDialog paneKey={d.paneKey} citeId={d.citeId} tab={d.tab} />}
+        {d.kind === 'realnames' && <RealNamesDialog />}
+        {d.kind === 'excerpt' && <ExcerptDialog paneKey={d.paneKey} />}
+        {d.kind === 'quickreview' && <QuickReview title={d.title} author={d.author} />}
         {d.kind === 'helpers' && <WriteWithClaude tab={d.tab} />}
       </div>
     </div>

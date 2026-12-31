@@ -281,7 +281,7 @@ export function buildScriv(project: Project, opts: ScrivOptions): OutFile[] {
     const n = item.node;
     if (n) {
       const dir = `${pkg}/Files/Data/${item.uuid}`;
-      if (hasText(n.paras)) files.push({ path: `${dir}/content.rtf`, data: parasToRtf(n.paras) });
+      if (hasText(n.paras)) files.push({ path: `${dir}/content.rtf`, data: parasToRtf(n.paras, 'inline') });
       if (n.synopsis.trim()) files.push({ path: `${dir}/synopsis.txt`, data: n.synopsis.trim() });
       if (n.notes.trim()) files.push({ path: `${dir}/notes.rtf`, data: plainTextToRtf(n.notes.trim()) });
     }
