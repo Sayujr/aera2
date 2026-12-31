@@ -7,6 +7,7 @@
  */
 
 import { get, set } from '../store/kv';
+import { TERMS } from './terms';
 
 const TIER_WEIGHT: Record<string, number> = { '10': 1, '20': 0.5, '35': 0.15, '40': 0.06, '50': 0.02 };
 
@@ -40,6 +41,7 @@ const SEED: Record<string, string> = {
 let personal: Personal = { pairs: { ...SEED }, keep: [] };
 const KEY = 'escritoire:typos';
 let vocab = new Set<string>();
+const terms = new Set(TERMS);
 
 export async function loadTypos(): Promise<void> {
   if (loading) return loading;
@@ -59,11 +61,13 @@ export async function loadTypos(): Promise<void> {
 export const typosReady = (): boolean => !!dict;
 const save = () => void set(KEY, personal).catch(() => {});
 
-/** Words the project uses (names, terms) count as spelled right. */
+/** Words the project and your books use (names, terms) count as spelled right, from their first use. */
 export function setVocabulary(texts: Iterable<string>): void {
-  const count = new Map<string, number>();
-  for (const t of texts) for (const w of t.toLowerCase().match(/\p{L}[\p{L}'’-]*/gu) ?? []) count.set(w, (count.get(w) ?? 0) + 1);
-  vocab = new Set([...count].filter(([, n]) => n >= 2).map(([w]) => w));
+  vocab = new Set();
+  addVocabulary(texts);
+}
+export function addVocabulary(texts: Iterable<string>): void {
+  for (const t of texts) for (const w of t.toLowerCase().match(/\p{L}[\p{L}'’-]*/gu) ?? []) vocab.add(w);
 }
 
 export function learnSwaps(pairs: [string, string][]): void {
@@ -113,49 +117,68 @@ function edits(w: string, cost: number, out: Map<string, number>): void {
     if (b.length > 1) put(a + b[1] + b[0] + b.slice(2), 0.5); // two keys swapped
     for (const c of LETTERS) {
       if (b && c !== b[0]) put(a + c + b.slice(1), near(c, b[0]) ? 0.5 : 0.04); // wrong key
-      put(a + c + b, 0.2); // a missed key
+      put(a + c + b, c === b[0] || c === w[i - 1] ? 0.4 : 0.2); // a missed key (a letter that should be double, most of all)
     }
   }
 }
 
 function matchCase(src: string, word: string): string {
-  if (src === src.toUpperCase() && src.length > 1) return word.toUpperCase();
   if (src[0] === src[0].toUpperCase()) return word[0].toUpperCase() + word.slice(1);
   return word;
 }
 
-/** The fix for a finished word, or null to leave it. */
-export function fixWord(word: string): string | null {
+/**
+ * The fix for a finished word, or null to leave it. Only learned patterns and clear slips of the
+ * fingers are fixed: a wrong fix makes a real word that no spelling check will ever find.
+ * `mid`: the word is not the first of its sentence, so a capital means a name.
+ */
+export function fixWord(word: string, mid = false): string | null {
   if (!dict) return null;
-  const core = word.match(/^\p{L}+$/u) ? word : null;
-  if (!core || core.length < 2 || core.length > 16) return null;
-  const w = core.toLowerCase();
-  if (personal.keep.includes(w)) return null;
+  if (!/^\p{L}+$/u.test(word) || word.length < 2 || word.length > 16) return null;
+  const w = word.toLowerCase();
+  if (word === word.toUpperCase()) return null; // AERA, IR, ABD
+  const capital = word !== w;
+  if (capital && word.slice(1) !== w.slice(1)) return null; // McEwan, eBay
+  if (capital && mid) return null;
+  if (personal.keep.includes(w) || terms.has(w)) return null;
   const pair = personal.pairs[w];
-  if (pair) return matchCase(core, pair);
+  if (pair) return matchCase(word, pair);
   if (!/^[a-z]+$/.test(w)) return null;
   if (dict.has(w) || vocab.has(w)) return null;
-  // A capital might be a name: change it only when the fix is a common word and clearly right.
-  const capital = core !== w;
 
   const one = new Map<string, number>();
   edits(w, 1, one);
   const cands = new Map<string, number>();
-  for (const [s, c] of one) if (dict.has(s)) cands.set(s, c * dict.get(s)!);
-  if (w.length >= 4) {
-    // Two slips: only worth it when nothing one slip away is a likely word.
-    const best1 = Math.max(0, ...cands.values());
-    if (best1 < 0.2) {
-      const two = new Map<string, number>();
-      for (const [s, c] of one) if (c >= 0.15) edits(s, c, two);
-      for (const [s, c] of two) if (dict.has(s) && !cands.has(s)) cands.set(s, c * dict.get(s)!);
-    }
+  for (const [s, c] of one) if (c >= 0.15 && dict.has(s)) cands.set(s, c * dict.get(s)!);
+  if (w.length >= 6 && !cands.size && !capital) {
+    // Two slips, only when both are the clearest kind (a neighbouring key, two keys swapped) and the word is a common one.
+    const two = new Map<string, number>();
+    for (const [s, c] of one) if (c >= 0.4) edits(s, c, two);
+    for (const [s, c] of two) if (c >= 0.16 && (dict.get(s) ?? 0) >= 0.5) cands.set(s, c * dict.get(s)!);
   }
-  const ranked = [...cands].sort((a, b) => b[1] - a[1]);
-  const [best, second] = ranked;
-  if (!best || best[1] < (capital ? 0.2 : 0.02)) return null;
+  const [best, second] = [...cands].sort((a, b) => b[1] - a[1]);
+  // Short words are one slip from many others, and a capital may be a name.
+  if (!best || best[1] < (w.length <= 3 || capital ? 0.35 : 0.09)) return null;
   if (second && best[1] < second[1] * 2) return null; // not sure enough
-  return matchCase(core, best[0]);
+  return matchCase(word, best[0]);
+}
+
+/* ---------------- what was fixed, so it can be looked over ---------------- */
+export interface Fixed {
+  orig: string;
+  fixed: string;
+  /** The words just before it, to find it again. */
+  before: string;
+  doc: string;
+  at: number;
+}
+let fixes: Fixed[] = [];
+export const recentFixes = (): Fixed[] => fixes;
+export function noteFix(f: Fixed): void {
+  fixes = [f, ...fixes].slice(0, 200);
+}
+export function dropFix(f: Fixed): void {
+  fixes = fixes.filter(x => x !== f);
 }
 
 /** An everyday English word (from the built-in list), as opposed to a name or a term. */

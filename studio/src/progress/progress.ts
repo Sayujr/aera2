@@ -31,13 +31,22 @@ export const addDays = (k: string, n: number): string => {
 /** Monday of the week holding k. */
 export const weekStart = (k: string): string => addDays(k, -((fromKey(k).getDay() + 6) % 7));
 
-export function runClass(r: Run): number {
-  if (r.k) return OWN_SRC.has(r.k) ? 2 : r.k === 'claude' ? 3 : 4;
+/** Whose words a kept run is, by the document it came from: 2 yours, 3 an AI's, 4 not said or someone else's. */
+export type Who = (src: string) => number;
+const UNKNOWN: Who = () => 4;
+/** As you have said, document by document (binder ⋯ → Whose words are these?). */
+export function originOf(p: Project): Who {
+  const by = new Map<string, number>();
+  walk(p.root, n => void (n.origin && by.set(n.id, n.origin === 'mine' ? 2 : n.origin === 'ai' ? 3 : 4)));
+  return src => by.get(src) ?? 4;
+}
+export function runClass(r: Run, who: Who = UNKNOWN): number {
+  if (r.k) return OWN_SRC.has(r.k) ? 2 : r.k === 'claude' ? 3 : who(r.k);
   return r.v ? 1 : 0;
 }
 
 /** Words in paragraphs by where they came from. */
-export function countsOf(paras: Para[]): Counts {
+export function countsOf(paras: Para[], who: Who = UNKNOWN): Counts {
   const out: Counts = [0, 0, 0, 0, 0];
   for (const p of paras) {
     let cls = -1;
@@ -47,7 +56,7 @@ export function countsOf(paras: Para[]): Counts {
       buf = '';
     };
     for (const r of p.runs) {
-      const c = runClass(r);
+      const c = runClass(r, who);
       if (c !== cls) {
         // A word split between two kinds of run counts once, with the run it started in.
         if (cls >= 0 && buf && !/\s$/.test(buf) && !/^\s/.test(r.text)) {
@@ -88,7 +97,8 @@ export function inDraft(p: Project, id: string): boolean {
   return draftDocs(p).some(n => n.id === id);
 }
 export function draftCounts(p: Project): Counts {
-  return draftDocs(p).reduce((a, n) => add(a, countsOf(n.paras)), [...ZERO] as Counts);
+  const who = originOf(p);
+  return draftDocs(p).reduce((a, n) => add(a, countsOf(n.paras, who)), [...ZERO] as Counts);
 }
 
 function day(p: Project, k: string): DayStat {
@@ -108,17 +118,48 @@ export const session = { start: 0, last: 0, min: 0, add: new Map<string, number>
  */
 const grow = (sum: number, delta: number): number => (delta > 0 ? sum + delta : delta >= -2 ? Math.max(0, sum + delta) : sum);
 
+/** Words cut and not yet pasted: moving a paragraph is not writing it again. */
+let cutPool = { own: 0, all: 0, t: 0 };
+/** Words taken back by undo, per document, so that redo can count them again. */
+const undone = new Map<string, { own: number; all: number }>();
+
 /** Record one edit of a document. */
-export function record(p: Project, nodeId: string, before: Para[], after: Para[], removed: number, now = Date.now()): void {
+export function record(p: Project, nodeId: string, before: Para[], after: Para[], removed: number, now = Date.now(), how: 'type' | 'cut' | 'paste' | 'undo' = 'type'): void {
+  const who = originOf(p);
+  const cur = countsOf(after, who);
+  const was = countsOf(before, who);
+  let dOwn = own(cur) - own(was);
+  let dAll = all(cur) - all(was);
+  if (how === 'cut') cutPool = { own: Math.max(0, -dOwn), all: Math.max(0, -dAll), t: now };
   if (!inDraft(p, nodeId)) return;
   const d = day(p, dayKey(new Date(now)));
-  const cur = countsOf(after);
   const e = d.docs[nodeId];
-  const prev = e ? e.c : countsOf(before);
-  if (e) e.c = cur;
-  else d.docs[nodeId] = { b: prev, c: cur };
-  const dOwn = own(cur) - own(prev);
-  const dAll = all(cur) - all(prev);
+  if (e) {
+    // Text that came in from elsewhere since the last edit is part of where this one starts.
+    const shift = sub(was, e.c);
+    e.b = add(e.b, shift);
+    e.c = cur;
+  } else d.docs[nodeId] = { b: was, c: cur };
+  if (how === 'paste' && now - cutPool.t < 10 * 60000) {
+    const o = Math.min(Math.max(0, dOwn), cutPool.own);
+    const a = Math.min(Math.max(0, dAll), cutPool.all);
+    cutPool = { ...cutPool, own: cutPool.own - o, all: cutPool.all - a };
+    dOwn -= o;
+    dAll -= a;
+  }
+  if (how === 'undo') {
+    // Undoing writing takes it back, and redoing it counts it again; undoing a cut writes nothing.
+    const u = undone.get(nodeId) ?? { own: 0, all: 0 };
+    const step = (delta: number, debt: number): [number, number] => (delta < 0 ? [delta, debt - delta] : [Math.min(delta, debt), debt - Math.min(delta, debt)]);
+    const [o, od] = step(dOwn, u.own);
+    const [a, ad] = step(dAll, u.all);
+    undone.set(nodeId, { own: od, all: ad });
+    d.add = Math.max(0, (d.add ?? 0) + o);
+    d.addAll = Math.max(0, (d.addAll ?? 0) + a);
+    session.add.set(nodeId, Math.max(0, (session.add.get(nodeId) ?? 0) + o));
+    return;
+  }
+  undone.delete(nodeId);
   d.add = grow(d.add ?? 0, dOwn);
   d.addAll = grow(d.addAll ?? 0, dAll);
   d.rev += removed;

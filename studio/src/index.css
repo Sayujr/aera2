@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--chrome:light-dark(#ececec,#2a2a2b);--side:light-dark(#f4f3f3,#222224);--paper:light-dark(#ffffff,#1b1b1c);--ink:light-dark(#1b1b1c,#e9e7e4);--mut:light-dark(#6c6c6e,#9c9a98);--line:light-dark(#d5d5d7,#3a3a3c);--acc:light-dark(#6b1d2a,#e29aa6);--sel:light-dark(#dcdde3,#3a3b40);--foc:light-dark(#e2e6f0,#30343e);--ghost:color-mix(in srgb,var(--ink) 34%,transparent);--hl:light-dark(#ffe98a,#5e5317);--cork:light-dark(#c9a97c,#4a3c2b);--card:light-dark(#fffdf6,#2b2a27)}
+:root{color-scheme:light dark;--chrome:light-dark(#ececec,#2a2a2b);--side:light-dark(#f4f3f3,#222224);--paper:light-dark(#ffffff,#1b1b1c);--ink:light-dark(#1b1b1c,#e9e7e4);--mut:light-dark(#6c6c6e,#9c9a98);--line:light-dark(#d5d5d7,#3a3a3c);--acc:light-dark(#6b1d2a,#e29aa6);--sel:light-dark(#dcdde3,#3a3b40);--foc:light-dark(#e2e6f0,#30343e);--ghost:color-mix(in srgb,var(--ink) 60%,transparent);--hl:light-dark(#ffe98a,#5e5317);--cork:light-dark(#c9a97c,#4a3c2b);--card:light-dark(#fffdf6,#2b2a27)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -425,10 +425,10 @@ body{overflow:hidden}
 .app.phone .gut{display:none}
 .app.phone .body.showbinder .binder{width:min(86vw,320px);z-index:40}
 .pscrim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:35}
-.abar{position:relative;display:flex;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--chrome);overflow-x:auto;scrollbar-width:none}
-.abar button{flex:1 0 auto;min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-weight:600;font-size:14px}
-.abar button:disabled{opacity:.4}
-.abar button:not(:disabled):active{background:var(--sel)}
+.abar{position:relative;display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--chrome)}
+.abar>button{flex:1 0 auto;min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-weight:600;font-size:14px}
+.abar>button:disabled{opacity:.4}
+.abar>button:not(:disabled):active{background:var(--sel)}
 .ptoast{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);background:var(--ink);color:var(--paper);border-radius:9px;padding:8px 12px;font-size:13px;z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .ptoast .msgact{color:var(--paper);border-color:var(--paper)}
 .scrim{padding:8px}.dlg{padding:14px 14px}
@@ -448,3 +448,12 @@ body{overflow:hidden}
 .row .live{color:light-dark(#9a3b12,#f0a37a);font-style:normal;font-size:10px;margin-left:5px}
 button.vtag{background:none;cursor:pointer;font:inherit;font-size:10.5px}
 button.vtag:hover{color:var(--acc);border-color:var(--acc)}
+
+.app.fainter{--ghost:color-mix(in srgb,var(--ink) 38%,transparent)}
+.gtext{color:var(--ghost)}
+.loading small{display:block;margin-top:8px;color:var(--mut)}
+.loading.cant{max-width:34em;margin:12vh auto;padding:0 20px;text-align:left}
+.loading.cant .btn{min-height:38px;padding:6px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--paper);font-weight:600;cursor:pointer}
+.gone{margin-top:12px;font-size:13px}.gone summary{cursor:pointer;color:var(--mut)}
+.fixes{max-height:45vh}.fixes del{color:var(--mut)}
+.app.phone .abar>.more{flex:0 0 44px}

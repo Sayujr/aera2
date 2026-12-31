@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProjectKind } from '../model/types';
 import { KINDS, kindIcon, kindLabel } from '../model/kinds';
-import { store, useStore } from '../store/store';
+import { store, useStore, type Removed } from '../store/store';
 import { closeDialog } from './dialogs';
 import { openMenu } from './Menu';
 import { Ledger } from './Ledger';
@@ -116,7 +116,7 @@ export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects'
                 )}
                 {edit?.id === m.id && edit.mode === 'delete' && (
                   <div className="pedit">
-                    <span>Delete “{m.name}” for good? This can’t be undone.</span>
+                    <span>Delete “{m.name}”? It stays under Recently deleted, below, for 60 days.</span>
                     <button
                       className="btn danger"
                       onClick={() => {
@@ -135,12 +135,39 @@ export function LibraryDialog({ tab: startTab = 'projects' }: { tab?: 'projects'
             ))}
             {!lib.length && <li className="empty">No projects match.</li>}
           </ul>
+          <RecentlyDeleted n={store.library.length} />
         </>
       )}
       {tab === 'new' && <NewProject />}
       {tab === 'ledger' && <Ledger />}
       {tab === 'move' && <Transfer />}
     </div>
+  );
+}
+
+/** Projects deleted here, whether by you or because another device did; they can come back. */
+function RecentlyDeleted({ n }: { n: number }) {
+  const [list, setList] = useState<Removed[]>([]);
+  useEffect(() => {
+    void store.removedProjects().then(setList);
+  }, [n]);
+  if (!list.length) return null;
+  return (
+    <details className="gone">
+      <summary>Recently deleted ({list.length})</summary>
+      <ul className="samples">
+        {list.map(r => (
+          <li key={r.id}>
+            <span>
+              {r.name} <small>· {r.words} words · deleted {ago(r.at)}</small>
+            </span>
+            <button className="btn" onClick={() => void store.restoreRemoved(r.id).then(() => store.removedProjects().then(setList), e => store.say((e as Error).message))}>
+              Bring back
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

@@ -106,6 +106,8 @@ export interface BinderNode {
   versionOf?: string;
   /** The version you prefer, among a document and its versions. */
   preferred?: boolean;
+  /** Whose words this document is, as you have said; unsaid = unknown. */
+  origin?: 'mine' | 'ai' | 'other';
 }
 
 export type ProjectKind = 'general' | 'review' | 'paper' | 'dissertation' | 'three-paper' | 'chapter' | 'book' | 'children';
@@ -132,6 +134,10 @@ export interface Project {
   stats?: { days: Record<string, DayStat> };
   /** The next session, as planned at the end of the last one. */
   plan?: SessionPlan;
+  /** Which save this content is (a fresh id each time it is stored), for telling copies apart. */
+  rev?: string;
+  /** Items an assistant handed over that are already in this project (the latest few). */
+  taken?: string[];
 }
 
 /** Word counts by where the words came from: [typed, spoken, from your talk or notes, from Claude, from your other drafts]. */

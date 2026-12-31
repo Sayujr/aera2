@@ -15,15 +15,19 @@
 //   changed in the folder  -> take the file
 //   changed in both        -> combined document by document; a document changed in both is
 //                             kept here with the folder's beside it "(from another device)"
-//   gone from the folder   -> deleted elsewhere: delete here too, unless changed here since
+//   gone from the folder,
+//     and in removed/      -> deleted elsewhere: delete here too, unless changed here since
+//     and not in removed/  -> the folder is incomplete just now: leave it, and put it back later
 //   deleted here           -> move the file to removed/, unless the folder's copy changed since
-// Nothing is ever lost: a delete is a move to removed/, and a conflict keeps both.
+//   the folder or a file can't be read -> do nothing about it this time; never guess
+// Nothing is ever lost: a delete is a move to removed/ (and the app keeps its own copy for a
+// while), and a conflict keeps both.
 
 import type { BinderNode, Project, ProjectMeta } from '../model/types';
 import { uuid, walk } from '../model/util';
 import { dec, type FolderAdapter } from './adapter';
 import { hashText } from './frontmatter';
-import { baseOf, mergeProjects } from '../store/merge';
+import { baseOf, sameContent, type Base, type Merged } from '../store/merge';
 
 export const PROJECTS_DIR = 'projects';
 export const PDFS_DIR = 'pdfs';
@@ -34,10 +38,11 @@ export const EXT = '.escritoire';
 export interface LibraryHost {
   list(): ProjectMeta[];
   load(id: string): Promise<Project | null>;
-  /** Save the open project first so the sync sees the latest. */
+  /** Save the open project first so the sync sees the latest; throws if it can't. */
   flush(): Promise<void>;
   add(p: Project): Promise<void>;
-  update(p: Project): Promise<void>;
+  /** Bring the folder's copy together with the one here, given what they last shared; resolves once stored. */
+  merge(p: Project, base: Base | undefined, when: Date): Promise<Merged>;
   /** Delete; false if the app keeps it (the last project, for example). */
   remove(id: string): Promise<boolean>;
   fileBytes(key: string): Promise<ArrayBuffer | null>;
@@ -56,7 +61,9 @@ interface Entry {
   /** Content hash here at the last sync. */
   hash: string;
   /** Each document's content then, so changes on both sides can be combined document by document. */
-  docs?: Record<string, string>;
+  base?: Base;
+  /** When its file was first found missing (ms). */
+  missing?: number;
 }
 export interface LibraryState {
   entries: Record<string, Entry>;
@@ -88,7 +95,7 @@ export interface LibraryReport {
 
 /** Content hash of a project, ignoring when it was saved and where its PDFs are kept. */
 export function projectHash(p: Project, keyToSid: (k: string) => string | undefined): string {
-  const copy: Project = { ...p, modified: '' };
+  const copy: Project = { ...p, modified: '', rev: undefined };
   return hashText(
     JSON.stringify(copy, (k, v) => (k === 'key' && typeof v === 'string' ? (keyToSid(v) ? 'shared:' + keyToSid(v) : v) : v)),
   );
@@ -111,17 +118,31 @@ async function readDoc(a: FolderAdapter, path: string): Promise<FileDoc | null> 
   }
 }
 
-export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: LibraryState, onProgress?: (msg: string) => void): Promise<LibraryReport> {
+const isId = (s: string) => /^[A-Za-z0-9_-]+$/.test(s);
+/** How long a project's file may be missing before it is written again. */
+const MISSING_MS = 10 * 60_000;
+
+export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: LibraryState, onProgress?: (msg: string) => void, now = Date.now()): Promise<LibraryReport> {
   const r: LibraryReport = { wrote: [], took: [], merged: [], added: [], conflicts: [], deletedHere: [], movedAway: [], errors: [] };
   await host.flush();
   const keyToSid = (k: string) => Object.keys(state.files).find(s => state.files[s] === k);
 
-  // What is in the folder.
-  const remote = new Map<string, string>(); // id -> sig
-  for (const e of await a.list(PROJECTS_DIR).catch(() => [])) {
-    if (e.kind === 'file' && e.name.endsWith(EXT)) remote.set(e.name.slice(0, -EXT.length), sigOf(e));
+  // What is in the folder. If it can't be listed, stop: an unreadable folder is not an empty one.
+  let top: string[];
+  try {
+    top = (await a.list('')).map(e => e.name);
+  } catch (e) {
+    throw new Error('The library folder can’t be read just now (is it still there, and Google Drive signed in?). Nothing was changed. ' + ((e as Error).message ?? ''));
   }
-  if (!(await a.exists('README.txt').catch(() => true))) {
+  const known = Object.keys(state.entries).length;
+  if (known && !top.includes(PROJECTS_DIR)) throw new Error('The library folder looks empty, though it had projects before. Nothing was changed. If it was moved, choose it again');
+  const remote = new Map<string, string>(); // file name without extension -> sig
+  if (top.includes(PROJECTS_DIR)) {
+    for (const e of await a.list(PROJECTS_DIR)) if (e.kind === 'file' && e.name.endsWith(EXT)) remote.set(e.name.slice(0, -EXT.length), sigOf(e));
+  }
+  const removed = new Set<string>();
+  if (top.includes(REMOVED_DIR)) for (const e of await a.list(REMOVED_DIR)) if (e.name.endsWith(EXT)) removed.add(e.name.slice(0, -EXT.length));
+  if (!top.includes('README.txt')) {
     await a
       .write(
         'README.txt',
@@ -130,12 +151,24 @@ export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: Li
       .catch(() => {});
   }
 
-  const local = new Map(host.list().map(m => [m.id, m] as const));
-  const ids = new Set([...local.keys(), ...remote.keys(), ...Object.keys(state.entries)]);
-  let n = 0;
+  const pathOf = (id: string) => `${PROJECTS_DIR}/${id}${EXT}`;
+  const metaNow = (id: string) => host.list().find(m => m.id === id);
+  const entry = (sig: string, rev: string, p: Project): Entry => ({ sig, rev, mod: p.modified, hash: projectHash(p, keyToSid), base: baseOf(p) });
+  const sigNow = async (path: string): Promise<string | undefined> => {
+    if (a.stat) {
+      const st = await a.stat(path);
+      return st ? sigOf(st) : undefined;
+    }
+    const f = (await a.list(PROJECTS_DIR)).find(e => `${PROJECTS_DIR}/${e.name}` === path);
+    return f ? sigOf(f) : undefined;
+  };
 
-  const write = async (p: Project, prevRev?: string): Promise<Entry> => {
+  /** Write a project's file; `expect` is the file we last looked at (undefined = none). False if it changed meanwhile. */
+  const write = async (live: Project, expect: string | undefined): Promise<Entry | null> => {
+    // Everything recorded is about this snapshot, not about what is typed while it is written.
+    const p: Project = structuredClone(live);
     const copy: Project = structuredClone(p);
+    delete copy.rev;
     for (const node of fileNodes(copy)) {
       const f = node.file!;
       if (f.key.startsWith('shared:')) continue;
@@ -151,17 +184,22 @@ export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: Li
       }
       node.file = { ...f, key: 'shared:' + sid };
     }
-    let rev = uuid();
-    if (rev === prevRev) rev = uuid();
+    const path = pathOf(p.id);
+    if ((await sigNow(path)) !== expect && !expect?.startsWith('?')) return null;
+    const rev = uuid();
     const doc: FileDoc = { escritoire: 1, kind: 'library-project', rev, written: new Date().toISOString(), writtenBy: host.device, project: copy };
-    const path = `${PROJECTS_DIR}/${p.id}${EXT}`;
-    await a.write(path, JSON.stringify(doc));
-    const st = a.stat ? await a.stat(path) : null;
-    return { sig: st ? sigOf(st) : '?', rev, mod: p.modified, hash: projectHash(p, keyToSid), docs: Object.fromEntries(baseOf(p)) };
+    const text = JSON.stringify(doc);
+    await a.write(path, text);
+    if (removed.has(p.id)) {
+      await a.remove(`${REMOVED_DIR}/${p.id}${EXT}`).catch(() => {});
+      removed.delete(p.id);
+    }
+    return entry((await sigNow(path)) ?? '?', rev, p);
   };
 
   const take = async (doc: FileDoc): Promise<Project> => {
     const p: Project = structuredClone(doc.project);
+    delete p.rev;
     for (const node of fileNodes(p)) {
       const f = node.file!;
       if (!f.key.startsWith('shared:')) continue;
@@ -179,56 +217,93 @@ export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: Li
     return p;
   };
 
+  /** The folder's copy and ours, put together; the file is written only if we have more than it. */
+  const combine = async (id: string, doc: FileDoc, sig: string, S: Entry | undefined): Promise<Merged> => {
+    const theirs = await take(doc);
+    const m = await host.merge(theirs, S?.base, new Date(doc.written));
+    // What both now share is what the file says; write only if there is more here.
+    state.entries[id] = { ...entry(sig, doc.rev, theirs), mod: '' };
+    if (!sameContent(m.project, theirs)) {
+      const e = await write(m.project, sig);
+      if (e) state.entries[id] = e;
+    } else state.entries[id].mod = metaNow(id)?.modified ?? '';
+    return m;
+  };
+
+  // A cloud service that finds two versions of a file may keep the second as "name (1)". That is
+  // another copy of a project we know, not a new project.
+  for (const [name, sig] of [...remote]) {
+    if (state.entries[name] || metaNow(name) || isId(name)) continue;
+    remote.delete(name);
+    try {
+      const doc = await readDoc(a, pathOf(name));
+      if (!doc) continue;
+      const id = doc.project.id;
+      if (metaNow(id)) {
+        const m = await host.merge(await take(doc), state.entries[id]?.base, new Date(doc.written));
+        (m.both.length ? r.conflicts : r.merged).push(m.project.name);
+      } else if (remote.has(id)) continue; // the project itself comes first; this copy next time
+      else {
+        await host.add(await take(doc));
+        r.added.push(doc.project.name);
+      }
+      await a.write(`${REMOVED_DIR}/${name}${EXT}`, await a.read(pathOf(name)));
+      await a.remove(pathOf(name));
+    } catch (e) {
+      r.errors.push(`${name} (${sig}): ${(e as Error).message ?? e}`);
+    }
+  }
+
+  const ids = new Set([...host.list().map(m => m.id), ...remote.keys(), ...Object.keys(state.entries)]);
+  let n = 0;
   for (const id of ids) {
     if (++n % 25 === 0) onProgress?.(`Checking ${n} of ${ids.size} projects…`);
-    const L = local.get(id);
+    const L = metaNow(id);
     const rsig = remote.get(id);
     const S = state.entries[id];
-    const path = `${PROJECTS_DIR}/${id}${EXT}`;
+    const path = pathOf(id);
     try {
       // Did it change here since the last sync?
-      let lp: Project | null = null;
       let localChanged = false;
-      if (L) {
-        if (!S || L.modified !== S.mod) {
-          lp = await host.load(id);
-          if (lp) {
-            const h = projectHash(lp, keyToSid);
-            localChanged = !S || h !== S.hash;
-            if (S && !localChanged) S.mod = L.modified;
-          }
-        }
+      if (L && (!S || L.modified !== S.mod)) {
+        const lp = await host.load(id);
+        if (!lp) throw new Error('it can’t be read here just now');
+        localChanged = !S || projectHash(lp, keyToSid) !== S.hash;
+        if (S && !localChanged) S.mod = L.modified;
       }
       // Did it change in the folder?
       let doc: FileDoc | null = null;
       let remoteChanged = false;
       if (rsig !== undefined && (!S || rsig !== S.sig || rsig.startsWith('?'))) {
         doc = await readDoc(a, path);
-        if (doc) {
-          remoteChanged = !S || doc.rev !== S.rev;
-          if (S && !remoteChanged) S.sig = rsig;
-        }
-      }
-
-      // First sync with a project both sides already have and that is the same: just note it.
-      if (!S && lp && doc && projectHash(lp, keyToSid) === projectHash(doc.project, k => (k.startsWith('shared:') ? k.slice(7) : undefined))) {
-        state.entries[id] = { sig: rsig!, rev: doc.rev, mod: L!.modified, hash: projectHash(lp, keyToSid) };
-        continue;
+        if (!doc) continue; // still arriving, or damaged: leave it alone and look again next time
+        if (doc.project.id !== id) throw new Error('its file holds another project');
+        remoteChanged = !S || doc.rev !== S.rev;
+        if (S && !remoteChanged) S.sig = rsig;
       }
 
       if (L && rsig === undefined) {
-        if (S && !localChanged) {
+        if (S && removed.has(id) && !localChanged) {
           // Deleted in another version.
           if (await host.remove(id)) {
             delete state.entries[id];
             r.deletedHere.push(L.name);
+          }
+          continue;
+        }
+        if (S && !removed.has(id)) {
+          // Not there, and not deleted either. The cloud service may be catching up; wait before writing it again.
+          S.missing ??= now;
+          if (now - S.missing < MISSING_MS) {
+            r.errors.push(`${L.name}: its file is missing from the folder; it is safe here`);
             continue;
           }
         }
-        lp ??= await host.load(id);
-        if (lp) {
-          state.entries[id] = await write(lp);
-          r.wrote.push(lp.name);
+        const lp = await host.load(id);
+        const e = lp && (await write(lp, undefined));
+        if (e) {
+          state.entries[id] = e;
+          r.wrote.push(lp!.name);
         }
       } else if (!L && rsig !== undefined) {
         if (S && !remoteChanged) {
@@ -249,36 +324,24 @@ export async function syncLibrary(a: FolderAdapter, host: LibraryHost, state: Li
           if (!doc) continue;
           const p = await take(doc);
           await host.add(p);
-          const m = host.list().find(x => x.id === id);
-          state.entries[id] = { sig: rsig, rev: doc.rev, mod: m?.modified ?? p.modified, hash: projectHash(p, keyToSid), docs: Object.fromEntries(baseOf(p)) };
+          state.entries[id] = { ...entry(rsig, doc.rev, p), mod: metaNow(id)?.modified ?? p.modified };
           r.added.push(p.name);
         }
       } else if (L && rsig !== undefined) {
-        if (localChanged && remoteChanged && doc) {
-          // Both changed: combine them document by document. A document changed on one side
-          // only is taken from that side; one changed on both is kept here with the other
-          // beside it. Nothing is lost, and there is still one project.
-          const theirs = await take(doc);
-          lp ??= await host.load(id);
-          if (lp) {
-            const m = mergeProjects(lp, theirs, new Map(Object.entries(S?.docs ?? {})), new Date(doc.written));
-            if (m.changed) await host.update(m.project);
-            const now = (await host.load(id)) ?? m.project;
-            state.entries[id] = await write(now, doc.rev);
-            (m.both.length ? r.conflicts : r.merged).push(L.name);
-          }
+        if (S) delete S.missing;
+        if (remoteChanged && doc) {
+          const m = await combine(id, doc, rsig, S);
+          if (m.both.length) r.conflicts.push(L.name);
+          else if (localChanged && S && m.changed) r.merged.push(L.name);
+          else if (m.changed) r.took.push(L.name);
+          else if (m.ahead && S) r.wrote.push(L.name);
         } else if (localChanged) {
-          lp ??= await host.load(id);
-          if (lp) {
-            state.entries[id] = await write(lp, S?.rev);
-            r.wrote.push(lp.name);
+          const lp = await host.load(id);
+          const e = lp && (await write(lp, rsig));
+          if (e) {
+            state.entries[id] = e;
+            r.wrote.push(lp!.name);
           }
-        } else if (remoteChanged && doc) {
-          const p = await take(doc);
-          await host.update(p);
-          const m = host.list().find(x => x.id === id);
-          state.entries[id] = { sig: rsig, rev: doc.rev, mod: m?.modified ?? p.modified, hash: projectHash(p, keyToSid), docs: Object.fromEntries(baseOf(p)) };
-          r.took.push(p.name);
         }
       } else if (S) {
         delete state.entries[id];

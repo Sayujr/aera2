@@ -23,3 +23,14 @@ Things decided on but not built yet, newest first.
 - Goodreads plain text and an X thread splitter with copy buttons.
 - Book-details dialog.
 - Zotero, citations, templates; extras per project kind.
+
+## From the December review
+- Say it back: hide the faded sentence after reading it, write or speak it from memory, reveal it to check.
+- Excerpt to claim: an interview excerpt with three prompts (what is happening, what it shows, what complicates it).
+- Pseudonym guard: warn before a real participant name is copied, exported or sent to Claude.
+- Ten-minute review: three spoken questions about a book become your own faded draft.
+- Read my paragraph aloud, with "mark" to flag a stumble. TK marks gathered in one list.
+- Supervisor's comments as a worklist, from a commented Word file. "You have written about this before".
+- Find (and replace) in a document and across the project. Block quotes, footnotes and lists.
+- One "Save and sync" screen in place of six places; a lighter toolbar, Progress and Claude menu.
+- Setup: offer a backup folder; teach the phone's buttons on a phone.

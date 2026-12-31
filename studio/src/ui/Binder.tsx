@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { BinderNode } from '../model/types';
 import { paraText, walk, wordCount } from '../model/util';
 import { labelColor, store, useStore } from '../store/store';
-import { BINDER_MIME, CARD_MIME } from '../editor/registry';
+import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
 import { markdownToParas } from '../export/markdown';
 import { openMenu, type MenuItem } from './Menu';
 import { openDialog } from './dialogs';
 import { setPreferred } from '../assist/items';
+import { originItems } from './Pane';
 import { compareDocs, compareTarget } from './compare';
 import { editingElsewhere, usePresenceTick } from '../sync/presence';
 import { addPdf } from '../pdf/add';
@@ -107,7 +108,7 @@ export function Binder() {
     const names = panes.length === 1 ? ['the pane'] : panes.length === 2 ? ['left pane', 'right pane'] : ['left pane', 'middle pane', 'right pane'];
     const items: MenuItem[] = panes.map((pn, i) => ({ label: `Open in ${names[i]}`, run: () => store.openIn(pn.key, n.id) }));
     items.push('-');
-    items.push({ label: 'New document here', run: () => store.addNode('doc', n.id) });
+    items.push({ label: 'New document here', run: () => newDoc(n.id) });
     items.push({ label: 'New folder here', run: () => store.addNode('folder', n.id) });
     if (!n.special) {
       items.push({ label: 'Rename', run: () => setRenaming(n.id) });
@@ -129,6 +130,15 @@ export function Binder() {
         const other = compareTarget(n);
         if (other) items.push({ label: `Compare with “${other.title}”…`, run: () => compareDocs(other.id, n.id) });
       }
+    }
+    if (n.kind === 'doc' && !n.file && !n.special) {
+      items.push({
+        label: `Whose words are these? ${n.origin === 'mine' ? '(mine)' : n.origin === 'ai' ? '(an AI’s)' : n.origin === 'other' ? '(someone else’s)' : ''}…`,
+        run: () => {
+          const r = document.querySelector(`.row[data-id="${n.id}"]`)?.getBoundingClientRect();
+          setTimeout(() => openMenu(r?.left ?? 40, r?.bottom ?? 80, originItems(n)), 0);
+        },
+      });
     }
     if (n.kind === 'doc' && !n.file) items.push({ label: n.target ? `Target length (${n.target.toLocaleString()} words)…` : 'Target length…', run: () => openDialog({ kind: 'doctarget', nodeId: n.id }) });
     items.push('-');
@@ -280,7 +290,7 @@ export function Binder() {
         <ul role="tree">{p.root.map(n => row(n, 0))}</ul>
       </div>
       <div className="bfoot">
-        <button className="ib" onClick={() => store.addNode('doc', store.ui.selId)} title="New document after the selected item, or inside a selected folder">
+        <button className="ib" onClick={() => newDoc(store.ui.selId)} title="New document after the selected item, or inside a selected folder">
           + Document
         </button>
         <button className="ib" onClick={() => store.addNode('folder', store.ui.selId)} title="New folder">
@@ -327,6 +337,13 @@ function RenameBox({ value, done }: { value: string; done: (v: string | null) =>
       onBlur={e => finish(e.currentTarget.value)}
     />
   );
+}
+
+/** A new document opens at once, with the cursor in it. */
+function newDoc(ref: string) {
+  const n = store.addNode('doc', ref);
+  store.openIn(store.ui.focusKey, n.id);
+  setTimeout(() => editors.get(store.ui.focusKey)?.commands.focus('end'), 60);
 }
 
 /** A thin bar under a document with a target length. */

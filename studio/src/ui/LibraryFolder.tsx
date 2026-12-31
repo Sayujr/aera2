@@ -62,7 +62,7 @@ export function LibraryFolderPanel() {
       {!lib.folder || lib.state === 'off' ? (
         <>
           <p className="hint">
-            Keep every project in one folder that Google Drive keeps the same on all your computers. Each version of Escritoire that uses the folder picks up the others’ work by itself, about every 30 seconds and whenever you come back to it.
+            Keep every project in one folder that Google Drive keeps the same on all your computers. Each version of Escritoire that uses the folder picks up the others’ work by itself, about every 10 seconds and whenever you come back to it.
           </p>
           {lib.where === 'claude-app' ? (
             <>

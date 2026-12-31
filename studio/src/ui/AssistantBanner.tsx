@@ -1,11 +1,26 @@
 import { dismissNews, reviewNews, useNews } from '../assist/assistant';
 import { store, useStore } from '../store/store';
 import { compareDocs } from './compare';
+import { openDialog } from './dialogs';
 
 /** "New from Claude Duet": what an outside assistant handed over, with a way to look at it. */
 export function AssistantBanner() {
   const news = useNews();
   useStore('ui', 'tree');
+  if (store.saveError)
+    return (
+      <div className="abanner bad" role="alert">
+        <span className="at">
+          <b>Not saved yet.</b> Escritoire keeps trying; leave it open until this goes. ({store.saveError})
+        </span>
+        <button className="btn pri" onClick={() => void store.saveNow()}>
+          Try now
+        </button>
+        <button className="btn" onClick={() => openDialog({ kind: 'export', nodeId: store.ui.selId })}>
+          Copy the writing out…
+        </button>
+      </div>
+    );
   const sbs = store.sideBySide.filter(x => store.node(x.here) && store.node(x.other));
   if (sbs.length) {
     const x = sbs[0];

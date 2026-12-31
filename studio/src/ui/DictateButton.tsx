@@ -22,7 +22,7 @@ export function DictateButton() {
       { label: 'Talk it through first: your talk becomes faded text' + no, run: () => startVoice('talk') },
       { label: 'Listen and answer: hear each faded sentence, reply' + no, run: () => startVoice('listen') },
       '-',
-      { label: `${ui.voiceCommands !== false ? '✓ ' : ''}Spoken commands (“take”, “note: …”)`, run: () => store.setUI({ voiceCommands: ui.voiceCommands === false }) },
+      { label: `${ui.voiceCommands !== false ? '✓ ' : ''}Spoken commands (“take”, “make a note …”)`, run: () => store.setUI({ voiceCommands: ui.voiceCommands === false }) },
       { label: `${ui.holdRewrites !== false ? '✓ ' : ''}Hold rewrites of a selection as a card`, run: () => store.setUI({ holdRewrites: ui.holdRewrites === false }) },
       '-',
       { label: 'Names for your dictation dictionary…', run: () => openDialog({ kind: 'names' }) },
@@ -36,7 +36,7 @@ export function DictateButton() {
         className={`ib ${v.on ? 'on rec' : ''}`}
         onMouseDown={e => e.preventDefault()}
         onClick={() => (v.on ? void stopVoice() : startVoice('dictate'))}
-        title={v.on ? `Stop (${NAMES[v.on].toLowerCase()})` : 'Dictate: speak instead of typing. Say “take” to accept faded text, “note: …” for a memo'}
+        title={v.on ? `Stop (${NAMES[v.on].toLowerCase()})` : 'Dictate: speak instead of typing. Say “take” to accept faded text, “make a note …” for a memo'}
         aria-label="Dictate"
       >
         🎤

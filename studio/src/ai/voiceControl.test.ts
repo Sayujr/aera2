@@ -11,6 +11,9 @@ describe('spoken commands', () => {
     expect(parseCommand('Scratch that.', 'dictate')).toEqual({ do: 'undo' });
     expect(parseCommand('Note: check the page number', 'dictate')).toEqual({ do: 'note', text: 'check the page number' });
     expect(parseCommand('I take the point that the novel is slow', 'dictate')).toBeNull();
+    expect(parseCommand('Make a note, check the page number', 'dictate')).toEqual({ do: 'note', text: 'check the page number' });
+    expect(parseCommand('skip sentence', 'dictate')).toEqual({ do: 'skip-sentence' });
+    for (const s of ['Note that Kermode argues otherwise', 'Memo writing is central to grounded theory.', 'Note, however, that the ending changes', 'Note how the narrator hesitates']) expect(parseCommand(s, 'dictate'), s).toBeNull();
     expect(parseCommand('notes on the ending are thin', 'dictate')).toBeNull();
   });
   it('in listen mode, "take" takes the sentence and "skip" moves on', () => {

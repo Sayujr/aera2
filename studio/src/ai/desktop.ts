@@ -38,7 +38,7 @@ export function desktopFolder(fs: DFs, base: string): FolderAdapter {
   return {
     label: base,
     async list(dir) {
-      const es = await fs.readdir(abs(dir)).catch(() => []);
+      const es = await fs.readdir(abs(dir)); // a folder that can't be read is an error, not an empty folder
       return Promise.all(
         es.map(async (e): Promise<FolderEntry> => {
           if (e.isDirectory) return { name: e.name, kind: 'dir' };

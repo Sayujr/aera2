@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Para, Project } from '../model/types';
 import { makeNode } from '../model/util';
-import { addDays, countsOf, dayKey, dayTotals, pace, record, streak, weekStart, weekSummary, writingDays } from './progress';
+import { addDays, countsOf, dayKey, dayTotals, originOf, pace, record, streak, weekStart, weekSummary, writingDays } from './progress';
 
 const P = (runs: Para['runs']): Para => ({ runs, level: 0, ghost: '' });
 
@@ -63,8 +63,47 @@ describe('a day of revision', () => {
     const id = docId(p);
     const t0 = new Date(2026, 11, 15, 9, 0).getTime();
     record(p, id, [P([{ text: 'one' }])], [P([{ text: 'one two' }])], 0, t0);
-    record(p, id, [], [P([{ text: 'one' }])], 0, t0);
+    record(p, id, [P([{ text: 'one two' }])], [P([{ text: 'one' }])], 0, t0);
     expect(dayTotals(p, '2026-12-15').own).toBe(0);
+  });
+});
+
+describe('undo and moving text', () => {
+  const W = (n: number) => [P([{ text: Array(n).fill('w').join(' ') }])];
+  const t0 = new Date(2026, 11, 16, 9, 0).getTime();
+  it('undoing a cut writes nothing; undoing writing takes it back and redo returns it', () => {
+    const p = proj();
+    const id = docId(p);
+    record(p, id, W(500), W(0), 500, t0);
+    record(p, id, W(0), W(500), 0, t0, 'undo');
+    record(p, id, W(500), W(501), 0, t0);
+    expect(dayTotals(p, '2026-12-16').own).toBe(1);
+    record(p, id, W(501), W(521), 0, t0);
+    record(p, id, W(521), W(501), 0, t0, 'undo');
+    expect(dayTotals(p, '2026-12-16').own).toBe(1);
+    record(p, id, W(501), W(521), 0, t0, 'undo');
+    expect(dayTotals(p, '2026-12-16').own).toBe(21);
+  });
+  it('cut and paste is a move; text from another device is not written here', () => {
+    const p = proj();
+    const id = docId(p);
+    record(p, id, W(300), W(100), 200, t0, 'cut');
+    record(p, id, W(100), W(300), 0, t0, 'paste');
+    expect(dayTotals(p, '2026-12-16').own).toBe(0);
+    record(p, id, W(900), W(901), 0, t0); // 600 words arrived between the two edits
+    expect(dayTotals(p, '2026-12-16').own).toBe(1);
+  });
+  it('words from a document you say is yours count; from an AI’s they are Claude’s', () => {
+    const p = proj();
+    const src = makeNode('Old draft', 'doc', []);
+    p.root[0].children.push(src);
+    const kept = [P([{ text: 'five words kept from it', k: src.id }])];
+    record(p, docId(p), [], kept, 0, t0);
+    expect(dayTotals(p, '2026-12-16').own).toBe(0);
+    src.origin = 'mine';
+    expect(countsOf(kept, originOf(p))).toEqual([0, 0, 5, 0, 0]);
+    src.origin = 'ai';
+    expect(countsOf(kept, originOf(p))).toEqual([0, 0, 0, 5, 0]);
   });
 });
 

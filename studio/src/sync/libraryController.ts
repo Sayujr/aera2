@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { onClaudeAi } from '../ai/claude';
 import { desktop, desktopFolder } from '../ai/desktop';
-import { fileBytes, putFile } from '../store/blobs';
 import { get, set } from '../store/kv';
 import { store } from '../store/store';
 import type { FolderAdapter } from './adapter';
 import { syncStyleFile } from '../ai/style';
 import { folderPresence } from './presence';
+import { storeHost } from './storeHost';
 import { describe, emptyState, syncLibrary, type LibraryHost, type LibraryState } from './library';
 import { forgetTauriFolder, getTauriFolder, isTauri, pickFolderTauri } from './tauriAdapter';
 import { forgetFolder, getFolderAccess, isFileSystemAccessSupported, pickFolder, requestFolderPermission } from './webAdapter';
@@ -58,20 +58,7 @@ async function where(): Promise<Where> {
 }
 const deviceName = (w: Where) => (w === 'mac' ? 'Mac app' : w === 'chrome' ? 'Chrome' : w === 'claude-app' ? 'claude.ai app' : 'Escritoire');
 
-const host = (w: Where): LibraryHost => ({
-  device: deviceName(w),
-  list: () => store.library,
-  load: id => store.loadProject(id),
-  flush: () => store.saveNow(),
-  add: p => store.addProject(p),
-  update: p => store.updateProject(p),
-  remove: async id => {
-    await store.deleteProject(id);
-    return !store.library.some(m => m.id === id);
-  },
-  fileBytes,
-  putFile: (d, name) => putFile(new File([d], name, { type: 'application/pdf' })),
-});
+const host = (w: Where): LibraryHost => storeHost(store, deviceName(w));
 
 /** Sync now (also used by the timer). */
 export function syncLibraryNow(): Promise<void> {

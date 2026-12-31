@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import type { Alt } from '../model/types';
 import { editors } from '../editor/registry';
-import { acceptTab, altsOf, currentBlock } from '../editor/writeOver';
+import { acceptTab, altsOf, currentBlock, skipSentence } from '../editor/writeOver';
 import { ghostChunk, ghostFromAlt } from '../editor/ghost';
 import { addMemo, newMemo } from '../editor/memos';
 import { store } from '../store/store';
@@ -71,7 +71,8 @@ export type Command =
 
 /** A whole phrase that is a command, or null if it is writing. */
 export function parseCommand(raw: string, mode: VoiceMode): Command | null {
-  const note = raw.trim().match(/^(?:note|memo)\s*[:,.-]?\s+([\s\S]+)$/i);
+  // "Note: …" or "Make a note …". A sentence that merely begins "Note that…" or "Memo writing…" is writing.
+  const note = raw.trim().match(/^(?:note|memo)\s*(?::|\.|\s[-–—])\s*([\s\S]+)$/i) ?? raw.trim().match(/^(?:make|pin|add|take) (?:a |this )?(?:note|memo)(?: that| to self)?[\s:,.–—-]+([\s\S]+)$/i);
   if (note) return { do: 'note', text: note[1].trim() };
   const s = clean(raw);
   if (/^(stop listening|stop dictating|stop dictation|stop)$/.test(s)) return { do: 'stop' };
@@ -85,6 +86,7 @@ export function parseCommand(raw: string, mode: VoiceMode): Command | null {
   if (/^(take|keep) (the )?sentence$/.test(s)) return { do: 'tab', kind: 's' };
   if (/^(take|keep) (the )?(paragraph|whole paragraph|all|everything|rest)$/.test(s)) return { do: 'tab', kind: 'p' };
   if (/^(other|next|another|different) version$/.test(s)) return { do: 'key', key: 'Shift-Tab', say: '' };
+  if (/^skip (the |this |that )?sentence$/.test(s)) return { do: 'skip-sentence' };
   if (/^(skip|skip word|skip a word)$/.test(s)) return { do: 'key', key: 'Alt-ArrowRight', say: 'Skipped a faded word' };
   if (/^(drop faded|drop the faded|drop the faded text|clear faded)$/.test(s)) return { do: 'key', key: 'Escape', say: '' };
   if (/^(new paragraph|next paragraph|new line)$/.test(s)) return { do: 'key', key: 'Enter', say: '' };
@@ -147,22 +149,14 @@ function run(c: Command, mode: VoiceMode): void {
       readNext();
       return;
     case 'skip-sentence': {
-      skipSentence(e);
-      readNext();
+      if (skipSentence(e) && mode !== 'listen') store.say('Skipped the faded sentence');
+      if (mode === 'listen') readNext();
       return;
     }
     case 'note':
       if (addMemo(e, newMemo({ text: c.text, by: 'me', kind: 'note' }))) store.say('Memo pinned to this paragraph');
       return;
   }
-}
-
-function skipSentence(e: Editor) {
-  const b = currentBlock(e.state);
-  if (!b) return;
-  const g = String(b.node.attrs.ghost || '');
-  const ch = ghostChunk(g, 's');
-  e.view.dispatch(e.state.tr.setNodeAttribute(b.pos, 'ghost', g.slice(ch.length).replace(/^\s+/, '')).setMeta('writeOver', 'skip'));
 }
 
 /** The next faded sentence: in this paragraph, or the next paragraph that has some. */
@@ -244,10 +238,12 @@ export function startVoice(mode: VoiceMode): void {
     return;
   }
   e.commands.focus();
+  let mine: Dictation | null = null;
   const d = startDictation({
     onPartial: p => set({ partial: p }),
     onFinal: t => onFinal(t, mode),
     onEnd: reason => {
+      if (mine && dict !== mine) return; // an earlier session winding down
       dict = null;
       set({ on: null, partial: '' });
       speaking = false;
@@ -256,13 +252,14 @@ export function startVoice(mode: VoiceMode): void {
     },
   });
   if (!d) return;
+  mine = d;
   dict = d;
   set({ on: mode, partial: '', heard: '' });
   if (mode === 'talk') store.say('Talk it through. What you say becomes faded text to write over. Click again to stop');
   else if (mode === 'listen') {
     store.say('Listening: answer in your own words, or say “take”, “skip” or “again”');
     readNext();
-  } else store.say(store.ui.voiceCommands === false ? 'Listening. Your words go in at the caret' : 'Listening. Say “take”, “take sentence”, “other version” or “note: …”; anything else is written');
+  } else store.say(store.ui.voiceCommands === false ? 'Listening. Your words go in at the caret' : 'Listening. Say “take”, “take sentence”, “skip sentence” or “make a note …”; anything else is written');
 }
 
 export async function stopVoice(): Promise<void> {

@@ -93,7 +93,8 @@ export function MergeView({ left: left0, right: right0, intoId }: { left?: Merge
       const rp = r.r !== null ? R[r.r] : undefined;
       const la: Alt | null = lp && left ? { src: left.src, label: left.label, text: text(lp) } : null;
       const ra: Alt | null = rp && right ? { src: right.src, label: right.label, text: text(rp) } : null;
-      if (p === 'S' && lp) out.push({ para: lp, alts: [la!] });
+      // The same words on both sides: the copy where more of them is written, not just faded.
+      if (p === 'S' && lp) out.push(rp && paraText(rp).length > paraText(lp).length ? { para: rp, alts: [ra!] } : { para: lp, alts: [la!] });
       else if (p === 'L' && lp) out.push({ para: lp, alts: [la!, ...(ra ? [ra] : [])] });
       else if (p === 'R' && rp) out.push({ para: rp, alts: [ra!, ...(la ? [la] : [])] });
       else if (p === 'B') {
@@ -124,10 +125,12 @@ export function MergeView({ left: left0, right: right0, intoId }: { left?: Merge
   }
 
   function saveAsDoc() {
-    const paras = result().map(r => ({ ...r.para, ghost: '', alts: undefined }));
+    // Written text as written, faded text still faded, each with its own source.
+    const paras = structuredClone(result().map(r => r.para));
+    const faded = paras.filter(p => p.ghost).length;
     const n = store.addNode('doc', left?.src, { title: `Merge: ${left?.label} + ${right?.label}`, paras });
     store.openIn(store.ui.focusKey, n.id);
-    store.say(`Saved “${n.title}”`);
+    store.say(`Saved “${n.title}”${faded ? `. ${faded} paragraph${faded === 1 ? ' is' : 's are'} still faded, to write over` : ''}`);
     closeDialog();
   }
 
@@ -177,7 +180,7 @@ export function MergeView({ left: left0, right: right0, intoId }: { left?: Merge
           Cancel
         </button>
         {!fromClaude && (
-          <button className="btn" onClick={saveAsDoc} title="Save the merged text as a new document (both sides are your own words)">
+          <button className="btn" onClick={saveAsDoc} title="Save the merged text as a new document. What is still faded stays faded">
             Save as document
           </button>
         )}
@@ -239,7 +242,8 @@ export function MergeView({ left: left0, right: right0, intoId }: { left?: Merge
           <h4>Result</h4>
           {result().map((r, i) => (
             <p key={i} className={r.para.level ? 'h' : ''}>
-              {text(r.para)}
+              {paraText(r.para)}
+              {r.para.ghost && <span className="gtext">{(paraText(r.para) && !/\s$/.test(paraText(r.para)) ? ' ' : '') + r.para.ghost}</span>}
             </p>
           ))}
         </div>

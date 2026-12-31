@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { onClaudeAi } from '../ai/claude';
 import { startVoice } from '../ai/voiceControl';
-import { clearFaded, editors, writtenText } from '../editor/registry';
-import { acceptTab, currentBlock } from '../editor/writeOver';
+import { clearFadedWithUndo, editors, fullText, sendToWriter, writtenText } from '../editor/registry';
+import { acceptTab, currentBlock, skipSentence } from '../editor/writeOver';
 import { kindIcon } from '../model/kinds';
 import { store, useStore } from '../store/store';
 import { DictateButton } from './DictateButton';
@@ -70,8 +70,7 @@ export function PhoneBar({ onBinder }: { onBinder: () => void }) {
         run: () => {
           const ed = writer();
           if (ed) {
-            clearFaded(ed);
-            store.say('Faded text cleared');
+            clearFadedWithUndo(ed);
           }
         },
       },
@@ -196,6 +195,9 @@ export function AcceptBar() {
   const b = ed ? currentBlock(ed.state) : null;
   const faded = !!b?.node.attrs.ghost;
   const versions = Array.isArray(b?.node.attrs.galts) && (b!.node.attrs.galts as unknown[]).length > 1;
+  // With only the source showing, buttons that change the hidden writing pane would be a trap.
+  const onSource = store.ui.phoneView === 'source' && store.ui.panes.length > 1;
+  const sourceKey = store.ui.panes.find(p => p.key !== store.ui.writeKey)?.key ?? '';
   const key = (k: string) => () => ed?.commands.keyboardShortcut(k);
   const btn = (label: string, title: string, run: () => void, off = false) => (
     <button key={label} title={title} disabled={off || !ed} onPointerDown={e => e.preventDefault()} onClick={run}>
@@ -221,12 +223,44 @@ export function AcceptBar() {
           )}
         </div>
       )}
+      {onSource ? (
+        <button
+          className="wide"
+          onPointerDown={e => e.preventDefault()}
+          onClick={() => {
+            const src = editors.get(sourceKey);
+            const at = src && currentBlock(src.state);
+            const g = at ? fullText(at.node) : '';
+            if (!g) return store.say('Tap a paragraph first');
+            sendToWriter(sourceKey, [{ g, l: at!.node.type.name === 'heading' ? Number(at!.node.attrs.level) : 0 }]);
+          }}
+        >
+          Fade this paragraph into my writing →
+        </button>
+      ) : (
+        <>
       {btn('Word', 'Take the next faded word', () => ed && acceptTab(ed, 'w'), !faded)}
       {btn('Sentence', 'Take the faded sentence', () => ed && acceptTab(ed, 's'), !faded)}
       {btn('Paragraph', 'Take the rest of the faded paragraph', () => ed && acceptTab(ed, 'p'), !faded)}
-      {btn('Skip', 'Skip a faded word', key('Alt-ArrowRight'), !faded)}
-      {btn('Version', 'The next version of this paragraph', key('Shift-Tab'), !versions)}
-      {btn('Drop', 'Drop this paragraph’s faded text', key('Escape'), !faded)}
+      {btn('Skip', 'Skip the faded sentence: yours has taken its place', () => ed && skipSentence(ed), !faded)}
+      <button
+        aria-label="More write-over buttons"
+        className="more"
+        disabled={!faded && !versions}
+        onPointerDown={e => e.preventDefault()}
+        onClick={e => {
+          const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+          openMenu(r.right - 230, r.top - 110, [
+            { label: 'Skip one word', run: key('Alt-ArrowRight'), disabled: !faded },
+            { label: 'Next version of this paragraph', run: key('Shift-Tab'), disabled: !versions },
+            { label: 'Drop the rest of the faded paragraph', run: key('Escape'), disabled: !faded },
+          ]);
+        }}
+      >
+        ⋯
+      </button>
+        </>
+      )}
     </div>
   );
 }

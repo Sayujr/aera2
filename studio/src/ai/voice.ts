@@ -17,9 +17,9 @@ export interface DictationEvents {
 interface ClaudeDictation {
   start: () => Promise<void>;
   stop: () => Promise<void>;
-  onPartial: (f: (e: { text: string }) => void) => void;
-  onFinal: (f: (e: { text: string }) => void) => void;
-  onState: (f: (e: { state: string; reason?: string }) => void) => void;
+  onPartial: (f: (e: { text: string }) => void) => (() => void) | void;
+  onFinal: (f: (e: { text: string }) => void) => (() => void) | void;
+  onState: (f: (e: { state: string; reason?: string }) => void) => (() => void) | void;
 }
 
 let claudeD: ClaudeDictation | null | undefined;
@@ -57,11 +57,30 @@ export const canDictate = (): boolean => !!claudeD || !!SRClass();
 export function startDictation(ev: DictationEvents): Dictation | null {
   if (claudeD) {
     const d = claudeD;
-    d.onPartial(e => ev.onPartial(e.text));
-    d.onFinal(e => ev.onFinal(e.text));
-    d.onState(e => e.state === 'idle' && ev.onEnd(e.reason ?? 'stopped'));
-    d.start().catch((e: { code?: string }) => ev.onEnd(e?.code === 'not_granted' ? 'not_granted' : 'failed'));
-    return { stop: () => d.stop() };
+    // The same object serves every session: this one's listeners must go when it ends, or the
+    // next session's words would arrive twice.
+    let over = false;
+    const offs: ((() => void) | void)[] = [];
+    const end = (reason: string) => {
+      if (over) return;
+      over = true;
+      for (const off of offs) off?.();
+      ev.onEnd(reason);
+    };
+    let begun = false;
+    offs.push(
+      d.onPartial(e => !over && ev.onPartial(e.text)),
+      d.onFinal(e => !over && ev.onFinal(e.text)),
+      d.onState(e => {
+        if (e.state !== 'idle') begun = true;
+        else if (begun) end(e.reason ?? 'stopped');
+      }),
+    );
+    d.start().then(
+      () => (begun = true),
+      (e: { code?: string }) => end(e?.code === 'not_granted' ? 'not_granted' : 'failed'),
+    );
+    return { stop: () => d.stop().finally(() => setTimeout(() => end('stopped'), 3000)) };
   }
   const C = SRClass();
   if (!C) return null;

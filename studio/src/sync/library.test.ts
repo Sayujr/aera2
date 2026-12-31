@@ -5,6 +5,7 @@ import { sampleProject } from './testFixtures';
 import type { Project } from '../model/types';
 import { plainPara } from '../model/util';
 import { metaOf } from '../store/store';
+import { mergeProjects } from '../store/merge';
 
 let clock = 0;
 const tick = () => new Date(1_700_000_000_000 + ++clock * 1000).toISOString();
@@ -20,7 +21,11 @@ function machine(name: string) {
     load: async id => (projects.has(id) ? structuredClone(projects.get(id)!) : null),
     flush: async () => {},
     add: async p => void projects.set(p.id, { ...structuredClone(p), modified: tick() }),
-    update: async p => void projects.set(p.id, { ...structuredClone(p), modified: tick() }),
+    merge: async (p, base, when) => {
+      const m = mergeProjects(projects.get(p.id)!, p, base, when);
+      if (m.changed) projects.set(p.id, { ...structuredClone(m.project), modified: tick() });
+      return m;
+    },
     remove: async id => projects.delete(id),
     fileBytes: async k => (blobs.has(k) ? (blobs.get(k)!.slice().buffer as ArrayBuffer) : null),
     putFile: async d => {
@@ -174,5 +179,73 @@ describe('shared library folder', () => {
     const r = await web.sync(folder);
     expect(r.conflicts.length + r.added.length).toBe(0);
     expect(web.projects.size).toBe(1);
+  });
+
+  it('a folder that can’t be read, or has gone empty, deletes nothing', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    for (const n of ['One', 'Two', 'Three']) {
+      const p = newProject(n);
+      mac.projects.set(p.id, p);
+    }
+    await mac.sync(folder);
+    const broken = { ...folder, list: async () => Promise.reject(new Error('EIO')) };
+    await expect(syncLibrary(broken, mac.host, mac.state)).rejects.toThrow(/can’t be read/);
+    await expect(syncLibrary(createMemoryAdapter(), mac.host, mac.state)).rejects.toThrow(/looks empty/);
+    expect(mac.projects.size).toBe(3);
+    // One file missing, with no sign of a delete: kept here, and written again after a while.
+    const id = [...mac.projects.keys()][0];
+    await folder.remove(`projects/${id}.escritoire`);
+    const r = await mac.sync(folder);
+    expect(r.deletedHere).toEqual([]);
+    expect(r.errors[0]).toMatch(/missing/);
+    await syncLibrary(folder, mac.host, mac.state, undefined, Date.now() + 11 * 60000);
+    expect(await folder.exists(`projects/${id}.escritoire`)).toBe(true);
+    expect(mac.projects.size).toBe(3);
+  });
+
+  it('a half-arrived file is left alone until it is whole', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const web = machine('claude.ai app');
+    const p = newProject('Thesis');
+    mac.projects.set(p.id, p);
+    await mac.sync(folder);
+    await web.sync(folder);
+    mac.edit(p.id, 'the mac’s chapter');
+    await mac.sync(folder);
+    const path = `projects/${p.id}.escritoire`;
+    const whole = await folder.read(path);
+    await folder.write(path, whole.slice(0, whole.length / 2));
+    const w = web.projects.get(p.id)!;
+    w.root[1].paras = [plainPara('web words')];
+    w.modified = tick();
+    await web.sync(folder);
+    expect((await folder.read(path)).length).toBe(Math.floor(whole.length / 2));
+    await folder.write(path, whole);
+    await web.sync(folder);
+    await mac.sync(folder);
+    for (const m of [mac, web]) {
+      expect(m.projects.get(p.id)!.root[0].paras[0].runs[0].text).toBe('the mac’s chapter');
+      expect(m.projects.get(p.id)!.root[1].paras[0].runs[0].text).toBe('web words');
+    }
+  });
+
+  it('a cloud service’s “(1)” copy is put together with its project, never in place of it', async () => {
+    const folder = createMemoryAdapter();
+    const mac = machine('Mac app');
+    const p = newProject('Thesis');
+    mac.projects.set(p.id, p);
+    await mac.sync(folder);
+    const doc = JSON.parse(new TextDecoder().decode(await folder.read(`projects/${p.id}.escritoire`)));
+    doc.project.root[1].paras = [plainPara('only in the copy')];
+    await folder.write(`projects/${p.id} (1).escritoire`, JSON.stringify(doc));
+    mac.edit(p.id, 'mac words');
+    await mac.sync(folder);
+    expect(mac.projects.size).toBe(1);
+    const q = mac.projects.get(p.id)!;
+    expect(q.root[0].paras[0].runs[0].text).toBe('mac words');
+    expect(q.root[1].paras[0].runs[0].text).toBe('only in the copy');
+    expect((await folder.list('projects')).map(e => e.name)).toEqual([`${p.id}.escritoire`]);
   });
 });

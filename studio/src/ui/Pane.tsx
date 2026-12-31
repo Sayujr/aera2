@@ -8,6 +8,7 @@ import { BINDER_MIME, CARD_MIME, editors } from '../editor/registry';
 import { setLevel, srcHue } from '../editor/writeOver';
 import { SessionCount } from './Progress';
 import { usePinchZoom } from './Phone';
+import { openMenu, type MenuItem } from './Menu';
 import { useEditingElsewhere } from '../sync/presence';
 import { compareDocs, compareTarget } from './compare';
 
@@ -211,6 +212,21 @@ export function keptCounts(node: BinderNode): { by: Map<string, number>; kept: n
 const srcName = (src: string) =>
   src === 'claude' ? 'Claude' : src === 'talk' ? 'your talk' : src === 'start' ? 'your own start' : src === 'faded' ? 'faded text' : (store.node(src)?.title ?? 'another draft');
 
+/** Say whose words a document is, so what you take from it is counted rightly. */
+export function originItems(n: BinderNode): MenuItem[] {
+  const set = (origin: BinderNode['origin']) => () => {
+    store.update(n.id, { origin });
+    store.emit('text');
+  };
+  const t = (o: BinderNode['origin']) => (n.origin === o ? '✓ ' : '');
+  return [
+    { label: t('mine') + 'My own words', run: set('mine') },
+    { label: t('ai') + 'An AI’s words', run: set('ai') },
+    { label: t('other') + 'Someone else’s words', run: set('other') },
+    ...(n.origin ? [{ label: 'Not said', run: set(undefined) }] : []),
+  ];
+}
+
 function Meter({ node }: { node: BinderNode }) {
   useStore('text', 'ui');
   const c = keptCounts(node);
@@ -219,8 +235,16 @@ function Meter({ node }: { node: BinderNode }) {
   const writ = c.kept + c.fresh || 1;
   const lines = [...c.by].map(([s, n]) => `kept from ${srcName(s)}: ${n}`);
   lines.push(`new writing: ${c.fresh}${c.spoken ? ` (spoken: ${c.spoken}, typed: ${c.fresh - c.spoken})` : ''}`, `still faded: ${c.faded}`, '(letters, not counting spaces; your talk and your own start count as yours)');
-  const mine = c.fresh + (c.by.get('talk') ?? 0) + (c.by.get('start') ?? 0);
-  const fromClaude = c.by.get('claude') ?? 0;
+  let mine = c.fresh;
+  let fromClaude = 0;
+  const unsaid: { n: BinderNode; k: number }[] = [];
+  for (const [src, k] of c.by) {
+    const from = store.node(src);
+    if (src === 'talk' || src === 'start' || from?.origin === 'mine') mine += k;
+    else if (src === 'claude' || from?.origin === 'ai') fromClaude += k;
+    else if (from && !from.origin && !from.file) unsaid.push({ n: from, k });
+  }
+  unsaid.sort((a, b) => b.k - a.k);
   return (
     <span className="meter" title={'What I kept\n' + lines.join('\n')}>
       <span className="mbar" aria-hidden>
@@ -234,16 +258,28 @@ function Meter({ node }: { node: BinderNode }) {
         <b>{Math.round((mine / writ) * 100)}%</b> yours{fromClaude ? (
           <>
             {' · '}
-            <b>{Math.round((fromClaude / writ) * 100)}%</b> Claude
+            <b>{Math.round((fromClaude / writ) * 100)}%</b> {c.by.has('claude') && fromClaude === c.by.get('claude') ? 'Claude' : 'AI'}
           </>
         ) : null}
-        {c.kept - fromClaude - (mine - c.fresh) > 0 ? (
+        {c.kept + c.fresh - fromClaude - mine > 0 ? (
           <>
             {' · '}
-            <b>{Math.round(((c.kept - fromClaude - (mine - c.fresh)) / writ) * 100)}%</b> other drafts
+            <b>{Math.round(((c.kept + c.fresh - fromClaude - mine) / writ) * 100)}%</b> other drafts
           </>
         ) : null}
       </span>
+      {unsaid.length > 0 && (
+        <button
+          className="linkbtn"
+          title={`Some of this was taken from “${unsaid[0].n.title}”. Say whose words that document is, and they are counted rightly here and in your day’s words`}
+          onClick={e => {
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            openMenu(r.left, r.top - 130, [{ label: `Whose words is “${unsaid[0].n.title}”?`, run: () => {}, disabled: true }, ...originItems(unsaid[0].n)]);
+          }}
+        >
+          whose?
+        </button>
+      )}
       <button className={`ib tint ${store.ui.tint ? 'on' : ''}`} onClick={() => store.setUI({ tint: !store.ui.tint })} title="Tint kept words by the draft they came from">
         Tint
       </button>

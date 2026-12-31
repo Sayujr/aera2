@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import type { BinderNode } from '../model/types';
-import { walk } from '../model/util';
-import { get, rawDb, set, type RawDb, type RawSnap } from '../store/kv';
+import type { BinderNode, Project } from '../model/types';
+import { findNode, walk } from '../model/util';
+import { get, rawDb, set, withLock, type RawDb, type RawSnap } from '../store/kv';
 import { SESSION, store } from '../store/store';
 import { existing, importBundle, readBundle } from '../store/transfer';
 import { INSTRUCTIONS, applyItem, joinPieces, pathOf, readingText, split, type Applied, type InboxItem } from './items';
@@ -131,41 +131,88 @@ async function takeOne(item: string, pieces: RawSnap[]): Promise<void> {
   // Two open copies (phone and Mac) both hear about an item: only one takes it.
   const first = inbox.doc(item);
   if (first.acquire) {
-    const lease = await first.acquire({ holder: SESSION, ttlMs: 60000 }).catch(() => ({ acquired: true }));
+    const lease = await first.acquire({ holder: SESSION, ttlMs: 60000 }).catch(() => ({ acquired: false }));
+    if (!lease.acquired) retryLater();
     if (!lease.acquired) return;
     const still = await first.get().catch(() => null);
     if (still && (!still.exists || !still.data()?.kind)) return void (await first.delete().catch(() => {}));
   }
-  if ((await takenRef.get().catch(() => null))?.exists) return void (await clear());
+  if ((await takenRef.get()).exists) return void (await clear());
 
   const from = it.from || 'Claude Duet';
   const at = new Date().toISOString();
+  let receipt: Record<string, unknown>;
   try {
-    let done: Applied & { project: string };
-    if (it.kind === 'project') {
-      const b = await readBundle(it.text);
-      const r = await importBundle(b, existing(b) ? 'copy' : 'replace');
-      const name = store.library.find(m => m.id === r.id)?.name ?? b.project.name;
-      done = { docId: '', title: name, result: `Added the project “${name}”${existing(b) && r.id !== b.project.id ? ' beside the one already here' : ''}`, project: r.id };
-    } else {
-      if (!it.project) throw new Error('No project named');
-      if (it.project === store.project.id) {
-        done = { ...applyItem(store.project, it), project: it.project };
-        store.emit('tree', 'text');
-        await store.saveNow();
-      } else {
-        const p = await store.loadProject(it.project);
-        if (!p) throw new Error('That project isn’t here');
-        done = { ...applyItem(p, it), project: it.project };
-        await store.saveProject(p);
-      }
-    }
-    await takenRef.set({ escritoire: 1, item, kind: it.kind, ok: true, result: done.result, project: done.project, doc: done.docId, orig: done.origId ?? '', title: done.title, from, at });
+    const done = await putIn(it);
+    receipt = { ok: true, result: done.result, project: done.project, doc: done.docId, orig: done.origId ?? '', title: done.title };
   } catch (e) {
-    const error = (e as Error).message ?? String(e);
-    await takenRef.set({ escritoire: 1, item, kind: it.kind, ok: false, error, project: it.project ?? '', title: it.title ?? '', from, at }).catch(() => {});
+    // Only an item that can never go in is turned away. If the trouble was storing it, it stays
+    // in the inbox, untouched, for the next try.
+    if (!(e instanceof BadItem)) {
+      console.warn('Inbox item waits', item, e);
+      retryLater();
+      return;
+    }
+    receipt = { ok: false, error: e.message, project: it.project ?? '', title: it.title ?? '' };
   }
+  await takenRef.set({ escritoire: 1, item, kind: it.kind, from, at, ...receipt });
   await clear();
+}
+
+class BadItem extends Error {}
+const bad = <T,>(f: () => T): T => {
+  try {
+    return f();
+  } catch (e) {
+    throw new BadItem((e as Error).message ?? String(e));
+  }
+};
+let retryT: ReturnType<typeof setTimeout> | undefined;
+function retryLater(): void {
+  clearTimeout(retryT);
+  retryT = setTimeout(async () => {
+    const snap = await raw?.db.collection(`${root()}/inbox`).get().catch(() => null);
+    if (!snap) return retryLater();
+    latest ??= snap.docs;
+    drain();
+  }, 20000);
+}
+
+/** Put an item where it belongs; resolves only once it is stored. Putting the same item in twice does nothing the second time. */
+async function putIn(it: InboxItem): Promise<Applied & { project: string }> {
+  const mark = `${it.item}|`;
+  if (it.kind === 'project') {
+    let b: Awaited<ReturnType<typeof readBundle>>;
+    try {
+      b = await readBundle(it.text);
+    } catch (e) {
+      throw new BadItem((e as Error).message);
+    }
+    const old = existing(b);
+    const here = old && (await store.loadProject(old.id));
+    if (here?.taken?.some(t => t.startsWith(mark))) return { docId: '', title: here.name, result: `Added the project “${here.name}”`, project: here.id };
+    b.project.taken = [...(b.project.taken ?? []), mark];
+    const r = await importBundle(b, old ? 'copy' : 'replace');
+    const name = store.library.find(m => m.id === r.id)?.name ?? b.project.name;
+    return { docId: '', title: name, result: `Added the project “${name}”${old ? ' beside the one already here' : ''}`, project: r.id };
+  }
+  const id = it.project;
+  if (!id) throw new BadItem('No project named');
+  if (!store.library.some(m => m.id === id)) {
+    await store.refreshLibrary();
+    if (!store.library.some(m => m.id === id)) throw new BadItem('That project isn’t here');
+  }
+  const done = await store.editProject(id, p => {
+    const was = p.taken?.find(t => t.startsWith(mark));
+    if (was) {
+      const n = findNode(p, was.slice(mark.length))?.node;
+      return { docId: n?.id ?? '', origId: n?.versionOf, title: n?.title ?? '', result: `Added “${n?.title ?? it.title ?? it.item}”` } satisfies Applied;
+    }
+    const d = bad(() => applyItem(p, it));
+    p.taken = [...(p.taken ?? []), mark + d.docId].slice(-200);
+    return d;
+  });
+  return { ...done, project: id };
 }
 
 function drain(): void {
@@ -202,33 +249,44 @@ interface IndexDoc {
   versionOf?: string;
   preferred?: boolean;
 }
-let index: IndexDoc[] | null = null;
 let readT: ReturnType<typeof setTimeout> | undefined;
 let reading = false;
 
-async function writeCopy(n: BinderNode, path: string, was: IndexDoc | undefined): Promise<void> {
-  const p = store.project;
+/** A record's id: the project and the document, since two projects can hold copies of one document. */
+const recordOf = (p: Project, n: BinderNode) => `${p.id}.${n.id}`;
+
+async function writeCopy(p: Project, n: BinderNode, path: string, was: IndexDoc | undefined): Promise<void> {
+  const rec = recordOf(p, n);
   const read = raw!.db.collection(`${root()}/read`);
   const r = readingText(n);
   const parts = split(r.text);
   const head = { escritoire: 1, kind: 'reading-copy', project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, parts: parts.length };
-  for (let i = 0; i < parts.length; i++) await read.doc(i ? `${n.id}~${i}` : n.id).set(i ? { escritoire: 1, part: i, parts: parts.length, text: parts[i] } : { ...head, part: 0, text: parts[0], ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
-  for (let i = parts.length; i < (was?.parts ?? 1); i++) await read.doc(`${n.id}~${i}`).delete().catch(() => {});
+  for (let i = 0; i < parts.length; i++) await read.doc(i ? `${rec}~${i}` : rec).set(i ? { escritoire: 1, part: i, parts: parts.length, text: parts[i] } : { ...head, part: 0, text: parts[0], ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
+  for (let i = parts.length; i < (was?.parts ?? 1); i++) await read.doc(`${rec}~${i}`).delete().catch(() => {});
+  if (was && was.record !== rec) for (let i = 0; i < was.parts; i++) await read.doc(i ? `${was.record}~${i}` : was.record).delete().catch(() => {});
 }
 
 async function syncReading(): Promise<void> {
   if (!raw || reading || !store.ready || store.loadFailed) return;
   reading = true;
   try {
-    const ref = raw.db.doc(root());
-    if (!index) {
-      const snap = await ref.get();
-      if (!snap.exists && snap.metadata?.fromCache) return; // can't tell what is there yet
-      const d = snap.data();
-      index = Array.isArray(d?.docs) ? (d!.docs as IndexDoc[]) : [];
-    }
+    await withLock('assistant-index', writeReading);
+  } catch (e) {
+    console.error('Reading copies', e);
+  } finally {
+    reading = false;
+  }
+}
+async function writeReading(): Promise<void> {
+  {
+    const ref = raw!.db.doc(root());
+    // Read afresh each time: another open copy keeps this list too.
+    const snap = await ref.get();
+    if (!snap.exists && snap.metadata?.fromCache) return; // can't tell what is there yet
+    const d = snap.data();
+    const index: IndexDoc[] = Array.isArray(d?.docs) ? (d!.docs as IndexDoc[]) : [];
     const p = store.project;
-    const read = raw.db.collection(`${root()}/read`);
+    const read = raw!.db.collection(`${root()}/read`);
     const mine = new Map(index.filter(e => e.project === p.id).map(e => [e.doc, e]));
     const next: IndexDoc[] = index.filter(e => e.project !== p.id && store.library.some(m => m.id === e.project));
     const nodes: BinderNode[] = [];
@@ -242,12 +300,12 @@ async function syncReading(): Promise<void> {
       const path = pathOf(p, n.id);
       const was = mine.get(n.id);
       mine.delete(n.id);
-      if (stopped || (was && was.modified === n.modified && was.path === path && was.projectName === p.name)) {
+      if (stopped || (was && was.modified === n.modified && was.path === path && was.projectName === p.name && was.record === recordOf(p, n))) {
         if (was) next.push(was);
         continue;
       }
       try {
-        await writeCopy(n, path, was);
+        await writeCopy(p, n, path, was);
       } catch (e) {
         // The store asked us to slow down (a big project's first pass): keep what is done, go on later.
         console.warn('Reading copies paused', e);
@@ -257,15 +315,20 @@ async function syncReading(): Promise<void> {
       }
       const r = readingText(n);
       const parts = split(r.text);
-      next.push({ project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, record: n.id, parts: parts.length, ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
+      next.push({ project: p.id, projectName: p.name, doc: n.id, title: n.title, path, words: r.words, faded: r.faded, modified: n.modified, record: recordOf(p, n), parts: parts.length, ...(n.versionOf ? { versionOf: n.versionOf } : {}), ...(n.preferred ? { preferred: true } : {}) });
       changed = true;
     }
     if (stopped) scheduleReading(20000);
     for (const gone of stopped ? [] : mine.values()) {
-      for (let i = 0; i < gone.parts; i++) await read.doc(i ? `${gone.doc}~${i}` : gone.doc).delete().catch(() => {});
+      for (let i = 0; i < gone.parts; i++) await read.doc(i ? `${gone.record}~${i}` : gone.record).delete().catch(() => {});
       changed = true;
     }
     if (changed || !index.length) {
+      // One record holds the list, and records have a size limit: the longest untouched go first.
+      while (next.length > 1 && JSON.stringify(next).length > 180000) {
+        const oldest = next.reduce((x, y) => (y.project !== p.id && (x.project === p.id || y.modified < x.modified) ? y : x));
+        next.splice(next.indexOf(oldest), 1);
+      }
       await ref.set({
         escritoire: 1,
         kind: 'assistant-index',
@@ -276,12 +339,7 @@ async function syncReading(): Promise<void> {
         projects: store.library.slice(0, 300).map(m => ({ id: m.id, name: m.name, kind: m.kind, words: m.words ?? 0, modified: m.modified })),
         docs: next,
       });
-      index = next;
     }
-  } catch (e) {
-    console.error('Reading copies', e);
-  } finally {
-    reading = false;
   }
 }
 const scheduleReading = (ms = 4000) => {

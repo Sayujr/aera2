@@ -5,7 +5,7 @@ import { Pane } from './ui/Pane';
 import { MenuHost, openMenu, type MenuItem } from './ui/Menu';
 import { DialogHost } from './ui/DialogHost';
 import { openDialog } from './ui/dialogs';
-import { editors, clearFaded, writtenText } from './editor/registry';
+import { editors, clearFadedWithUndo, writtenText } from './editor/registry';
 import { SyncStatus } from './ui/SyncStatus';
 import { initSync } from './sync/controller';
 import { loadDriveSettings } from './ui/DriveDialog';
@@ -51,11 +51,28 @@ function takeShared() {
   const research = store.project.root.find(n => n.special === 'research');
   const lines = [text, url && !text.includes(url) ? url : ''].filter(Boolean).flatMap(t => t.split(/\n+/));
   const n = store.addNode('doc', research?.id, { title: title || 'Shared ' + new Date().toLocaleDateString(), paras: lines.map(l => plainPara(l)), inside: true });
-  store.openIn(store.ui.focusKey, n.id);
-  store.say(`Added “${n.title}” to Research`);
+  // Beside the draft, never in place of it.
+  const beside = store.ui.panes.length > 1 ? store.ui.panes.find(p => p.key !== store.ui.writeKey)?.key : undefined;
+  const open = () => {
+    if (beside) store.openIn(beside, n.id);
+    else store.openIn(store.ui.focusKey, n.id);
+    store.setUI({ phoneView: 'source' });
+  };
+  store.say(`Added “${n.title}” to Research`, { label: 'Open', run: open });
 }
-import { setVocabulary } from './editor/typos';
+import { addVocabulary, recentFixes, setVocabulary } from './editor/typos';
+import { ledgerBooks, loadLedger } from './store/ledger';
 import { paraText, plainPara, walk } from './model/util';
+
+/** While the store is being reached; claude.ai can take a minute. */
+function Opening() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 7000);
+    return () => clearTimeout(t);
+  }, []);
+  return <div className="loading">Opening your project…{slow && <small> This is taking longer than usual. Your writing is safe; still trying.</small>}</div>;
+}
 
 const inBinder = () => !!document.activeElement?.closest('.binder');
 
@@ -88,7 +105,8 @@ export default function App() {
         else if (!store.loadFailed) void maybeShowToday();
       });
     const flush = () => void store.saveNow();
-    const look = () => document.visibilityState === 'visible' && void store.pullOutside();
+    // Leaving the app (a phone may never come back to it): save now, not in a moment.
+    const look = () => (document.visibilityState === 'visible' ? void store.pullOutside() : void store.saveNow());
     addEventListener('focus', look);
     document.addEventListener('visibilitychange', look);
     const lookT = setInterval(look, 30000);
@@ -128,15 +146,28 @@ export default function App() {
       for (const p of n.paras) texts.push(paraText(p), p.ghost);
     });
     setVocabulary(texts);
+    // Authors and titles of the books you read are not typos either.
+    void loadLedger().then(() => addVocabulary(ledgerBooks().flatMap(b => [b.author, b.title])));
   }, [pid]);
-  if (!store.ready) return <div className="loading">Opening your project…</div>;
+  if (!store.ready) return <Opening />;
+  if (store.loadFailed)
+    return (
+      <div className="loading cant" role="alert">
+        <h2>Your writing couldn’t be reached just now</h2>
+        <p>It is safe where it is stored; Escritoire just can’t get to it. Nothing is shown here, so that nothing can be written over it.</p>
+        <p className="mut">{store.loadError}</p>
+        <button className="btn pri" onClick={() => location.reload()}>
+          Try again
+        </button>
+      </div>
+    );
   const ui = store.ui;
   const view = ui.phoneView ?? 'writing';
   const focused = () => editors.get(ui.focusKey);
   const writer = () => editors.get(ui.writeKey) ?? focused();
 
   return (
-    <div className={`app ${phone ? 'phone' : ''}`}>
+    <div className={`app ${phone ? 'phone' : ''} ${ui.fainter ? 'fainter' : ''}`}>
       {phone ? (
         <PhoneBar onBinder={() => setDrawer(d => !d)} />
       ) : (
@@ -208,6 +239,8 @@ export default function App() {
             const items: MenuItem[] = [
               { label: 'Merge two versions…', run: () => openDialog({ kind: 'merge' }) },
               { label: `${ui.typos !== false ? '✓ ' : ''}Fix typos as I type`, run: () => store.setUI({ typos: ui.typos === false }) },
+              { label: `Look over what was fixed (${recentFixes().length})…`, run: () => openDialog({ kind: 'fixes' }), disabled: !recentFixes().length },
+              { label: `${ui.fainter ? '✓ ' : ''}Fainter faded text`, run: () => store.setUI({ fainter: !ui.fainter }) },
             ];
             if (ESCRITOIRE_ON_CLAUDE && !onClaudeAi()) items.push('-', { label: '↗ Open Escritoire on claude.ai', run: () => void window.open(ESCRITOIRE_ON_CLAUDE, '_blank', 'noopener') });
             openMenu(r.left, r.bottom + 4, items);
@@ -222,8 +255,7 @@ export default function App() {
           onClick={() => {
             const ed = writer();
             if (ed) {
-              clearFaded(ed);
-              store.say('Faded text cleared');
+              clearFadedWithUndo(ed);
             }
           }}
         >
@@ -295,7 +327,7 @@ export default function App() {
           <kbd>Tab</kbd> word · <kbd>Tab</kbd>
           <kbd>Tab</kbd> sentence · <kbd>Tab</kbd>
           <kbd>Tab</kbd>
-          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading · <kbd>F1</kbd> guide · say “take” or “note: …” while dictating
+          <kbd>Tab</kbd> paragraph · <kbd>Esc</kbd> drop faded · <kbd>⌥</kbd>-click a paragraph to fade it over · <kbd>⌘Z</kbd> undo · <kbd>#</kbd> heading · <kbd>F1</kbd> guide · <kbd>⌥</kbd><kbd>⇧</kbd><kbd>→</kbd> skip sentence
         </span>
         <span className="msg" aria-live="polite">
           {store.msg}

@@ -1,4 +1,5 @@
 import type { BinderNode, Para, Project } from '../model/types';
+import { splitBytes } from '../store/kv';
 import { findNode, makeNode, nowIso, paraText, plainPara, walk, wordCount } from '../model/util';
 
 /**
@@ -187,11 +188,7 @@ export function pathOf(p: Project, id: string): string {
   return parts.join(' / ');
 }
 
-export const split = (s: string, size = PIECE): string[] => {
-  const out: string[] = [];
-  for (let i = 0; i < s.length; i += size) out.push(s.slice(i, i + size));
-  return out.length ? out : [''];
-};
+export const split = (s: string, size = PIECE): string[] => splitBytes(s, size);
 
 export const INSTRUCTIONS = `ESCRITOIRE, FOR AN ASSISTANT (version 1)
 

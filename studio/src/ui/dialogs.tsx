@@ -17,6 +17,7 @@ export type DialogReq =
   | { kind: 'today' }
   | { kind: 'names' }
   | { kind: 'apikey' }
+  | { kind: 'fixes' }
   | { kind: 'helpers'; tab?: 'style' | 'interview' | 'passes' | 'sources' };
 
 let current: DialogReq | null = null;

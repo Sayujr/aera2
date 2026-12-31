@@ -62,7 +62,7 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
       Spoken,
       Memos.configure({ say: m => store.say(m), holdRewrites: () => store.ui.holdRewrites !== false }),
       WriteOver.configure({ say: m => store.say(m) }),
-      TypoFix.configure({ enabled: () => store.ui.typos !== false, say: m => store.say(m) }),
+      TypoFix.configure({ enabled: () => store.ui.typos !== false, say: m => store.say(m), doc: () => idRef.current }),
     ],
     content: parasToDoc(store.node(nodeId)?.paras ?? []),
     editorProps: {
@@ -113,9 +113,17 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
     },
     onUpdate: ({ editor: ed, transaction }) => {
       if (!transaction.docChanged) return;
+      const at = store.rev.get(idRef.current);
+      if (at && loaded.current?.id === idRef.current && at.n !== loaded.current.rev && at.by !== paneKey) {
+        // Another device's text arrived in this document in the middle of a keystroke (an input
+        // method composing, say). Neither goes: theirs is kept beside this one.
+        if (at.by === 'sync') store.keepBeside(idRef.current);
+      }
       const before = store.node(idRef.current)?.paras ?? [];
       const after = docToParas(ed.state.doc);
-      if (!transaction.getMeta('history$')) {
+      const hist = transaction.getMeta('history$') as { redo?: boolean } | undefined;
+      if (hist) record(store.project, idRef.current, before, after, 0, Date.now(), 'undo');
+      else {
         const cut: string[] = [];
         transaction.steps.forEach((st, i) => {
           if (st instanceof ReplaceStep) {
@@ -123,7 +131,8 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
             if (to > from) cut.push(transaction.docs[i].textBetween(from, to, ' '));
           }
         });
-        record(store.project, idRef.current, before, after, removedWords(cut));
+        const ui = transaction.getMeta('uiEvent') as string | undefined;
+        record(store.project, idRef.current, before, after, removedWords(cut), Date.now(), ui === 'cut' ? 'cut' : ui === 'paste' || transaction.getMeta('paste') ? 'paste' : 'type');
         touch(idRef.current);
       }
       store.setParas(idRef.current, after, paneKey);
@@ -173,7 +182,7 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
       const cur = loaded.current;
       if (!r || !cur || cur.id !== idRef.current || r.n === cur.rev || r.by === paneKey) return;
       clearTimeout(t);
-      t = setTimeout(() => {
+      const reload = () => {
         const sel = editor.state.selection;
         loadFresh(editor, idRef.current);
         try {
@@ -183,7 +192,11 @@ export function DocEditor({ paneKey, nodeId, zoom }: Props) {
           /* selection out of range */
         }
         loaded.current = { id: idRef.current, rev: store.rev.get(idRef.current)?.n ?? 0 };
-      }, 300);
+      };
+      // From another device: at once, so no key can land on the old text. From the other pane:
+      // when its typing pauses.
+      if (r.by === 'sync' && !editor.view.composing) reload();
+      else t = setTimeout(reload, 300);
     });
     return () => {
       clearTimeout(t);

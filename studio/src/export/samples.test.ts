@@ -1,9 +1,10 @@
 /// <reference types="node" />
 // Writes every export of the fixture project to samples/ so they can be opened by hand
 // (samples/Sample.scriv in Scrivener 3 for Mac, the .docx in Word/Pages, the folders via
-// Scrivener's File > Import > Files...). Runs as part of `npx vitest run src/export`.
+// Scrivener's File > Import > Files...).
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { OutFile } from '../model/types';
@@ -14,7 +15,8 @@ import { compileHtml } from './html';
 import { buildScriv } from './scriv';
 import { zipFiles } from './zip';
 
-const OUT = fileURLToPath(new URL('../../samples', import.meta.url));
+// `UPDATE_SAMPLES=1 npx vitest run src/export` rewrites samples/; an ordinary run leaves the repository alone.
+const OUT = process.env.UPDATE_SAMPLES ? fileURLToPath(new URL('../../samples', import.meta.url)) : mkdtempSync(join(tmpdir(), 'escritoire-samples-'));
 
 function writeAll(files: OutFile[], under = ''): void {
   for (const f of files) {

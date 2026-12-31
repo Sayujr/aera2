@@ -52,6 +52,7 @@ Faded text is a suggestion lying under the page. It is never part of your writin
 | `Tab` `Tab` `Tab` | take the rest of the paragraph |
 | `⇧Tab` | show the next version of this paragraph, when there is more than one |
 | `Esc` | drop the faded text in this paragraph |
+| `⌥⇧→` | skip the faded sentence: yours has taken its place |
 | `⌥→` | skip one faded word |
 | `Backspace` at the end of what you took | give the last character back to the faded text |
 | `Enter` at the end of a line | break the paragraph; the rest of the faded text moves down |
@@ -74,9 +75,11 @@ When the same paragraph exists in more than one document (two drafts, or your dr
 
 The meter in the writing pane's footer shows how much of the page is **yours** (typed, spoken, or taken from your own talk or your own start), how much you took from **Claude**, and how much from **other drafts**. Spoken words show as a lighter part of the bar. **Tint** colours the words you took by where they came from, and underlines spoken words with dots. It is there to show you how far you have made a text your own.
 
+**Whose words were they?** Escritoire can't know whether an old draft in your binder is your own writing or an AI's. Say so once: **whose?** in the meter, or **Whose words are these?** in the binder's ⋯ menu on that document (*mine*, *an AI's*, *someone else's*). Words you take from it are then counted rightly, here and in your day's words. Until you say, they show as *other drafts* and don't count.
+
 ### Clear faded and Copy draft
 
-**Clear faded** removes all faded text left in the writing pane. **Copy draft** copies only what you have written, without any faded text.
+**Clear faded** removes all faded text left in the writing pane, says how many paragraphs it cleared, and offers **Undo**. **Copy draft** copies only what you have written, without any faded text.
 
 ## Panes, zoom and views {#panes}
 
@@ -93,7 +96,7 @@ On a narrow screen Escritoire rearranges itself:
 
 - **A short toolbar**: binder, project, undo and redo, today's ring, 🎤, and **⋯** for everything else (Claude, voice modes, Clear faded, Copy draft, Swap panes, Merge, progress, export).
 - **Source · Writing · Both**: show the source, the writing, or both stacked. In **Both**, drag the bar between them to give one more room.
-- **Write-over buttons** above the keyboard, since a phone keyboard has no Tab key: **Word**, **Sentence**, **Paragraph**, **Skip**, **Version**, **Drop**. They act on the paragraph the cursor is in.
+- **Write-over buttons** above the keyboard, since a phone keyboard has no Tab key: **Word**, **Sentence**, **Paragraph**, **Skip** (the faded sentence), and **⋯** for one word, the next version, or dropping the rest. They act on the paragraph the cursor is in. With **Source** showing, the bar is one button: **Fade this paragraph into my writing**.
 - **Two fingers** on a pane zoom its text.
 - **The binder** slides in from the left and closes when you pick a document.
 - Messages appear just above the write-over buttons.
@@ -117,11 +120,18 @@ The Mac app keeps its own copy on the Mac, so it follows along through the share
 
 To have that happen without keeping a window open: in the installed claude.ai Escritoire, **Projects → Sync between versions → Keep syncing in the background**. It then stays in the Mac's menu bar (✎), and closing its window only hides it. To start it with the Mac, add it in System Settings → General → Login Items.
 
+### When something can't be saved or reached
+
+- **Not saved yet** appears as a banner if a save fails (no connection, a limit). Escritoire keeps trying by itself; leave it open until the banner goes. It won't switch projects meanwhile.
+- **Your writing couldn't be reached** fills the screen if claude.ai doesn't answer at the start. Nothing is lost: press **Try again**.
+- **Library folder problems** (Google Drive signed out, a folder moved, a half-arrived file) stop the syncing and say so. They never delete or overwrite anything.
+- **Deleted projects** stay for 60 days under **Projects → Recently deleted**, with **Bring back**, whether you deleted them or another device did.
+
 ### Two devices at once
 
 **Being edited elsewhere.** When you are typing in a document on one device, the others show **Being edited on your phone** (or *the Mac app*, and so on) on that pane, and a dot on it in the binder. If you start typing there anyway, Escritoire says so once. Between claude.ai copies this shows within a second or two; to and from the Mac app it travels through the shared folder and takes 10 to 20 seconds.
 
-**If it happens anyway.** Before every save Escritoire looks at whether another open copy has saved the same project, and brings those changes in first: a document changed only there is taken, one changed only here is kept, and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. A banner says **“…” was changed on two devices at once**, with **Compare**.
+**If it happens anyway.** Before every save Escritoire looks at whether another open copy has saved the same project, and brings those changes in first: a document changed only there is taken, one changed only here is kept, and moves, renames, labels, targets and the Trash travel the same way; and one changed in both is kept as it is here with the other beside it, titled *(from another device)*. A banner says **“…” was changed on two devices at once**, with **Compare**.
 
 **Compare.** Opens the two versions side by side, paragraph by paragraph. Paragraphs that are the same are folded away; in the ones that differ, the words that differ are marked (struck through on one side, highlighted on the other). For each, choose **Left**, **Right** or **Both**, then **Save as document** or **Write over the merge**. You can open it any time from the **Compare** button in a pane's header, the **version · compare** tag in the binder, or the binder's ⋯ menu. When you are done, move the version you don't need to the Trash.
 
@@ -165,7 +175,15 @@ Add a PDF with **+ PDF** in the binder, or drop it on the binder. It opens in a 
 
 ## The typo fixer {#typos}
 
-With **Tools ▾ → Fix typos as I type** on, a misspelt word is corrected as you type the space or punctuation after it, and flashes briefly. **Backspace** straight after puts your word back, and the fixer remembers to leave it alone. It knows common slips (*teh*, *adn*, *taht*) and learns yours: from words you keep, and from typos Claude corrects for you. Your project's own names and terms are left alone.
+With **Tools ▾ → Fix typos as I type** on, a clear slip of the fingers is corrected as you type the space, stop or Enter after it, and flashes briefly. **Backspace** straight after puts your word back, and the fixer remembers to leave it alone.
+
+It is careful, because a wrong fix makes a real word no spelling check will ever find:
+
+- It never touches words in capitals (*AERA*, *ABD*), names inside a sentence, or nearly 500 terms and names of qualitative research and theory (*habitus*, *decolonial*, *Dalit*).
+- Any word already in your project, or in the authors and titles of your reading ledger, is left alone.
+- It learns your own slips from typos Claude corrects for you.
+
+**Tools ▾ → Look over what was fixed** lists every change since you opened the app, each with **Put back**. The fixer needs a keyboard that types letter by letter; many phone keyboards don't, and have their own correction.
 
 ## Voice {#voice}
 
@@ -183,7 +201,8 @@ Click **🎤** and speak; your words go in at the cursor, marked as spoken. Clic
 | “drop the faded text” | drop the paragraph's faded text (Esc) |
 | “new paragraph” | start a new paragraph |
 | “scratch that” or “undo” | undo |
-| “note: …” | pin what follows as a memo under the paragraph, not in the text |
+| “skip sentence” | skip the faded sentence |
+| “make a note …” or “note: …” | pin what follows as a memo under the paragraph, not in the text. A sentence that begins “Note that…” or “Memo writing…” is written as usual |
 | “stop” | stop listening |
 
 Anything else you say is written. Turn commands off in the ▾ menu if they get in the way.
@@ -241,7 +260,7 @@ The ring in the toolbar shows today: words written, or words against today's tar
 
 **Targets** (per project). Either *a total by a date* (say 20,000 words by 29 January) or *a steady amount* (500 words a day, or 2,500 a week). Measure in words or pages (you choose words per page). Choose the writing days and add days off. Escritoire works out today's number from what is left and the writing days left, and recalculates each morning: a good day lowers tomorrow's number, a missed one spreads across the rest.
 
-**What counts.** By default only your own words: typed, spoken, or kept from your talk or your own start. Words taken from Claude or from other drafts are shown but not counted (choose *All words* to count them). Every word you write counts for the day, and cutting never takes it back: words you cut or replace show as **revised**. So a day of writing 300 words and cutting 400 is 300 written and 400 revised, not minus 100. Research and the Trash are not counted. Minutes are minutes in which you wrote.
+**What counts.** By default only your own words: typed, spoken, or kept from your talk, your own start, or a document you have said is yours. Words taken from Claude or from drafts you haven't said are yours are shown but not counted (choose *All words* to count them). Every word you write counts for the day, and cutting never takes it back: words you cut or replace show as **revised**. Undoing takes back what it removes and never adds; moving a paragraph by cut and paste is not writing it again. So a day of writing 300 words and cutting 400 is 300 written and 400 revised, not minus 100. Research and the Trash are not counted. Minutes are minutes in which you wrote.
 
 **Where it shows.** The ring; **+N this session · M min** in the pane footer; a thin bar on binder documents with a **Target length** (binder ⋯ menu); and the **Progress** view:
 
@@ -268,7 +287,7 @@ The ring in the toolbar shows today: words written, or words against today's tar
 | `B` | take both |
 | `X` or `Delete` | take neither |
 
-**Write over the merge** puts the result faded in the writing pane, with the other version of each paragraph under `⇧Tab`, so you still type the final text. **Save as document** keeps the result as it is; it isn't offered when one side is Claude's.
+**Write over the merge** puts the result faded in the writing pane, with the other version of each paragraph under `⇧Tab`, so you still type the final text. **Save as document** keeps the result as it is, with anything still faded left faded; it isn't offered when one side is Claude's.
 
 ## Shared library folder {#library}
 
@@ -366,6 +385,7 @@ It is private to you until you share it from claude.ai.
 | `Tab`, `Tab Tab`, `Tab Tab Tab` | take a word, sentence, paragraph |
 | `⇧Tab` | next version of the paragraph |
 | `Esc` | drop the faded text in the paragraph |
+| `⌥⇧→` | skip the faded sentence |
 | `⌥→` | skip a faded word |
 | `⌥`-click | fade a paragraph into the writing pane |
 | `⌘Z`, `⇧⌘Z` | undo, redo (in the binder: binder changes) |
@@ -374,7 +394,7 @@ It is private to you until you share it from claude.ai.
 | `⇧⌘T` | ask Claude to fix typos |
 | `F2` | rename in the binder |
 | `F1` or `⌘/` | this guide |
-| “take”, “take sentence”, “note: …” | spoken commands while dictating |
+| “take”, “take sentence”, “skip sentence”, “make a note …” | spoken commands while dictating |
 
 ## Privacy and where your writing lives {#privacy}
 

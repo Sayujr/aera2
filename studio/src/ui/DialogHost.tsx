@@ -11,6 +11,7 @@ import { Welcome } from './Welcome';
 import { DocTargetDialog, ProgressDialog, SessionDialog, TargetsDialog, TodayDialog } from './Progress';
 import { NamesDialog } from './NamesDialog';
 import { ApiKeyDialog } from './ApiKeyDialog';
+import { FixesDialog } from './FixesDialog';
 import { WriteWithClaude } from './WriteWithClaude';
 
 export function DialogHost() {
@@ -56,6 +57,7 @@ export function DialogHost() {
         {d.kind === 'today' && <TodayDialog />}
         {d.kind === 'names' && <NamesDialog />}
         {d.kind === 'apikey' && <ApiKeyDialog />}
+        {d.kind === 'fixes' && <FixesDialog />}
         {d.kind === 'helpers' && <WriteWithClaude tab={d.tab} />}
       </div>
     </div>

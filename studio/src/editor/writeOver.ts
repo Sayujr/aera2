@@ -4,7 +4,7 @@ import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { accept, ghostFromAlt, ghostShown, reconcile, reconcileChunk, skipWord, unfade, type AcceptKind } from './ghost';
+import { accept, ghostChunk, ghostFromAlt, ghostShown, reconcile, reconcileChunk, skipWord, unfade, type AcceptKind } from './ghost';
 import type { Alt } from '../model/types';
 
 /**
@@ -157,7 +157,10 @@ export interface WriteOverOptions {
 interface WriteOverStorage {
   tabN: number;
   tabT: number;
+  /** Tab is being held down: word after word, never a bigger bite. */
+  held: boolean;
   toldUnfade: boolean;
+  toldSkip: number;
 }
 
 const ghostOf = (n: PMNode): string => String(n.attrs.ghost || '');
@@ -220,6 +223,26 @@ export function acceptTab(editor: Editor, kind: AcceptKind): boolean {
   return true;
 }
 
+/** Taps closer together than this count as a double (or triple) tap. */
+const TAP_MS = 230;
+
+/** Drop the next faded sentence without writing it: yours has taken its place. */
+export function skipSentence(editor: Editor): boolean {
+  const { state } = editor;
+  const b = currentBlock(state);
+  const g = b && ghostOf(b.node);
+  if (!b || !g) return false;
+  const ch = ghostChunk(g, 's');
+  editor.view.dispatch(setGhost(state.tr, b.pos, g.slice(ch.length).replace(/^\s+/, '')).setMeta(META, 'skip'));
+  return true;
+}
+
+/** Which of two sources to keep when their faded text runs together: an AI's over unknown over your own, so nothing turns into yours by accident. */
+const worse = (a: string, b: string): string => {
+  const rank = (s: string) => (s === 'claude' ? 3 : s === 'talk' || s === 'start' ? 1 : 2);
+  return rank(b) > rank(a) ? b : a;
+};
+
 export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
   name: 'writeOver',
   priority: 1000,
@@ -229,7 +252,7 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
   },
 
   addStorage() {
-    return { tabN: 0, tabT: 0, toldUnfade: false };
+    return { tabN: 0, tabT: 0, held: false, toldUnfade: false, toldSkip: 0 };
   },
 
   addInputRules() {
@@ -258,8 +281,15 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
           say('Nothing faded here. ⌥-click a paragraph in another pane, select text there, or drag it in');
           return true;
         }
+        const end = b.pos + b.node.nodeSize - 1;
+        if (editor.state.selection.head !== end) {
+          editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, end)).scrollIntoView());
+          say('At the end of the paragraph, where the faded text goes on. Tab takes the next word');
+          return true;
+        }
         const now = performance.now();
-        storage.tabN = now - storage.tabT < 450 ? storage.tabN + 1 : 1;
+        // Two quick taps are one gesture; words taken one after another are not.
+        storage.tabN = !storage.held && now - storage.tabT < TAP_MS ? storage.tabN + 1 : 1;
         storage.tabT = now;
         const kind: AcceptKind = storage.tabN === 1 ? 'w' : storage.tabN === 2 ? 's' : 'p';
         acceptTab(editor, kind);
@@ -299,6 +329,11 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
         editor.view.dispatch(setGhost(state.tr, b.pos, skipWord(ghostOf(b.node))).setMeta(META, 'skip'));
         return true;
       },
+      'Alt-Shift-ArrowRight': ({ editor }) => {
+        if (!skipSentence(editor)) return false;
+        say('Skipped the faded sentence');
+        return true;
+      },
       Enter: ({ editor }) => splitWithGhost(editor, false, say),
       'Shift-Enter': ({ editor }) => splitWithGhost(editor, true, say),
       Backspace: ({ editor }) => {
@@ -312,11 +347,17 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
           const at = sel.head - 1;
           const kept = state.doc.rangeHasMark(at, sel.head, state.schema.marks.kept);
           if (!kept) return false;
+          let from = '';
+          state.doc.nodesBetween(at, sel.head, n => void (from ||= String(n.marks.find(m => m.type.name === 'kept')?.attrs.src ?? '')));
+          const alts = altsOf(b.node);
+          // Another version is under the page now: the character just goes, or it would come back as that version's.
+          if (alts.length && ghostSrc(b.node) !== from) return false;
           const t = b.node.textContent;
           const ch = t.slice(-1);
           const ng = unfade(t.slice(0, -1), ch, ghostOf(b.node));
           const tr = state.tr.delete(at, sel.head);
           setGhost(tr, b.pos, ng).setMeta(META, 'unfade');
+          if (!alts.length && from && from !== 'faded') tr.setNodeAttribute(b.pos, 'galts', [{ src: from, label: from === 'claude' ? 'Claude' : from === 'talk' ? 'my talk' : 'faded text', text: t.slice(0, -1) + ng }]).setNodeAttribute(b.pos, 'gi', 0);
           editor.view.dispatch(tr);
           if (!storage.toldUnfade) {
             storage.toldUnfade = true;
@@ -336,9 +377,16 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
         const prev = $pos.nodeBefore;
         if (!prev || !prev.isTextblock) return false;
         const prevPos = b.pos - prev.nodeSize;
-        const merged = [ghostOf(prev), g].filter(Boolean).join(' ');
+        const pg = ghostOf(prev);
+        const merged = [pg, g].filter(Boolean).join(' ');
         const tr = state.tr.join(b.pos);
         setGhost(tr, prevPos, merged);
+        const src = pg && g ? worse(ghostSrc(prev), ghostSrc(b.node)) : pg ? ghostSrc(prev) : ghostSrc(b.node);
+        const label = [prev, b.node].flatMap(altsOf).find(a => a.src === src)?.label ?? 'faded text';
+        const text = (prev.textContent + b.node.textContent + ' ' + merged).trim();
+        tr.setNodeAttribute(prevPos, 'galts', merged && src !== 'faded' ? [{ src, label, text }] : null).setNodeAttribute(prevPos, 'gi', 0);
+        const memos = [...((prev.attrs.memos as unknown[] | null) ?? []), ...((b.node.attrs.memos as unknown[] | null) ?? [])];
+        if (memos.length) tr.setNodeAttribute(prevPos, 'memos', memos);
         tr.setSelection(TextSelection.create(tr.doc, prevPos + 1 + prev.content.size));
         editor.view.dispatch(tr.scrollIntoView());
         return true;
@@ -352,12 +400,19 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
 
   addProseMirrorPlugins() {
     const storage = this.storage;
+    const say = (m: string) => this.options.say(m);
     let cacheDoc: PMNode | null = null;
     let cacheSet: DecorationSet = DecorationSet.empty;
     return [
       new Plugin({
         key: writeOverKey,
         props: {
+          handleDOMEvents: {
+            keydown(_view, e) {
+              if (e.key === 'Tab') storage.held = e.repeat;
+              return false;
+            },
+          },
           decorations(state) {
             if (state.doc !== cacheDoc) {
               cacheDoc = state.doc;
@@ -389,7 +444,14 @@ export const WriteOver = Extension.create<WriteOverOptions, WriteOverStorage>({
           const chunk = t.slice(before.length);
           const isChunk = t.length - oldT.length > 1;
           const r = reconcileChunk(before, chunk, g, isChunk);
-          if (r.ghost === g) return null;
+          if (r.ghost === g) {
+            // A sentence of your own, and the old one still behind it: say once or twice how to be rid of it.
+            if (storage.toldSkip < 3 && /[.!?]["”’)]*\s$/.test(t) && !/[.!?]["”’)]*\s$/.test(oldT) && t.trim().split(/\s+/).length > 3) {
+              storage.toldSkip++;
+              setTimeout(() => say('Your sentence is in. ⌥⇧→ skips the old one behind it; Esc drops the rest of the paragraph'), 0);
+            }
+            return null;
+          }
           const tr = setGhost(state.tr, b.pos, r.ghost).setMeta(META, 'reconcile');
           const src = ghostSrc(b.node);
           for (const [s0, e0] of r.kept) tr.addMark(b.pos + 1 + s0, b.pos + 1 + e0, keptMark(state.schema, src));

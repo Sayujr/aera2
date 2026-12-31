@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Alt, Para } from '../model/types';
-import { paraText } from '../model/util';
+import { paraText, wordCount } from '../model/util';
 import { ASKS, buildPrompt, claudeHere, claudeVia, parasToPlain, plainToParas, sendToClaudeAi, spellingOnly, type Ask } from '../ai/claude';
 import { ESCRITOIRE_ON_CLAUDE } from '../ai/links';
 import { alignParas, wordSwaps } from '../editor/diff';
@@ -25,6 +25,8 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState('');
   const [here, setHere] = useState<boolean | null>(null);
+  // Faded text is not your writing: it goes along only if you say so (or if there is nothing else).
+  const [withFaded, setWithFaded] = useState(!node?.paras.some(p => p.runs.length));
   const abort = useRef<AbortController | null>(null);
   const ask = ASKS.find(a => a.id === askId)!;
   useEffect(() => {
@@ -32,7 +34,8 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
   }, []);
   if (!node) return <p>Open a document first.</p>;
 
-  const mineParas: Para[] = scope === 'sel' ? sel.map(p => ({ runs: [{ text: p.g }], level: p.l as Para['level'], ghost: '' })) : node.paras;
+  const fadedWords = scope === 'doc' ? node.paras.reduce((a, p) => a + wordCount(p.ghost), 0) : 0;
+  const mineParas: Para[] = scope === 'doc' && !withFaded ? node.paras.filter(p => p.runs.length).map(p => ({ ...p, ghost: '' })) : scope === 'sel' ? sel.map(p => ({ runs: [{ text: p.g }], level: p.l as Para['level'], ghost: '' })) : node.paras;
   const text = parasToPlain(mineParas);
   const prompt = buildPrompt(ask, custom, text);
   const words = text.split(/\s+/).filter(Boolean).length;
@@ -73,7 +76,8 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
       kind: 'merge',
       left: { label: node!.title, src: node!.id, paras: mineParas },
       right: { label, src: 'claude', paras: theirs() },
-      intoId: scope === 'doc' ? node!.id : undefined,
+      // In place only when everything in the document went along; otherwise beside it.
+      intoId: scope === 'doc' && (withFaded || !fadedWords) ? node!.id : undefined,
     });
   }
 
@@ -138,6 +142,11 @@ export function ClaudeDialog({ nodeId, start }: { nodeId?: string; start?: Ask['
           <input type="radio" checked={scope === 'sel'} disabled={!sel.length} onChange={() => setScope('sel')} /> the selection{sel.length ? '' : ' (select text first)'}
         </label>
         <span style={{ color: 'var(--mut)' }}>· {words} words</span>
+        {fadedWords > 0 && (
+          <label>
+            <input type="checkbox" checked={withFaded} onChange={e => setWithFaded(e.target.checked)} /> also the {fadedWords} faded words (not yours yet)
+          </label>
+        )}
       </div>
       <div className="row2">
         {ASKS.map(a => (
